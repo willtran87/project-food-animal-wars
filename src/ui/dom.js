@@ -1,0 +1,131 @@
+import { ITEMS, RARITY, RECIPES } from '../data/items.js';
+import { describe, describeSocket, STATUS, TYPES } from '../core/text.js';
+import { sellValue } from '../core/run.js';
+import { itemImg } from './art.js';
+import { shape } from '../core/grid.js';
+
+/** h('button.big', {onclick}, 'text', child...) */
+export function h(sel, props, ...kids) {
+  const [tag, ...cls] = sel.split('.');
+  const el = document.createElement(tag || 'div');
+  if (cls.length) el.className = cls.join(' ');
+  if (props && (typeof props !== 'object' || props instanceof Node || Array.isArray(props))) { kids.unshift(props); props = null; }
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k.startsWith('aria-') && v != null) { el.setAttribute(k, String(v)); continue; }
+    if (v == null || v === false) continue;
+    if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on')) el[k] = v;
+    else if (k === 'data') Object.assign(el.dataset, v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...kids.flat().filter(k => k != null && k !== false));
+  return el;
+}
+
+export const icon = (name, cls = '') => h(`i.ic.ic-${name}${cls ? '.' + cls : ''}`, { 'aria-hidden': 'true' });
+
+/** Turn "gain 2 {spice}" into text with status icons. */
+export function rich(text) {
+  return text.split(/(\{\w+\})/).filter(Boolean).map(part => {
+    const m = part.match(/^\{(\w+)\}$/);
+    if (!m) return part;
+    if (m[1] === 'star') return icon('star');
+    return h(`span.kw.kw-${m[1]}`, icon(m[1]), STATUS[m[1]][0]);
+  });
+}
+
+export const stage = () => document.getElementById('stage');
+let scale = 1;
+export function fit() {
+  scale = Math.min(innerWidth / 1600, innerHeight / 900);
+  const s = stage();
+  s.style.transform = `scale(${scale})`;
+  s.style.left = `${(innerWidth - 1600 * scale) / 2}px`;
+  s.style.top = `${(innerHeight - 900 * scale) / 2}px`;
+}
+/** Pointer position in stage units. */
+export function at(e) {
+  const b = stage().getBoundingClientRect();
+  return { x: (e.clientX - b.left) / scale, y: (e.clientY - b.top) / scale };
+}
+export function boxOf(el) {
+  const b = el.getBoundingClientRect(), s = stage().getBoundingClientRect();
+  return { x: (b.left - s.left) / scale, y: (b.top - s.top) / scale, w: b.width / scale, h: b.height / scale };
+}
+
+// ---------------------------------------------------------------- item card
+export function card(it, opt = {}) {
+  const d = ITEMS[it.id];
+  const stat = (name, label, value) => h('div.stat', icon(name), h('b', String(value)), h('span', label));
+  const seen = new Set();
+  const lines = describe(it.id).map(([where, text]) => {
+    for (const m of text.matchAll(/\{(\w+)\}/g)) if (STATUS[m[1]] && !['hull', 'charge', 'armor'].includes(m[1])) seen.add(m[1]);
+    return h('p', where && h('em', where + ': '), ...rich(text));
+  });
+  const uses = RECIPES.filter(r => r.parts.includes(it.id));
+  return h(`div.card.r-${d.rarity}`,
+    h('header', h('h3', d.name), h('div.kind', `${RARITY[d.rarity].name} ${TYPES[d.type].toLowerCase()}`)),
+    !opt.brief && portrait(it.id),
+    d.weapon && h('div.stats',
+      stat('damage', 'damage', `${d.dmg[0]}–${d.dmg[1]}`), stat('charge', 'charge', d.charge || 'free'),
+      stat('lock', 'accuracy', `${Math.round(d.acc * 100)}%`), stat('time', 'cooldown', `${d.cd}s`)),
+    h('div.fx', ...lines),
+    d.sockets > 0 && h('div.sockets', ...Array.from({ length: d.sockets }, (_, i) => {
+      const g = it.gl?.[i];
+      return g ? h('div.sock', itemImg(g, 0, 26), h('span', ...describeSocket(it.id, g).flatMap(rich))) : h('div.sock.empty', h('i'), h('span', 'Empty socket'));
+    })),
+    seen.size > 0 && h('dl', ...[...seen].flatMap(k => [h('dt', ...rich(`{${k}}`)), h('dd', STATUS[k][1])])),
+    uses.length > 0 && !opt.brief && h('div.uses', icon('fuse'), h('span', 'Fuses into ', uses.slice(0, 3).map(r => ITEMS[r.out].name).join(', '))),
+    opt.note && h('div.note', opt.note),
+    !d.core && !opt.brief && h('footer', icon('scrap'), `Sells for ${sellValue(it)}`));
+}
+
+/** Large picture for a card, two screen pixels per art pixel where it fits. Long weapons lie on their side. */
+function portrait(id) {
+  const r = ITEMS[id].weapon && shape(id).h >= shape(id).w * 2 ? 1 : 0, s = shape(id, r);
+  return h('div.shot', itemImg(id, r, Math.min(96, 288 / s.w, 144 / s.h)));
+}
+
+let tip = null;
+export function showTip(content, anchor) {
+  hideTip();
+  tip = h('div.tip', content);
+  stage().append(tip);
+  const w = tip.offsetWidth, ht = tip.offsetHeight;
+  let x = anchor.x + anchor.w + 14, y = anchor.y + anchor.h / 2 - ht / 2;
+  if (x + w > 1590) x = anchor.x - w - 14;
+  if (x < 10) x = Math.max(10, Math.min(1590 - w, anchor.x + anchor.w / 2 - w / 2));
+  tip.style.left = `${x}px`;
+  tip.style.top = `${Math.max(10, Math.min(890 - ht, y))}px`;
+}
+export function hideTip() { tip?.remove(); tip = null; }
+
+/** Attach a tooltip builder to an element. */
+export function hint(el, build) {
+  el.addEventListener('pointerenter', () => showTip(build(), boxOf(el)));
+  el.addEventListener('pointerleave', hideTip);
+  el.addEventListener('focus', () => el.matches(':focus-visible') && showTip(build(), boxOf(el)));
+  el.addEventListener('blur', hideTip);
+  return el;
+}
+export const note = (title, text) => h('div.card.plain', h('header', h('h3', title)), h('div.fx', h('p', ...rich(text))));
+
+export function modal(content, { close = true, wide = false } = {}) {
+  const shut = () => { back.remove(); removeEventListener('keydown', key); };
+  const key = e => { if (e.key === 'Escape' && close) { e.stopPropagation(); shut(); } };
+  const back = h('div.veil', { onpointerdown: e => { if (e.target === back && close) shut(); } },
+    h(`section.modal${wide ? '.wide' : ''}`, { role: 'dialog', 'aria-modal': 'true' }, close && h('button.x', { onclick: shut, 'aria-label': 'Close' }, '×'), content));
+  addEventListener('keydown', key);
+  hideTip();
+  stage().append(back);
+  back.querySelector('button:not(.x), .x')?.focus({ preventScroll: true });
+  return shut;
+}
+
+export function toast(text, tone = '') {
+  const el = h(`div.toast${tone ? '.' + tone : ''}`, { role: 'status' }, ...rich(text));
+  let rack = document.querySelector('.toasts');
+  if (!rack) stage().append(rack = h('div.toasts'));
+  rack.append(el);
+  setTimeout(() => el.remove(), 3200);
+}

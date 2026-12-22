@@ -1,0 +1,162 @@
+# Ark Pilots: Backpack Wars
+
+An inventory autobattler. You buy salvaged gear, pack it into racks on a 9×7 bench, and your food-animal war frame fights on its own, as a live 3D mech carrying the weapons you packed. The rules follow Backpack Battles closely. The names, art, items and world are this game's own.
+
+## Play
+
+```
+npm start
+```
+
+Then open http://localhost:8174. You need Python 3 for the local server and a current browser. There is nothing to install or build. The game saves after every change, so you can close the tab and continue later.
+
+| Input | What it does |
+| --- | --- |
+| Drag | Buy, move, store or sell |
+| Double-click | Buy and rack an offer, or move gear between racks and storage |
+| R, right-click or wheel while dragging | Rotate |
+| Right-click an offer | Hold it for the next round |
+| Right-click gear | Remove its last gland |
+| F over racked gear | Turn fusing off or on for that item |
+| Space, 1, 2, 4 in battle | Pause, or set the speed |
+
+## Rules
+
+| Backpack Battles | Here |
+| --- | --- |
+| Gold, health, stamina, block | Scrap, hull, charge, armor |
+| Bags and gems | Racks and glands |
+| Empower, heat, luck, mana | Spice, Sizzle, Lock-On, Broth |
+| Regeneration, spikes, vampirism | Regrowth, Barbs, Siphon |
+| Blind, cold, poison | Ashblind, Frost, Rot |
+| Fatigue | Meltdown |
+| Subclass at round 8 | Frame core at round 8 |
+
+These numbers come from the [Backpack Battles wiki](https://backpackbattles.wiki.gg/): scrap and hull per round, shop odds, restock, sale and resale prices, 5 charge refilling at 1 per second, stack effects, how speed-ups and slow-downs combine, double damage on crits, and the meltdown damage sequence from 17 seconds.
+
+These are this game's own choices, because the wiki did not settle them:
+
+- 10 wins or 5 losses end a run. After 10 wins you may continue to round 18.
+- A draw counts as a win.
+- Recipes fuse after the battle, when the next shop opens.
+- Cooldowns vary by up to 7% each time, so identical items drift apart.
+- Rot and meltdown ignore armor.
+- The first shop always offers a weapon.
+
+Opponents are not live players. They are 432 builds drafted by bots under the same shop rules, 24 per round, and ranked by win rate. Matchmaking picks stronger ones as you win and weaker ones as you lose.
+
+## Where things are
+
+| Path | Contents |
+| --- | --- |
+| `src/data/items.js` | Every item, recipe and class, as data |
+| `src/core/` | Rules with no interface code: grid, fight, run, tooltips, matchmaking |
+| `src/ui/` | Bench, battle, manual, sound |
+| `art/*.blend` | Blender models |
+| `src/mech/` | The live 3D battle |
+| `mech.html`, `mech-battle.html` | Test pages for the mechs |
+| `tools/blender/` | Scripts that build the models and export the art |
+| `legacy/` | The previous version of the game, untouched |
+
+Tooltips are written from the same data the fight runs, so they cannot disagree with it.
+
+## Change an item
+
+1. Edit its entry in `src/data/items.js`.
+2. Run `npm test`.
+3. Run `node tools/breed-ghosts.mjs 6 --report` to see win rates by class and item. It takes about 2 minutes and changes nothing.
+4. Run `npm run ghosts` to rebuild the opponents. It takes about 3 minutes.
+
+## Art
+
+Battles are live 3D (see [3D battles](#3d-battles)). The items and status icons are smooth renders of Blender models in the same style. The 8 pilots on the title, bench and end screens are still pixel art, 288 pixels to a frame, rendered from Blender models with Cycles. Everything is lit separately for each rotation, so the light always comes from the top left. The two backdrops are paintings from the old game, reduced to the pixel art's palette.
+
+`export_items.py` still writes pixel-art versions of the items to `assets/items.png` and `assets/icons.png`, but the game no longer loads those two files.
+
+| File in `tools/blender/` | Contents |
+| --- | --- |
+| `surfaces.py` | Materials: worn metal, paint, crust, meat, fur, glass and so on |
+| `kit.py`, `parts.py` | Modelling helpers, from bolts and hoses to barrels, jars and lenses |
+| `models_*.py` | The items, grouped by kind |
+| `pilots.py` | The pilots, their three frames and their poses |
+| `pixel.py` | Lighting, palette, outlines and the reduction to pixels |
+
+`blender` below means Blender 5.1.
+
+| Task | Command |
+| --- | --- |
+| Export the pixel-art items after editing `art/items.blend` by hand | `blender -b art/items.blend -P tools/blender/export_items.py` |
+| Preview a few items | add `-- --only fork,skillet` to the line above |
+| Rebuild `items.blend` from the scripts | `blender -b --factory-startup -P tools/blender/build_items.py` |
+| Rebuild and export the pilots | `blender -b --factory-startup -P tools/blender/pilots.py` |
+| Check that every pilot pose fits its frame | add `-- --check` to the line above |
+| Update shapes after changing an item's footprint | `npm run footprints`, then rebuild and export |
+
+A full item export takes about 5 minutes and the pilots about 3 on an RTX 3090.
+
+Rebuilding a `.blend` from the scripts discards changes made by hand in that file.
+
+Fonts are Jersey 10 and Barlow Semi Condensed, both under the SIL Open Font License. The licences are in `assets/fonts/`.
+
+## 3D battles
+
+Every battle is fought by two of three mechs: Toast, Berry and Sushi. The next opponent's mech and weapons load while you pack. If the computer can't show 3D, or a model fails to load, that battle is played with the pixel-art pilots instead.
+
+Two test pages show the mechs without playing a run. Run `npm start`, then open:
+
+| Page | What it shows |
+| --- | --- |
+| http://localhost:8174/mech.html | The Toast mech up close; `mech.html?mech=berry` and `mech.html?mech=sushi` show the others |
+| http://localhost:8174/mech-battle.html | A test battle: Toast, Berry or Sushi on each side, with four ready-made packs for each mech |
+
+Each mech carries what its pack holds: up to two guns on the shoulders and two weapons, or a weapon and a shield, in the hands. All 32 weapons have a model. When a pack holds more than the mech can carry, the spare weapons take turns with one on the mech, and the one that fires next is drawn in time. A worn shield always looks like the mech's own, whichever shield is packed. Sushi also has rocket pods on its shoulders. They fire when an item that isn't a weapon does damage, such as wasabi, and a shoulder gun takes a pod's place.
+
+A shield's own block works against every weapon, guns included. In the picture, a worn shield is raised for every blow it helps to stop: damage taken off by its own block, and damage taken off by armor. Whatever gets past still hits the body. Toast holds its shield by a bar in the fist; Berry's shield grows out of its forearm; Sushi grips a slice of maki roll in a steel hoop. The arm poses are in `frames.js`, under `guard`.
+
+| File in `src/mech/` | Contents |
+| --- | --- |
+| `theater.js` | The arena as the game uses it: loading, showing it, and starting the battle |
+| `packs.js` | The ready-made packs of the test battle, and which mech each one is for |
+| `frames.js` | What differs between the mechs: where gear and thrusters sit, movement, and colours |
+| `loadout.js` | Which weapon goes on which part of the mech, and which blows a shield is shown stopping |
+| `weapons.js` | How each weapon is held, swung and aimed |
+| `shots.js` | What each gun looks like when it fires, and what each weapon leaves where it hits |
+| `mech.js` | One mech: walking, boosting, aiming, recoil, melee, shield, damage and status effects |
+| `arena.js` | Two mechs in the hangar: footwork, camera, shots, hits, blocks, meltdown, knockout |
+| `battle3d.js` | The normal battle screen (`src/ui/battle.js`) with the arena in place of the pilots |
+
+The first visit after a shader changes is slower, because the computer has to build every shader once.
+
+| File in `tools/blender/mech/` | Contents |
+| --- | --- |
+| `hs.py` | Modelling kit: plates, bolts, pistons, hoses, bread |
+| `mats.py` | Paint, metal and food materials. Paint colours are sampled from the original mech art in `legacy/` |
+| `toast.py` | The Toast mech: joints and every part |
+| `berry.py` | The Berry mech, with its rifle, thorn blade and shield |
+| `sushi.py` | The Sushi mech: four legs, rocket pods, cryo cannon, swordfish saber and shield |
+| `organic.py` | Berries, brambles, leaves, wing skin, salmon, rice and roe |
+| `curved.py` | Curved limbs, with armour plates and seaweed that follow the curve |
+| `armoury.py` | The list of all weapons, and how to build one of them |
+| `guns.py`, `melee.py`, `arsenal.py` | The weapons themselves. Those in the approved mech designs are in `toast.py`, `berry.py` and `sushi.py` |
+| `export.py` | Bakes the materials to textures and writes the model |
+| `build.py` | Runs all of it |
+| `pack_art.py` | Item pictures and icons, in the same style as the mechs |
+
+| To do this | Run this from the project folder |
+| --- | --- |
+| Rebuild a mech for the browser (`toast`, `berry` or `sushi`) | `blender -b --factory-startup -P tools/blender/mech/build.py -- toast --export` |
+| Do a quicker, blurrier bake | add `--texture 2048` |
+| Rebuild the lighter mech for battles (for the others, change both names) | `blender -b --factory-startup -P tools/blender/mech/build.py -- toast --export --texture 2048 --lite --as toast-battle` |
+| Rebuild a weapon (any weapon's id from `items.js`) | `blender -b --factory-startup -P tools/blender/mech/build.py -- armoury:saber --export --lite --texture 1024` |
+| Save all weapons as one Blender file | `blender -b --factory-startup -P tools/blender/mech/build.py -- armoury` |
+| Render a still in Blender | `blender -b --factory-startup -P tools/blender/mech/build.py -- toast --look output/toast --views hero,back` (add `--hide cryo` to leave a part out) |
+
+To redo the item pictures, run these three in order. The first two can run at the same time. To redo only some of them, add `--only` and the item names, separated by commas, to the first two; `output/pack` must already hold the others:
+
+```
+blender -b art/items.blend -P tools/blender/mech/pack_art.py -- items --out output/pack
+blender -b --factory-startup -P tools/blender/mech/pack_art.py -- weapons --out output/pack
+blender -b --factory-startup -P tools/blender/mech/pack_art.py -- finish --out output/pack
+```
+
+The builds write to `assets/mechs/` and, except for the lighter mech, `art/mechs/`. The browser side uses three.js, kept in `vendor/three/` so nothing needs installing.

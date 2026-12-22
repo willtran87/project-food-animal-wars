@@ -1,0 +1,125 @@
+// Footprints, rotation, placement rules and star links. Pure functions, no DOM.
+import { ITEMS, RECIPES, matches } from '../data/items.js';
+
+export const COLS = 9, ROWS = 7;
+
+const shapeCache = new Map();
+/** Cells and star slots of an item at rotation r (clockwise quarter turns), relative to the cells' top-left. */
+export function shape(id, r = 0) {
+  const key = id + r;
+  if (shapeCache.has(key)) return shapeCache.get(key);
+  let pts = [];
+  ITEMS[id].map.forEach((row, y) => [...row].forEach((c, x) => c !== '.' && pts.push({ x, y, c })));
+  for (let i = 0; i < r; i++) pts = pts.map(p => ({ x: -p.y, y: p.x, c: p.c }));
+  const cells = pts.filter(p => p.c === '#');
+  const mx = Math.min(...cells.map(p => p.x)), my = Math.min(...cells.map(p => p.y));
+  pts.forEach(p => { p.x -= mx; p.y -= my; });
+  const out = {
+    cells, stars: pts.filter(p => p.c !== '#'),
+    w: Math.max(...cells.map(p => p.x)) + 1, h: Math.max(...cells.map(p => p.y)) + 1,
+  };
+  shapeCache.set(key, out);
+  return out;
+}
+
+const k = (x, y) => y * 64 + x;
+export const cellsOf = it => shape(it.id, it.r).cells.map(c => ({ x: it.x + c.x, y: it.y + c.y }));
+export const isBag = it => ITEMS[it.id].type === 'bag';
+
+/** Map of cell -> item for bags or for gear. */
+export function occupancy(items, bags) {
+  const m = new Map();
+  for (const it of items) if (isBag(it) === bags) for (const c of cellsOf(it)) m.set(k(c.x, c.y), it);
+  return m;
+}
+
+export function inBounds(it) {
+  return cellsOf(it).every(c => c.x >= 0 && c.y >= 0 && c.x < COLS && c.y < ROWS);
+}
+
+/** Can `it` sit at its x/y/r? Returns {ok, hits:[overlapped items], unsupported}. */
+export function test(items, it) {
+  const others = items.filter(o => o.uid !== it.uid);
+  if (!inBounds(it)) return { ok: false, hits: [], unsupported: true };
+  const occ = occupancy(others, isBag(it));
+  const hits = [...new Set(cellsOf(it).map(c => occ.get(k(c.x, c.y))).filter(Boolean))];
+  let unsupported = false;
+  if (!isBag(it)) {
+    const bags = occupancy(others, true);
+    unsupported = cellsOf(it).some(c => !bags.has(k(c.x, c.y)));
+  }
+  return { ok: !hits.length && !unsupported, hits, unsupported };
+}
+
+/** Gear no longer standing on bags after a rack moved. */
+export function floating(items) {
+  const bags = occupancy(items, true);
+  return items.filter(it => !isBag(it) && cellsOf(it).some(c => !bags.has(k(c.x, c.y))));
+}
+
+/** Gear sitting entirely inside one bag. */
+export function contents(items, bag) {
+  const set = new Set(cellsOf(bag).map(c => k(c.x, c.y)));
+  return items.filter(it => !isBag(it) && cellsOf(it).every(c => set.has(k(c.x, c.y))));
+}
+/** Gear with at least one cell on this bag (the rule for "items inside"). */
+export function inside(items, bag) {
+  const set = new Set(cellsOf(bag).map(c => k(c.x, c.y)));
+  return items.filter(it => !isBag(it) && cellsOf(it).some(c => set.has(k(c.x, c.y))));
+}
+
+/** Which item sits on each star slot. An item fills at most one star of another item. */
+export function starLinks(items, it) {
+  const occ = occupancy(items, false);
+  const seen = new Set();
+  return shape(it.id, it.r).stars.map(s => {
+    const x = it.x + s.x, y = it.y + s.y, hit = occ.get(k(x, y));
+    const fresh = hit && hit.uid !== it.uid && !seen.has(hit.uid) && starWants(it, ITEMS[hit.id]);
+    if (fresh) seen.add(hit.uid);
+    return { x, y, c: s.c, item: fresh ? hit : null };
+  });
+}
+
+/** Does this item's star do anything for a neighbour of that kind? */
+export function starWants(it, def) {
+  return ITEMS[it.id].fx.some(f => {
+    if (f.do?.some(a => (a[0] === 'poke' || a[0] === 'pokeAll') && matches(def, a[1]))) return true;
+    if (!(f.aura === '*' || f.per === '*' || f.on === 'star')) return false;
+    return matches(def, f.of) && !(f.other && def.id === it.id);
+  });
+}
+
+export function adjacent(a, b) {
+  const set = new Set(cellsOf(a).map(c => k(c.x, c.y)));
+  return cellsOf(b).some(c => set.has(k(c.x + 1, c.y)) || set.has(k(c.x - 1, c.y)) || set.has(k(c.x, c.y + 1)) || set.has(k(c.x, c.y - 1)));
+}
+
+/** All fusions that would happen with the current layout: [{out, parts:[items]}]. */
+export function fusions(items) {
+  const used = new Set(), out = [];
+  const gear = items.filter(it => !isBag(it) && !it.hold);
+  for (const rec of RECIPES) {
+    for (const first of gear) {
+      if (first.id !== rec.parts[0] || used.has(first.uid)) continue;
+      const set = [first];
+      for (const need of rec.parts.slice(1)) {
+        const hit = gear.find(o => o.id === need && !used.has(o.uid) && !set.includes(o) && set.some(p => adjacent(p, o)));
+        if (hit) set.push(hit);
+      }
+      if (set.length === rec.parts.length) {
+        set.forEach(p => used.add(p.uid));
+        out.push({ out: rec.out, parts: set });
+      }
+    }
+  }
+  return out;
+}
+
+/** First free spot for an item, trying every rotation. */
+export function findSpot(items, it, rotations = [it.r ?? 0, 0, 1, 2, 3]) {
+  for (const r of new Set(rotations)) for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    const t = { ...it, x, y, r };
+    if (test(items, t).ok) return { x, y, r };
+  }
+  return null;
+}

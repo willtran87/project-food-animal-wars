@@ -1,0 +1,76 @@
+# Generated mech animation prompts — November 6, 2026
+
+All artwork was generated with the built-in image tool, using the existing variant PNGs as references and `transparent_background: true`. No API/CLI image generation was used. The exposed tool returned PNGs, including the initial explicit GIF attempt. The shipped GIF is an FFmpeg export of the game's canvas renderer, not a native imagegen GIF result.
+
+Each accepted source sheet is preserved verbatim as `<variant>-source-v1.png`. Packaging only slices, aligns, and encodes the supplied poses; it does not synthesize artwork or paint cockpit holes.
+
+## Bastion
+
+Edit the reference into a production GAME ANIMATION SPRITE SHEET. Output ONE transparent PNG arranged in an EXACT 3 columns by 2 rows grid, SIX equally sized SQUARE cells, no visible grid lines or labels. Canvas aspect ratio 3:2. Every cell contains the SAME complete Bastion mech, fixed camera, same scale, same screen-right facing three-quarter view, same proportions, six poses of ONE loop, read left to right then next row. Preserve its enormous stacked shield on viewer-left, cyan coils, forward gun on viewer-right, chipped ochre and teal armor and red biological hoses. Higher clarity of articulated mechanical joints, finely rendered gritty game sprite matching the original. No pilot: retain a genuinely TRANSPARENT EMPTY cockpit aperture in the middle of the chest in EVERY pose. Background and margins genuinely transparent. Each mech fits completely INSIDE its cell with 10% margin, feet on exactly the same baseline; no parts cross cell boundaries. Animate a powerful hydraulic idle cycle: 1 neutral, 2 shield hinge tilts slightly outward and knee pistons compress, 3 deepest compression with louvres open and brighter cyan coils, 4 recoil of suspension on return with shield raised slightly, 5 pistons extended, 6 settling to the exact initial stance. Small believable rigid machinery movement, no walking, no rotation of camera, no effects or ground shadows, no changing armor design. Keep cockpit position and head/chest identity as consistent as possible. Six distinct but tightly registered poses, not six different mechs. This sheet will be sliced into six frames for a seamless GIF and a real-time game animation.
+
+## Razor and Mender shared prefix
+
+Create ONE transparent PNG animation sprite sheet in an EXACT 3 columns × 2 rows grid, six equal SQUARE cells, total canvas aspect 3:2. Six sequential poses of the SAME referenced mech, not six redesigns. Full body fully inside each cell with 8% transparent margins. Fixed camera, identical scale and appearance, no camera rotation, no ground, no shadow, no text or grid lines. Retain genuinely transparent empty cockpit aperture in EVERY pose: no pilot, no glass, no dark paint. The same separate pilot will be composited into it. Preserve the source facing direction. Gritty detailed game sprite, biomechanical horror, weathered metal, original colors. Six subtly changing articulated poses for a looping idle: neutral, tension increases, maximum mechanical compression, release, extension, settle toward neutral. Keep design consistency, no melting armor or extra limbs.
+
+### Razor suffix
+
+Preserve Razor's enormous red-edged wing blades, violet membranes and exposed servos. Animate the wings folding slightly inward on their real hinges then opening back, small claw counter-motion, servo-ring rotation and red light pulsing. Agile mechanical hovering trim, no flying across the cell, no wing shape changes. Keep central cockpit stable; all wing tips inside each cell.
+
+### Mender suffix
+
+Preserve Mender facing LEFT, its four grounded legs, two small surgical arms, large pink coral repair organ and green medical lights. Animate pump chambers compressing and expanding, hydraulic leg pistons shifting slightly with feet planted, surgical pincers opening then closing a little, coral organ glowing gently. Preserve large empty transparent cockpit. Keep feet on the exact same baseline in all six cells.
+
+## bulwark-furnace
+
+Create ONE transparent PNG animation sprite sheet in an EXACT 3 columns × 2 rows grid, six equal SQUARE cells, total canvas aspect 3:2. Six sequential poses of the SAME referenced mech, not six redesigns. Full body fully inside each cell with 8% transparent margins. Fixed camera, identical scale and appearance, no camera rotation, no ground, no shadow, no text or grid lines. Retain genuinely transparent empty cockpit aperture in EVERY pose: no pilot, no glass, no dark paint. The same separate pilot will be composited into it. Cockpit is a closed armored ring with transparent interior, never filled. Preserve the source facing direction. Gritty detailed game sprite, biomechanical horror, weathered metal, original colors. Six subtly changing articulated poses for a looping idle: neutral, tension increases, maximum mechanical compression, release, extension, settle toward neutral. Keep design consistency, no melting armor or extra limbs. Feet planted on exactly the same baseline. Preserve Furnace's huge heat-exchanger shield, orange vents and thermal cannon. Animate vents opening on hinges, knee and shoulder pistons compressing, radiator shutters closing and opening, hot coils pulsing orange, then returning. Subtle motion with rigid armor.
+
+## bulwark-breacher
+
+Create ONE transparent PNG animation sprite sheet in an EXACT 3 columns × 2 rows grid, six equal SQUARE cells, total canvas aspect 3:2. Six sequential poses of the SAME referenced mech, not six redesigns. Full body fully inside each cell with 8% transparent margins. Fixed camera, identical scale and appearance, no camera rotation, no ground, no shadow, no text or grid lines. Retain genuinely transparent empty cockpit aperture in EVERY pose: no pilot, no glass, no dark paint. The same separate pilot will be composited into it. Cockpit is a closed armored ring with transparent interior, never filled. Preserve the source facing direction. Gritty detailed game sprite, biomechanical horror, weathered metal, original colors. Six subtly changing articulated poses for a looping idle: neutral, tension increases, maximum mechanical compression, release, extension, settle toward neutral. Keep design consistency, no melting armor or extra limbs. Feet planted on exactly the same baseline. Preserve Breacher's enormous forward drill, shoulder hydraulic ram and broad heavy feet. Animate the drill carriage loading backward a small distance, support pistons compressing then extending, drill rotating slightly around its shaft, chassis settling back. No attacks, no sparks. Keep drill perfectly recognizable and in frame.
+
+## nightwing-signal
+
+Create ONE transparent PNG animation sprite sheet in an EXACT 3 columns × 2 rows grid, six equal SQUARE cells, total canvas aspect 3:2. Six sequential poses of the SAME referenced mech, not six redesigns. Full body fully inside each cell with 8% transparent margins. Fixed camera, identical scale and appearance, no camera rotation, no ground, no shadow, no text or grid lines. Retain genuinely transparent empty cockpit aperture in EVERY pose: no pilot, no glass, no dark paint. The same separate pilot will be composited into it. Cockpit is a closed armored ring with transparent interior, never filled. Preserve the source facing direction. Gritty detailed game sprite, biomechanical horror, weathered metal, original colors. Six subtly changing articulated poses for a looping idle: neutral, tension increases, maximum mechanical compression, release, extension, settle toward neutral. Keep design consistency, no melting armor or extra limbs. Feet planted on exactly the same baseline. Preserve Signal's antenna forest and circular cyan scanner dishes, violet network membranes and claw arms. Animate scanner dishes tilting slightly on their brackets, aerial servos twitching, wings making a small hinge adjustment and cyan sensor glow pulsing. No radar graphics outside the mech. Cockpit interior must have fully transparent alpha, exactly like the surrounding empty canvas.
+
+## nightwing-shade
+
+Create ONE transparent PNG animation sprite sheet in an EXACT 3 columns × 2 rows grid, six equal SQUARE cells, total canvas aspect 3:2. Six sequential poses of the SAME referenced mech, not six redesigns. Full body fully inside each cell with 8% transparent margins. Fixed camera, identical scale and appearance, no camera rotation, no ground, no shadow, no text or grid lines. Retain genuinely transparent empty cockpit aperture in EVERY pose: no pilot, no glass, no dark paint. The same separate pilot will be composited into it. Cockpit is a closed armored ring with transparent interior, never filled. Preserve the source facing direction. Gritty detailed game sprite, biomechanical horror, weathered metal, original colors. Six subtly changing articulated poses for a looping idle: neutral, tension increases, maximum mechanical compression, release, extension, settle toward neutral. Keep design consistency, no melting armor or extra limbs. Feet planted on exactly the same baseline. Preserve Shade's matte black armor, enormous folded batlike cloak wings and tiny violet stealth lights. Animate the wing hinges opening a little under servo tension then closing, layered rigid stealth fins shifting in sequence and violet lights softly pulsing. No smoke or magic. Maintain silhouette, centered cockpit and sharp angular armor. Cockpit interior must have fully transparent alpha, exactly like the surrounding empty canvas.
+
+## tidewalker-condenser
+
+Create ONE transparent PNG animation sprite sheet in an EXACT 3 columns × 2 rows grid, six equal SQUARE cells, total canvas aspect 3:2. Six sequential poses of the SAME referenced mech, not six redesigns. Full body fully inside each cell with 8% transparent margins. Fixed camera, identical scale and appearance, no camera rotation, no ground, no shadow, no text or grid lines. Retain genuinely transparent empty cockpit aperture in EVERY pose: no pilot, no glass, no dark paint. The same separate pilot will be composited into it. Cockpit is a closed armored ring with transparent interior, never filled. Preserve the source facing direction. Gritty detailed game sprite, biomechanical horror, weathered metal, original colors. Six subtly changing articulated poses for a looping idle: neutral, tension increases, maximum mechanical compression, release, extension, settle toward neutral. Keep design consistency, no melting armor or extra limbs. Feet planted on exactly the same baseline. Preserve Condenser facing LEFT, four heavy legs, twin tall cyan cryogenic tanks, frost-coated radiators and teal hoses. Animate the tank valves turning slightly, pump pistons compressing and extending, icy radiator shutters shifting and blue pressure lights pulsing. No airborne mist or surrounding glow, no snow, no changing ice silhouette. Large central cockpit is a genuinely fully transparent opening with an armored ring, not grey glass.
+
+## tidewalker-splicer
+
+Create ONE transparent PNG animation sprite sheet in an EXACT 3 columns × 2 rows grid, six equal SQUARE cells, total canvas aspect 3:2. Six sequential poses of the SAME referenced mech, not six redesigns. Full body fully inside each cell with 8% transparent margins. Fixed camera, identical scale and appearance, no camera rotation, no ground, no shadow, no text or grid lines. Retain genuinely transparent empty cockpit aperture in EVERY pose: no pilot, no glass, no dark paint. The same separate pilot will be composited into it. Cockpit is a closed armored ring with transparent interior, never filled. Preserve the source facing direction. Gritty detailed game sprite, biomechanical horror, weathered metal, original colors. Six subtly changing articulated poses for a looping idle: neutral, tension increases, maximum mechanical compression, release, extension, settle toward neutral. Keep design consistency, no melting armor or extra limbs. Feet planted on exactly the same baseline. Preserve Splicer's enormous forward-right injector claw and long needle, red-pink exposed vascular organs, bone spikes, teal fluid tanks, and four planted supports. Animate pump chambers rhythmically contracting, injector plunger pulling back slightly then returning, needle claw opening a little on metal joints then closing. Rigid armor, subtle tendon tension. Central cockpit is a genuinely fully transparent opening with an armored ring, not grey glass.
+
+## nightwing-razor transparency correction
+
+Remove ALL white background to genuine zero-alpha transparency, including the white inside each of the six central cockpit rings. Preserve every pixel of the six mech poses, red blade edges and violet membrane, and their exact position, size, grid and canvas dimensions. This is a background removal edit ONLY, not a redesign. Six transparent empty holes inside the armored cockpit rings are essential. The white backdrop and white cockpit fills must be erased, not colored black. Output transparent PNG.
+
+## bulwark-furnace transparency correction
+
+Correct the transparency of the six cockpit openings. Remove all pale grey/brown backdrop inside each central cockpit ring, leaving genuinely empty fully transparent holes, no glass or paint or seat. Also remove any remaining background outside the six mechs. Preserve exact six poses, layout, dimensions, all mechanical detail, orange lights. This is background and cockpit transparency correction only. Do not redesign or move anything. Output transparent PNG.
+
+## tidewalker-splicer transparency correction
+
+Remove ALL white background to genuine zero-alpha transparency, including the white inside each of the six central cockpit rings. Preserve every pixel of the six Splicer mech poses, red organic flesh and teal tanks, and their exact position, size, 3-column 2-row grid and canvas dimensions. This is a background removal edit ONLY, not a redesign. Six transparent empty holes inside the armored cockpit rings are essential. The white backdrop and white cockpit fills must be erased, not colored black. Output transparent PNG.
+
+## Accepted tool outputs
+
+All filenames below were returned under the image tool's generated_images/01a0f127-bee1-7c31-b948-28d0d4439616 directory and copied into this asset folder.
+
+| Variant | Accepted source output |
+| --- | --- |
+| Bastion | exec-f710e0e9-2db2-44b8-9ea3-6724e1e50deb.png |
+| Furnace | exec-8d3b1a70-cd53-4ead-a12e-2165a2bdd998.png |
+| Breacher | exec-55039149-73dc-47c9-9202-27cbe926dc53.png |
+| Razor | exec-57379a19-8505-45e0-bdfd-c8fe00688aa3.png |
+| Signal | exec-24b835f7-5d72-40c7-b4e2-7fa6d034165f.png |
+| Shade | exec-2bf7d276-195c-4eed-9a56-8a7b57d5b1b0.png |
+| Mender | exec-104e9f72-9262-410c-97fd-85d32f2a6829.png |
+| Condenser | exec-309f68e7-915f-4b92-a85c-6ba53e0a9e95.png |
+| Splicer | exec-67ff2076-65b4-4726-86a0-f2a5d39509b9.png |
+
+The Razor, Furnace, and Splicer correction prompts used their first generated sheets as references, respectively exec-62665826-59d4-42ee-b756-51074ca2702e.png, exec-241c3caf-9802-433a-8e28-ce6cbc4f634f.png, and exec-f316b748-bbd4-4701-a19a-6e7967e33fca.png. These had opaque or partly filled cockpit backgrounds and were rejected before integration. The first GIF experiment returned exec-4a3004b3-244c-4873-9616-30f60ab556fc.png, a single still, and is not used.
+

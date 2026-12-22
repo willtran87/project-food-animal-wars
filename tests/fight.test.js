@@ -1,0 +1,135 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ITEMS } from '../src/data/items.js';
+import { Fight, effectiveCooldown, nextMeltdown, MELTDOWN, BUFFS } from '../src/core/fight.js';
+import { shape, findSpot } from '../src/core/grid.js';
+import { GHOSTS } from '../src/data/ghosts.js';
+
+const racks = () => [0, 2, 4, 6].flatMap((x, i) => [0, 2, 4].map((y, j) => ({ uid: 100 + i * 3 + j, id: 'crate', x, y, r: 0, gl: [] })));
+const build = (ids, hp = 100) => {
+  const items = racks();
+  ids.forEach((id, i) => { const it = { uid: i + 1, id, x: 0, y: 0, r: 0, gl: [] }; Object.assign(it, findSpot(items, it)); items.push(it); });
+  return { cls: 'toast', hp, items };
+};
+const run = (f, secs) => { const out = [...f.events]; f.events.length = 0; while (f.t < secs - 1e-9 && f.over === null) { f.step(); out.push(...f.events); f.events.length = 0; } return out; };
+
+test('speed-ups divide, slow-downs multiply, both cap at ten times', () => {
+  assert.equal(effectiveCooldown(2, 1, 0), 1);
+  assert.equal(effectiveCooldown(2, 0, .5), 3);
+  assert.equal(effectiveCooldown(2, .5, .5), 2);
+  assert.equal(effectiveCooldown(2, 50, 0), .2);
+  assert.equal(effectiveCooldown(2, 0, 50), 20);
+});
+
+test('meltdown starts at 17s, ramps by the known sequence and ignores armor', () => {
+  const seq = [];
+  for (let n = 0, i = 0; i < 14; i++) seq.push(n = nextMeltdown(n, 20));
+  assert.deepEqual(seq, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18]);
+  const f = new Fight(build([]), build([]), 3);
+  f.sides[0].armor = 50;
+  run(f, MELTDOWN + 3);
+  assert.equal(f.sides[0].armor, 50);
+  assert.ok(f.sides[0].hp < 100 && f.sides[0].hp === f.sides[1].hp);
+});
+
+test('an empty mirror match ends in a draw', () => assert.equal(new Fight(build([]), build([]), 1).finish(), 'draw'));
+
+test('weapons spend charge, and an attack without enough is skipped', () => {
+  const heavy = Object.values(ITEMS).filter(d => d.weapon && d.charge >= 2 && !d.core).sort((a, b) => b.charge / b.cd - a.charge / a.cd)[0];
+  const f = new Fight(build([heavy.id, heavy.id, heavy.id], 9999), build([], 9999), 5), ev = run(f, 16);
+  const swings = ev.filter(e => e.k === 'swing' && !e.extra).length;
+  assert.ok(ev.some(e => e.k === 'empty'));
+  assert.ok(swings * heavy.charge <= 5 + 16 + 1e-6, `${swings} swings of ${heavy.id}`);
+});
+
+test('armor soaks first, then hull', () => {
+  const f = new Fight(build([]), build([]), 1), s = f.sides[0];
+  s.armor = 6;
+  f.hurt(s, 10, 'melee', f.sides[1].units[0]);
+  assert.deepEqual([s.armor, s.hp], [0, 96]);
+});
+
+test('barbs and siphon are capped by the damage dealt', () => {
+  const f = new Fight(build(['fork']), build([]), 4), [me, foe] = f.sides, fork = me.units.find(u => u.def.id === 'fork');
+  me.hp = 50; me.st.leech = 99; foe.st.barbs = 99; fork.acc = 9;
+  f.events.length = 0;
+  f.attack(fork, 1);
+  const dealt = 100 - foe.hp;
+  assert.ok(dealt > 0 && me.hp === 50, `heals ${dealt}, takes ${dealt}`);
+});
+
+test('stun pauses cooldowns but not charge, and does not add up', () => {
+  const f = new Fight(build(['fork'], 999), build([], 999), 4), s = f.sides[0], u = s.units.find(q => q.def.id === 'fork');
+  s.charge = 0; s.stun = 1; const p = u.p;
+  run(f, .5);
+  assert.equal(u.p, p);
+  assert.ok(s.charge > .4);
+  const foeU = f.sides[1].units[0];
+  f.act(foeU, ['stun', .2], null, 0);
+  assert.ok(s.stun < .55);
+});
+
+test('rot and regrowth tick every two seconds', () => {
+  const f = new Fight(build([]), build([]), 4), s = f.sides[0];
+  s.st.rot = 3; s.armor = 9; run(f, 4);
+  assert.equal(s.hp, 94);
+  s.st.rot = 0; s.st.mend = 2; run(f, 6);
+  assert.equal(s.hp, 96);
+});
+
+test('misses do no damage and accuracy follows Lock-On and Ashblind', () => {
+  const f = new Fight(build(['fork']), build([]), 4), s = f.sides[0], u = s.units.find(q => q.def.id === 'fork');
+  const base = f.accuracy(u);
+  s.st.lock = 2; s.st.ash = 5;
+  assert.ok(Math.abs(f.accuracy(u) - (base - .15)) < 1e-9);
+  u.acc = -9; f.attack(u, 1);
+  assert.equal(f.sides[1].hp, 100);
+});
+
+test('the same seed always gives the same battle', () => {
+  const g = GHOSTS[9].map(([cls, , gear]) => ({ cls, hp: 150, items: gear.map(([id, x, y, r, ...gl], i) => ({ uid: i, id, x, y, r, gl })) }));
+  const play = () => { const f = new Fight(g[3], g[20], 42); const ev = run(f, 90); return JSON.stringify([f.over, f.t, ev]); };
+  assert.equal(play(), play());
+});
+
+test('every item runs in battle without breaking state', () => {
+  for (const id of Object.keys(ITEMS)) {
+    if (ITEMS[id].type === 'bag') continue;
+    const f = new Fight(build([id, 'fork', 'peaches', 'whetstone'], 200), build(['fork', 'buckler', 'sprig'], 200), 8);
+    f.finish(60);
+    for (const s of f.sides) {
+      assert.ok(Number.isInteger(s.hp) && s.hp <= s.maxHp, `${id} hull ${s.hp}`);
+      assert.ok(Number.isFinite(s.armor) && s.armor >= 0, `${id} armor ${s.armor}`);
+      assert.ok(s.charge >= -1e-6 && s.charge <= s.maxCharge + 1e-6, `${id} charge ${s.charge}`);
+      BUFFS.forEach(b => assert.ok(Number.isInteger(s.st[b]) && s.st[b] >= 0, `${id} ${b} ${s.st[b]}`));
+    }
+  }
+});
+
+test('every gland works in weapons, in armor and loose', () => {
+  const glands = Object.values(ITEMS).filter(d => d.gland);
+  assert.equal(glands.length, 12);
+  for (const g of glands) for (const host of ['fork', 'plating']) {
+    const b = build([host, g.id], 200);
+    if (ITEMS[host].sockets) b.items.find(i => i.id === host).gl = [g.id];
+    assert.ok(Number.isInteger(((f) => { f.finish(60); return f.sides[0].hp; })(new Fight(b, build(['fork'], 200), 2))), g.id);
+  }
+});
+
+test('recorded opponents are legal builds', async () => {
+  const { test: check, isBag } = await import('../src/core/grid.js');
+  assert.equal(GHOSTS.length, 18);
+  for (const list of GHOSTS) {
+    assert.ok(list.length >= 20);
+    for (const [cls, , gear] of list) {
+      const items = gear.map(([id, x, y, r, ...gl], uid) => ({ uid, id, x, y, r, gl }));
+      for (const it of items) {
+        const t = check(items.filter(o => o !== it), it);
+        assert.ok(ITEMS[it.id] && t.ok, `${it.id} at ${it.x},${it.y}`);
+        assert.ok(!ITEMS[it.id].cls || ITEMS[it.id].cls === cls, `${cls} owns ${it.id}`);
+        assert.ok(it.gl.length <= ITEMS[it.id].sockets);
+      }
+      assert.ok(items.some(isBag) && shape(items[0].id));
+    }
+  }
+});

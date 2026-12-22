@@ -1,0 +1,125 @@
+// What it looks like when each gun fires, and what each weapon leaves behind where it lands.
+// Every shot gets the arena, the mech, its gun, the slot, where it starts and ends, and the direction between them.
+import * as THREE from 'three';
+
+const V = (...a) => new THREE.Vector3(...a);
+const RGB = (r, g, b) => new THREE.Color(r, g, b);
+export const HOT = RGB(7, 3, .7), WHITE = RGB(7, 6, 4.4), SICK = RGB(1.2, 2.2, .3), ARC = RGB(3, 4.5, 7), JUICE = RGB(7, .5, 1.5), CORN = [RGB(.9, .74, .38), RGB(.95, .85, .6)];
+const DRIP = [RGB(.5, .02, .1), RGB(.25, .005, .06)], FROST = RGB(.5, 4.6, 5.6), SHARDS = [RGB(.6, .85, .92), RGB(.35, .7, .8)], PEA = RGB(1.5, 4.2, .4), PEAS = [RGB(.2, .42, .06), RGB(.32, .55, .1)];
+const BONE = [RGB(.72, .62, .44), RGB(.5, .4, .26)], CRUST = [RGB(.42, .2, .06), RGB(.62, .38, .14)], CAPS = [RGB(.3, .09, .04), RGB(.6, .5, .36)], SPIT = RGB(5.5, .8, 3.4);
+const some = n => (Math.random() - .5) * n;
+
+/** A trail of smoke along the arc that a lobbed shot takes. */
+function trail(a, from, to, high, color, n = 9) {
+  for (let i = 1; i < n; i++) { const k = i / n; a.hangar.puff(from.clone().lerp(to, k).add(V(0, high * 4 * k * (1 - k), 0)), { color, size: .4, grow: 2.6, life: .35 + k * .5, alpha: .2 }); }
+}
+function cold(a, m, slot, from, to, dir, k) {
+  m.fire(slot, .22 * k);
+  a.fx.tracer(from, to, FROST, .26 * k, 3, .1); a.fx.tracer(from, to, WHITE, .07 * k, 2.4, .1);
+  a.hangar.puff(from, { color: RGB(.5, 3.6, 4.4), size: 1.1 * k, grow: 1.6, life: .1, alpha: 1, add: true });
+  for (let i = 0; i < 5; i++) a.hangar.puff(from.clone().addScaledVector(dir, i * .5), { color: 0xc8e6ea, size: .5 * k, grow: 4, life: .5 + i * .12, alpha: .22, v: dir.clone().multiplyScalar(5 + i * 2).add(V(0, .4, 0)) });
+  a.fx.bits(from, dir.clone().add(V(0, .3, 0)), Math.round(3 * k * k), SHARDS, { speed: 9, size: .16 * k, life: .6, spread: .6 });
+  a.light(from, 70 * k);
+}
+
+export const SHOTS = {
+  gatling(a, m, g, slot, from, to) {
+    m.fire(slot, .1);
+    for (let i = 0; i < 3; i++) a.fx.tracer(from, to.clone().add(V(0, some(1.4), some(1.6))), WHITE, .1, 1.5, .1, i * .045);
+    a.hangar.puff(from, { color: RGB(5, 2.8, .9), size: 1.1, grow: 1, life: .09, alpha: 1, add: true });
+    a.light(from, 90);
+    a.fx.bits(g.model.localToWorld(V(0, 2.3, -.4)), V(0, 1, 0), 2, CORN, { speed: 6, size: .42, life: 1.4, spread: .7 });
+  },
+  blaster(a, m, g, slot, from, to, dir) { // a quick bolt of juice that splashes
+    m.fire(slot, .16);
+    a.fx.tracer(from, to, JUICE, .17, 2.6, .1); a.fx.tracer(from, to, WHITE, .06, 2.2, .1);
+    a.fx.sparks(from, dir, 7, JUICE, { speed: 12, spread: .5, life: .2 });
+    a.hangar.puff(from, { color: RGB(5, .5, 1.4), size: .9, grow: 1.4, life: .1, alpha: 1, add: true });
+    a.fx.bits(from, dir.clone().add(V(0, .5, 0)), 2, DRIP, { speed: 7, size: .16, life: .7, spread: .8 });
+    a.light(from, 60);
+  },
+  cryo(a, m, g, slot, from, to, dir) { cold(a, m, slot, from, to, dir, 1); }, // a bolt of cold with fog and splinters of ice around it
+  cryocannon(a, m, g, slot, from, to, dir) {
+    cold(a, m, slot, from, to, dir, 1.6);
+    a.fx.ring(from, dir, FROST, 1.5, .22);
+    a.shake = Math.max(a.shake, .35);
+  },
+  peashooter(a, m, g, slot, from, to, dir) {
+    m.fire(slot, .12);
+    a.fx.lob(from, to, .1, PEAS, { size: .34, g: 0 }); a.fx.tracer(from, to, PEA, .1, 1.6, .1);
+    a.fx.sparks(from, dir, 5, PEA, { speed: 11, spread: .4, life: .16 });
+    a.hangar.puff(from, { color: RGB(1.6, 3.2, .4), size: .7, grow: 1.5, life: .09, alpha: 1, add: true });
+    a.hangar.puff(from, { color: 0xb9c4a2, size: .5, grow: 4, life: .6, alpha: .2, v: dir.clone().multiplyScalar(4) });
+    a.light(from, 40);
+  },
+  shockrail(a, m, g, slot, from, to, dir) { // the whole line lights up at once
+    m.fire(slot, .3);
+    a.fx.tracer(from, to, ARC, .16, 5, .07);
+    for (let i = 0; i < 2; i++) a.fx.bolt(from, to, ARC, .09 - i * .03, .16 + i * .08, .22 + i * .2);
+    a.fx.sparks(from, dir, 12, ARC, { speed: 15, spread: .7, life: .2 });
+    a.fx.ring(from, dir, ARC, .9, .16);
+    a.hangar.puff(from, { color: RGB(1.2, 2.2, 5), size: 1.2, grow: 1.5, life: .1, alpha: 1, add: true });
+    a.light(from, 90);
+  },
+  mortar(a, m, g, slot, from, to) { // up in a high arc, and down on the opponent's head
+    m.fire(slot, .8);
+    a.hangar.shot(from, V(0, .5, .87).transformDirection(g.holder.matrixWorld), false); a.hangar.flash.intensity *= .5;
+    a.fx.lob(from, to, g.W.flight, BONE, { size: 1.1, high: 4.5 });
+    trail(a, from, to, 4.5, 0xa89c88);
+    a.fx.bits(from, V(0, 1, 0), 5, BONE, { speed: 7, size: .2, life: 1, spread: .8 });
+    a.shake = Math.max(a.shake, .45);
+  },
+  sporelob(a, m, g, slot, from, to, dir) {
+    m.fire(slot, .25);
+    for (let i = 0; i < 2; i++) a.fx.lob(from, to.clone().add(V(0, some(1.2), some(1.4))), g.W.flight, CAPS, { size: .62, high: 2.2 + i, late: i * .04 });
+    trail(a, from, to, 2.6, 0x9ab45a, 8);
+    a.fx.motes(from, 5, SICK, .6);
+    a.hangar.puff(from, { color: RGB(1.6, 2.8, .3), size: 1, grow: 1.7, life: .12, alpha: 1, add: true });
+    a.light(from, 45); a.fx.sparks(from, dir, 5, SICK, { speed: 8, spread: .6, life: .25 });
+  },
+  toaster(a, m, g, slot, from, to, dir) { // two hot slices, one after the other
+    m.fire(slot, .35);
+    for (let i = 0; i < 2; i++) { a.fx.lob(from, to.clone().add(V(0, some(1), some(1.2))), g.W.flight, CRUST, { size: .85, high: .8, late: i * .05 }); a.fx.tracer(from, to, HOT, .08, 1.4, g.W.flight, i * .05); }
+    a.fx.sparks(from, dir, 16, HOT, { speed: 12, spread: .6, life: .3 });
+    a.fx.bits(from, dir, 5, CRUST, { speed: 9, size: .14, life: .8, spread: .7 });
+    a.hangar.puff(from, { color: RGB(5, 2.2, .5), size: 1.5, grow: 1.4, life: .11, alpha: 1, add: true });
+    a.light(from, 80);
+  },
+  shriek(a, m, g, slot, from, to) { // rings of sound that widen on their way
+    m.fire(slot, .3);
+    const n = 7, dir = to.clone().sub(from).normalize();
+    for (let i = 0; i < n; i++) a.fx.ring(from.clone().lerp(to, i / n), dir, SPIT, 1 + i * .42, .24, i * .014);
+    a.hangar.puff(from, { color: RGB(4, .5, 2.4), size: 1.6, grow: 1.5, life: .12, alpha: 1, add: true });
+    a.light(from, 70); a.shake = Math.max(a.shake, .3);
+  },
+  siege(a, m, g, slot, from, to, dir) {
+    m.fire(slot, 1);
+    a.hangar.shot(from, dir, false); a.hangar.flash.intensity *= .5;
+    a.fx.tracer(from, to, HOT, .55, 5, .1); a.fx.tracer(from, to, WHITE, .2, 4, .1);
+    a.fx.ring(from, dir, HOT, 2.6, .2);
+    a.fx.sparks(from, dir, 30, HOT, { speed: 22, spread: .45, life: .35 });
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) a.hangar.puff(from.clone().addScaledVector(dir, -.6), { color: 0x8d8478, size: .8, grow: 4, life: .9 + i * .2, alpha: .22, v: V(-dir.z * s, .3, dir.x * s).multiplyScalar(6 + i * 3) });
+    if (!a.calm) { a.skid(m, dir.clone().setY(.4), .9); m.go(m.drift.x - dir.x * 1.2, m.drift.z - dir.z * 1.2, 5); }
+    a.shake = Math.max(a.shake, .8);
+  },
+};
+/** The pulse cannon, and anything that has no look of its own. */
+export function shell(a, m, g, slot, from, to, dir) {
+  m.fire(slot, .7);
+  a.hangar.shot(from, dir, false); a.hangar.flash.intensity *= .6;
+  a.fx.tracer(from, to, HOT, .34, 3.6, .1);
+  a.fx.sparks(from, dir, 14, HOT, { speed: 16, spread: .35, life: .25 });
+  a.shake = Math.max(a.shake, .4);
+}
+
+const splash = (color, bits) => (a, p, out, k) => { a.fx.sparks(p, out, 6 + 10 * k, color, { speed: 11, life: .4 }); if (bits) a.fx.bits(p, out, Math.round(3 + 5 * k), bits, { speed: 7, size: .24, life: 1 }); };
+const shock = (a, p, out, k) => { for (let i = 0; i < 3; i++) a.fx.bolt(p, p.clone().add(V(some(4), some(4.5), some(3))), ARC, .06, .18 + i * .05, .4); a.fx.sparks(p, out, 10 * k, ARC, { speed: 10, life: .25, spread: 1.2 }); };
+const embers = (a, p, out, k) => { a.fx.motes(p, 5 + Math.round(6 * k), HOT, 1.4); a.fx.sparks(p, out, 8, HOT, { speed: 9, life: .5 }); };
+/** What a weapon adds to the blow where it lands: juice, frost, sparks from a saw. */
+export const LANDS = {
+  thunder: shock, shockrail: shock, brand: embers, flambe: embers, skillet: embers, toaster: splash(HOT, CRUST),
+  siphon: splash(JUICE), carrion: splash(JUICE, BONE), splicer: splash(JUICE), bramble: splash(JUICE), blaster: splash(JUICE, DRIP),
+  cryo: splash(FROST, SHARDS), cryocannon: splash(FROST, SHARDS), swordfish: splash(FROST, SHARDS),
+  peashooter: splash(PEA, PEAS), mortar: splash(HOT, BONE), crustmaul: splash(HOT, CRUST), saw: splash(HOT), drill: splash(HOT), gatling: splash(WHITE, CORN),
+  sporelob: (a, p) => { a.fx.motes(p, 10, SICK, 1.8); for (let i = 0; i < 3; i++) a.hangar.puff(p.clone().add(V(some(2), some(2), some(2))), { color: 0x8fa84e, size: 1, grow: 3, life: 1.1, alpha: .26 }); },
+};

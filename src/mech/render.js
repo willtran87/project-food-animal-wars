@@ -1,0 +1,58 @@
+// Renderer, camera and bloom, shared by the mech viewer and the 3D battle.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+export function createView(fov = 34) {
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.18;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(fov, 1, .3, 140);
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .38, .55, 1.15), output = new OutputPass();
+  composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloom); composer.addPass(output);
+  /** Shaders for bloom and tone mapping, built in the background along with the first set. The stand-in shape has no normals, like the real full-screen pass: otherwise three.js would build them all again. */
+  function warmPost() {
+    Object.assign(output, { _outputColorSpace: renderer.outputColorSpace, _toneMapping: renderer.toneMapping }); // what the pass would set on its first frame
+    output.material.defines = { SRGB_TRANSFER: '', ACES_FILMIC_TONE_MAPPING: '' };
+    const quads = mats => { const s = new THREE.Scene(), g = new THREE.PlaneGeometry().deleteAttribute('normal'); for (const m of mats) s.add(new THREE.Mesh(g, m)); return s; };
+    renderer.setRenderTarget(composer.renderTarget1);
+    const glow = renderer.compileAsync(quads([bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial, bloom.blendMaterial]), camera);
+    renderer.setRenderTarget(null);
+    return Promise.all([glow, renderer.compileAsync(quads([output.material]), camera)]);
+  }
+  let post;
+  return {
+    renderer, scene, camera, composer,
+    resize(w = innerWidth, h = innerHeight) {
+      renderer.setSize(w, h); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+    },
+    /** Build shaders in the background, for the kind of target the scene is really drawn to, so nothing freezes later. */
+    async warm() {
+      renderer.setRenderTarget(composer.renderTarget1);
+      const done = renderer.compileAsync(scene, camera);
+      renderer.setRenderTarget(null);
+      await Promise.all([done, post ??= warmPost()]);
+    },
+    /** Explain a slow first visit in the element that `el()` returns, if it is there yet: the computer has to build each shader once, and then remembers it. Returns a function that stops. */
+    progress(el) {
+      const start = performance.now(), id = setInterval(() => {
+        const all = renderer.info.programs;
+        if (performance.now() - start > 2500 && all.length && el()) el().textContent = `Preparing the graphics, ${all.filter(p => p.isReady()).length} of ${all.length}. The next visit will be quicker.`;
+      }, 200);
+      return () => clearInterval(id);
+    },
+    /** Send textures to the graphics card one per frame, which keeps the page responsive. */
+    async upload(root) {
+      const pictures = new Set();
+      root.traverse(o => { if (o.isMesh) for (const k of ['map', 'normalMap', 'roughnessMap']) if (o.material[k]) pictures.add(o.material[k]); });
+      for (const t of pictures) { renderer.initTexture(t); await new Promise(requestAnimationFrame); }
+    },
+  };
+}

@@ -1,0 +1,734 @@
+{
+ "crate": {
+  "w": 2,
+  "h": 2,
+  "name": "Mess Crate",
+  "bag": true
+ },
+ "bandolier": {
+  "w": 2,
+  "h": 1,
+  "name": "Bandolier",
+  "bag": true
+ },
+ "sling": {
+  "w": 1,
+  "h": 3,
+  "name": "Battery Sling",
+  "bag": true
+ },
+ "ribcage": {
+  "w": 2,
+  "h": 3,
+  "name": "Rib Cage",
+  "bag": true
+ },
+ "flaskrack": {
+  "w": 1,
+  "h": 4,
+  "name": "Flask Rack",
+  "bag": true
+ },
+ "tin": {
+  "w": 1,
+  "h": 1,
+  "name": "Ration Tin",
+  "bag": true
+ },
+ "shellrack": {
+  "w": 3,
+  "h": 2,
+  "name": "Shellback Rack",
+  "bag": true
+ },
+ "quiver": {
+  "w": 3,
+  "h": 2,
+  "name": "Nightwing Harness",
+  "bag": true
+ },
+ "bento": {
+  "w": 3,
+  "h": 2,
+  "name": "Bento Cradle",
+  "bag": true
+ },
+ "fork": {
+  "w": 1,
+  "h": 2,
+  "name": "Ration Fork",
+  "bag": false
+ },
+ "peashooter": {
+  "w": 2,
+  "h": 1,
+  "name": "Pea Shooter",
+  "bag": false
+ },
+ "skillet": {
+  "w": 2,
+  "h": 2,
+  "name": "Slag Skillet",
+  "bag": false
+ },
+ "knife": {
+  "w": 1,
+  "h": 2,
+  "name": "Paring Shiv",
+  "bag": false
+ },
+ "saw": {
+  "w": 2,
+  "h": 2,
+  "name": "Arc Saw",
+  "bag": false
+ },
+ "skewer": {
+  "w": 1,
+  "h": 4,
+  "name": "Kebab Skewer",
+  "bag": false
+ },
+ "cleaver": {
+  "w": 2,
+  "h": 3,
+  "name": "Bone Cleaver",
+  "bag": false
+ },
+ "cannon": {
+  "w": 3,
+  "h": 2,
+  "name": "Pulse Cannon",
+  "bag": false
+ },
+ "drill": {
+  "w": 1,
+  "h": 4,
+  "name": "Drill Lance",
+  "bag": false
+ },
+ "mortar": {
+  "w": 2,
+  "h": 3,
+  "name": "Bone Mortar",
+  "bag": false
+ },
+ "gatling": {
+  "w": 3,
+  "h": 2,
+  "name": "Popcorn Gatling",
+  "bag": false
+ },
+ "carrion": {
+  "w": 3,
+  "h": 3,
+  "name": "Carrion Engine",
+  "bag": false
+ },
+ "saber": {
+  "w": 1,
+  "h": 3,
+  "name": "Quartermaster Saber",
+  "bag": false
+ },
+ "brand": {
+  "w": 1,
+  "h": 3,
+  "name": "Kiln Brand",
+  "bag": false
+ },
+ "sporelob": {
+  "w": 2,
+  "h": 2,
+  "name": "Spore Lobber",
+  "bag": false
+ },
+ "shockrail": {
+  "w": 4,
+  "h": 1,
+  "name": "Shock Rail",
+  "bag": false
+ },
+ "flambe": {
+  "w": 2,
+  "h": 2,
+  "name": "Flambé Skillet",
+  "bag": false
+ },
+ "siphon": {
+  "w": 1,
+  "h": 2,
+  "name": "Siphon Shiv",
+  "bag": false
+ },
+ "thunder": {
+  "w": 2,
+  "h": 3,
+  "name": "Thunder Cleaver",
+  "bag": false
+ },
+ "cryocannon": {
+  "w": 3,
+  "h": 2,
+  "name": "Cryo Cannon",
+  "bag": false
+ },
+ "buckler": {
+  "w": 2,
+  "h": 2,
+  "name": "Pot-Lid Buckler",
+  "bag": false
+ },
+ "urchinshield": {
+  "w": 2,
+  "h": 2,
+  "name": "Urchin Bulwark",
+  "bag": false
+ },
+ "plating": {
+  "w": 2,
+  "h": 3,
+  "name": "Hull Plating",
+  "bag": false
+ },
+ "ossuary": {
+  "w": 2,
+  "h": 3,
+  "name": "Ossuary Plate",
+  "bag": false
+ },
+ "colander": {
+  "w": 2,
+  "h": 1,
+  "name": "Riot Colander",
+  "bag": false
+ },
+ "mitts": {
+  "w": 2,
+  "h": 1,
+  "name": "Welder's Mitts",
+  "bag": false
+ },
+ "gauntlets": {
+  "w": 2,
+  "h": 1,
+  "name": "Overclock Gauntlets",
+  "bag": false
+ },
+ "boots": {
+  "w": 2,
+  "h": 1,
+  "name": "Magboots",
+  "bag": false
+ },
+ "whetstone": {
+  "w": 1,
+  "h": 1,
+  "name": "Whetstone",
+  "bag": false
+ },
+ "battery": {
+  "w": 1,
+  "h": 2,
+  "name": "Battery Cell",
+  "bag": false
+ },
+ "chip": {
+  "w": 1,
+  "h": 1,
+  "name": "Targeting Chip",
+  "bag": false
+ },
+ "coolant": {
+  "w": 1,
+  "h": 2,
+  "name": "Coolant Cell",
+  "bag": false
+ },
+ "urchin": {
+  "w": 1,
+  "h": 1,
+  "name": "Sea Urchin",
+  "bag": false
+ },
+ "sprig": {
+  "w": 1,
+  "h": 1,
+  "name": "Medic Moss",
+  "bag": false
+ },
+ "spore": {
+  "w": 1,
+  "h": 2,
+  "name": "Spore Canister",
+  "bag": false
+ },
+ "kiln": {
+  "w": 1,
+  "h": 2,
+  "name": "Kiln Core",
+  "bag": false
+ },
+ "wishbone": {
+  "w": 1,
+  "h": 2,
+  "name": "Lucky Wishbone",
+  "bag": false
+ },
+ "censer": {
+  "w": 1,
+  "h": 2,
+  "name": "Ash Censer",
+  "bag": false
+ },
+ "tipjar": {
+  "w": 1,
+  "h": 1,
+  "name": "Tip Jar",
+  "bag": false
+ },
+ "coral": {
+  "w": 2,
+  "h": 2,
+  "name": "Coral Graft",
+  "bag": false
+ },
+ "coil": {
+  "w": 2,
+  "h": 2,
+  "name": "Barrier Coil",
+  "bag": false
+ },
+ "aegis": {
+  "w": 2,
+  "h": 2,
+  "name": "Aegis Dynamo",
+  "bag": false
+ },
+ "capacitor": {
+  "w": 1,
+  "h": 2,
+  "name": "Capacitor Bank",
+  "bag": false
+ },
+ "optic": {
+  "w": 2,
+  "h": 1,
+  "name": "Relay Optic",
+  "bag": false
+ },
+ "pump": {
+  "w": 2,
+  "h": 2,
+  "name": "Blood Pump",
+  "bag": false
+ },
+ "stitcher": {
+  "w": 1,
+  "h": 2,
+  "name": "Field Stitcher",
+  "bag": false
+ },
+ "echo": {
+  "w": 1,
+  "h": 2,
+  "name": "Echo Spindle",
+  "bag": false
+ },
+ "bell": {
+  "w": 1,
+  "h": 2,
+  "name": "Dinner Bell",
+  "bag": false
+ },
+ "heart": {
+  "w": 2,
+  "h": 2,
+  "name": "Reactor Heart",
+  "bag": false
+ },
+ "blackbox": {
+  "w": 1,
+  "h": 2,
+  "name": "Black Box",
+  "bag": false
+ },
+ "leechpod": {
+  "w": 1,
+  "h": 2,
+  "name": "Leech Pod",
+  "bag": false
+ },
+ "messrat": {
+  "w": 2,
+  "h": 1,
+  "name": "Mess Rat",
+  "bag": false
+ },
+ "scrambler": {
+  "w": 2,
+  "h": 1,
+  "name": "Scrambler Parasite",
+  "bag": false
+ },
+ "dumpling": {
+  "w": 2,
+  "h": 2,
+  "name": "Slime Dumpling",
+  "bag": false
+ },
+ "hardtack": {
+  "w": 1,
+  "h": 1,
+  "name": "Hardtack",
+  "bag": false
+ },
+ "peaches": {
+  "w": 1,
+  "h": 2,
+  "name": "Canned Peaches",
+  "bag": false
+ },
+ "paste": {
+  "w": 1,
+  "h": 1,
+  "name": "Nutrient Paste",
+  "bag": false
+ },
+ "pepper": {
+  "w": 1,
+  "h": 1,
+  "name": "Ghost Pepper",
+  "bag": false
+ },
+ "kimchi": {
+  "w": 1,
+  "h": 2,
+  "name": "War Kimchi",
+  "bag": false
+ },
+ "mystery": {
+  "w": 2,
+  "h": 2,
+  "name": "Mystery Meat",
+  "bag": false
+ },
+ "marrow": {
+  "w": 1,
+  "h": 2,
+  "name": "Marrow Bone",
+  "bag": false
+ },
+ "honey": {
+  "w": 2,
+  "h": 2,
+  "name": "Royal Honeycomb",
+  "bag": false
+ },
+ "thermos": {
+  "w": 1,
+  "h": 2,
+  "name": "Soup Thermos",
+  "bag": false
+ },
+ "stock": {
+  "w": 1,
+  "h": 2,
+  "name": "Strong Stock",
+  "bag": false
+ },
+ "hotsauce": {
+  "w": 1,
+  "h": 2,
+  "name": "Hot Sauce",
+  "bag": false
+ },
+ "ironbroth": {
+  "w": 1,
+  "h": 2,
+  "name": "Iron Broth",
+  "bag": false
+ },
+ "marinade": {
+  "w": 1,
+  "h": 2,
+  "name": "Marinade Bomb",
+  "bag": false
+ },
+ "blood1": {
+  "w": 1,
+  "h": 1,
+  "name": "Budding Blood Gland",
+  "bag": false
+ },
+ "blood2": {
+  "w": 1,
+  "h": 1,
+  "name": "Swollen Blood Gland",
+  "bag": false
+ },
+ "blood3": {
+  "w": 1,
+  "h": 1,
+  "name": "Grotesque Blood Gland",
+  "bag": false
+ },
+ "rime1": {
+  "w": 1,
+  "h": 1,
+  "name": "Budding Rime Gland",
+  "bag": false
+ },
+ "rime2": {
+  "w": 1,
+  "h": 1,
+  "name": "Swollen Rime Gland",
+  "bag": false
+ },
+ "rime3": {
+  "w": 1,
+  "h": 1,
+  "name": "Grotesque Rime Gland",
+  "bag": false
+ },
+ "adrenal1": {
+  "w": 1,
+  "h": 1,
+  "name": "Budding Adrenal Gland",
+  "bag": false
+ },
+ "adrenal2": {
+  "w": 1,
+  "h": 1,
+  "name": "Swollen Adrenal Gland",
+  "bag": false
+ },
+ "adrenal3": {
+  "w": 1,
+  "h": 1,
+  "name": "Grotesque Adrenal Gland",
+  "bag": false
+ },
+ "venom1": {
+  "w": 1,
+  "h": 1,
+  "name": "Budding Venom Gland",
+  "bag": false
+ },
+ "venom2": {
+  "w": 1,
+  "h": 1,
+  "name": "Swollen Venom Gland",
+  "bag": false
+ },
+ "venom3": {
+  "w": 1,
+  "h": 1,
+  "name": "Grotesque Venom Gland",
+  "bag": false
+ },
+ "butter": {
+  "w": 1,
+  "h": 1,
+  "name": "Butter Pat",
+  "bag": false
+ },
+ "baguette": {
+  "w": 1,
+  "h": 3,
+  "name": "Baguette Bludgeon",
+  "bag": false
+ },
+ "crouton": {
+  "w": 2,
+  "h": 1,
+  "name": "Crouton Caltrops",
+  "bag": false
+ },
+ "jam": {
+  "w": 1,
+  "h": 2,
+  "name": "Jam Reservoir",
+  "bag": false
+ },
+ "toaster": {
+  "w": 2,
+  "h": 2,
+  "name": "Toaster Turret",
+  "bag": false
+ },
+ "mirror": {
+  "w": 2,
+  "h": 2,
+  "name": "Mirror Carapace",
+  "bag": false
+ },
+ "crustmaul": {
+  "w": 3,
+  "h": 3,
+  "name": "Crust Maul",
+  "bag": false
+ },
+ "blaster": {
+  "w": 2,
+  "h": 1,
+  "name": "Berry Blaster",
+  "bag": false
+ },
+ "goggles": {
+  "w": 2,
+  "h": 1,
+  "name": "Night Goggles",
+  "bag": false
+ },
+ "bramble": {
+  "w": 1,
+  "h": 3,
+  "name": "Bramble Whip",
+  "bag": false
+ },
+ "elder": {
+  "w": 1,
+  "h": 1,
+  "name": "Elderberry Vial",
+  "bag": false
+ },
+ "talons": {
+  "w": 2,
+  "h": 2,
+  "name": "Razor Talons",
+  "bag": false
+ },
+ "veil": {
+  "w": 1,
+  "h": 2,
+  "name": "Veil Drive",
+  "bag": false
+ },
+ "shriek": {
+  "w": 2,
+  "h": 2,
+  "name": "Sonic Shrieker",
+  "bag": false
+ },
+ "roe": {
+  "w": 1,
+  "h": 1,
+  "name": "Roe Cluster",
+  "bag": false
+ },
+ "cryo": {
+  "w": 2,
+  "h": 2,
+  "name": "Cryo Nozzle",
+  "bag": false
+ },
+ "wasabi": {
+  "w": 2,
+  "h": 1,
+  "name": "Wasabi Injector",
+  "bag": false
+ },
+ "kelp": {
+  "w": 2,
+  "h": 2,
+  "name": "Kelp Wrap",
+  "bag": false
+ },
+ "swordfish": {
+  "w": 1,
+  "h": 4,
+  "name": "Swordfish Saber",
+  "bag": false
+ },
+ "phase": {
+  "w": 2,
+  "h": 1,
+  "name": "Phase Capacitor",
+  "bag": false
+ },
+ "miso": {
+  "w": 2,
+  "h": 2,
+  "name": "Miso Reactor",
+  "bag": false
+ },
+ "siege": {
+  "w": 4,
+  "h": 2,
+  "name": "Siege Breaker",
+  "bag": false
+ },
+ "bulkhead": {
+  "w": 2,
+  "h": 3,
+  "name": "Bulkhead Door",
+  "bag": false
+ },
+ "lattice": {
+  "w": 2,
+  "h": 2,
+  "name": "Lattice Crown",
+  "bag": false
+ },
+ "kingham": {
+  "w": 2,
+  "h": 2,
+  "name": "Emperor Ham",
+  "bag": false
+ },
+ "bastion": {
+  "w": 2,
+  "h": 2,
+  "name": "Bastion Keel",
+  "bag": false
+ },
+ "furnace": {
+  "w": 2,
+  "h": 2,
+  "name": "Furnace Core",
+  "bag": false
+ },
+ "breacher": {
+  "w": 2,
+  "h": 3,
+  "name": "Breacher Ram",
+  "bag": false
+ },
+ "razor": {
+  "w": 2,
+  "h": 2,
+  "name": "Razor Wings",
+  "bag": false
+ },
+ "signal": {
+  "w": 2,
+  "h": 2,
+  "name": "Signal Crown",
+  "bag": false
+ },
+ "shade": {
+  "w": 2,
+  "h": 2,
+  "name": "Shade Cloak",
+  "bag": false
+ },
+ "mender": {
+  "w": 2,
+  "h": 2,
+  "name": "Mender Organ",
+  "bag": false
+ },
+ "condenser": {
+  "w": 2,
+  "h": 2,
+  "name": "Condenser Tower",
+  "bag": false
+ },
+ "splicer": {
+  "w": 2,
+  "h": 2,
+  "name": "Splicer Claw",
+  "bag": false
+ }
+}

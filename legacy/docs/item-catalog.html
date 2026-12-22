@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ark Pilots — Item Art Catalog</title>
+  <style>
+    :root{color-scheme:dark;font-family:Inter,Segoe UI,sans-serif;background:#0b171b;color:#f2ead6}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#25424a,#0b171b 55%)}main{max-width:1460px;margin:auto;padding:42px 30px 90px}
+    h1{font-size:clamp(34px,4vw,58px);line-height:1.04;margin:10px 0 16px}h2{font-size:27px;margin:0 0 6px}.eyebrow{color:#f5bd69;font-size:13px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+    p{color:#adc1bf;line-height:1.48}.intro{max-width:900px;margin-bottom:35px}.toolbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:44px}.toolbar input{width:min(100%,430px);background:#1a2e33;border:1px solid #547078;border-radius:9px;color:#fff;padding:13px 15px;font:inherit}.toolbar a,a{color:#94dfc0}
+    section{margin:44px 0}.section-head{display:flex;justify-content:space-between;align-items:end;gap:15px;border-bottom:1px solid #486167;margin-bottom:18px}.section-head p{margin:0 0 10px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:16px}.card{min-width:0;border:1px solid #466268;border-radius:14px;background:#192c31;overflow:hidden}.card img{display:block;width:100%;height:174px;object-fit:contain;image-rendering:pixelated;background:#102126;padding:12px}.copy{padding:15px 16px 18px}.copy h3{font-size:19px;margin:0 0 8px}.copy p{font-size:13px;margin:0;color:#b8c9c5;min-height:58px}.badge{display:inline-block;color:#112024;background:#f5bd69;font-weight:850;font-size:11px;border-radius:5px;padding:4px 6px;margin-bottom:10px}.new .badge{background:#94dfc0}.signature .badge{background:#c7a5e7}.harvest-brief{display:flex;align-items:center;gap:24px;border:1px solid #ec7279;border-radius:14px;background:#2a2027;padding:18px 24px}.harvest-brief img{width:112px;height:112px;object-fit:contain;image-rendering:pixelated;flex:none}.harvest-brief p{margin:0}.empty{display:none;color:#e8b4a5}footer{border-top:1px solid #486167;margin-top:60px;padding-top:20px;color:#a9c0bf;font-size:14px}@media(max-width:650px){main{padding:27px 17px 60px}.section-head{display:block}.harvest-brief{align-items:flex-start}.harvest-brief img{width:64px;height:64px}}
+  </style>
+</head>
+<body>
+<main>
+  <header class="intro"><div class="eyebrow">Ark Pilots / Backpack Wars</div><h1>Every module has a body.</h1><p>Four high-impact items add repeat attacks, enemy disruption, hull-fueled fire, and counterattacks. Fourteen salvage modules, eight core items, and nine frame signatures have generated transparent art. Breached rival parts can be extracted as scarred variants. Shapes describe the backpack footprint before rotation; effects activate only while an item is placed.</p></header>
+  <div class="toolbar"><input id="filter" type="search" placeholder="Search items and effects" aria-label="Search items and effects"><a href="../index.html">Play the game</a><a href="FRAME_VARIANTS_GAMEPLAY.md">Frame starting builds</a></div>
+  <section><div class="section-head"><h2>Harvest Protocol</h2><p>Break a rival part, then choose its scarred version instead of standard salvage</p></div><div class="harvest-brief"><img src="../assets/items/harvest-scar-v1.png" alt="Generated living graft mark used on scarred items"><p>Scarred items keep the generated art and base effect of the part taken from an enemy pilot. Their living graft adds power and a cost: attacks gain damage and heat, armor gains block and heat, Barrier Coil gains shield but consumes hull, and Coral Graft gains repair but generates heat. The red mark appears on the extracted item in every game view.</p></div></section>
+  <section class="new"><div class="section-head"><h2>New salvage</h2><p>One offense, one fortify, and one utility offer after each victory</p></div><div class="grid" id="new-items"></div></section>
+  <section class="core"><div class="section-head"><h2>Core equipment</h2><p>Starter gear and recurring salvage</p></div><div class="grid" id="core-items"></div></section>
+  <section class="signature"><div class="section-head"><h2>Frame signatures</h2><p>One built into each frame's starting backpack</p></div><div class="grid" id="signature-items"></div></section>
+  <p class="empty" id="empty">No items match that search.</p>
+  <footer>31 isolated transparent PNG item icons plus one harvest graft overlay · generated with imagegen · art direction: grotesque biomechanical fallout war</footer>
+</main>
+<script>
+const groups={
+  new:[
+    ['echo-spindle','Echo Spindle','1 × 2','Every third cycle from cycle 2, repeats an adjacent weapon at half base power.'],
+    ['scrambler-parasite','Scrambler Parasite','1 × 1','Every third cycle, cancels the rival module\'s announced move.'],
+    ['carrion-engine','Carrion Engine','2 × 2','Spends four hull to fire for 16 and pierce two armor every third cycle.'],
+    ['mirror-carapace','Mirror Carapace','2 × 1','Blocks up to four from the first hit, then counters for blocked damage plus two.'],
+    ['bone-mortar','Bone Mortar','2 × 2','Fires for 6 every other cycle; third shell +5; +4 heat.'],
+    ['shock-rail','Shock Rail','2 × 1','Fires for 4 each cycle; Battery gives extra even-cycle damage.'],
+    ['spore-canister','Spore Canister','1 × 2','Corrodes for 3 on its own action, bypassing armor and guard.'],
+    ['adrenal-gland','Adrenal Gland','1 × 1','Deals 5 on its own opening action, with a heat cost.'],
+    ['bone-plating','Ossuary Plate','2 × 1','Blocks 3 from each enemy hit; blocking adds one heat.'],
+    ['cryo-nozzle','Cryo Nozzle','1 × 1','Vents 2 heat each cycle and weakens enemy hits beside Coolant.'],
+    ['phase-capacitor','Phase Capacitor','1 × 1','Opening shield grows from one to four beside Battery.'],
+    ['field-stitcher','Field Stitcher','1 × 2','Weaves shield before enemy action; repairs after it.'],
+    ['leech-pod','Leech Pod','1 × 1','Reacts to adjacent weapon hits, healing up to four per cycle.'],
+    ['blood-pump','Blood Pump','1 × 1','Stores adjacent healing for its next damage pulse; drains hull.']
+  ],
+  core:[
+    ['cannon','Pulse Cannon','2 × 1','Fires for 5 each cycle; Battery and Targeting strengthen its hit.'],
+    ['saw','Arc Saw','1 × 2','Cuts for 4 each cycle; links to Battery or Targeting.'],
+    ['battery','Battery','1 × 1','Reacts to adjacent weapons and Hull Plating.'],
+    ['targeting','Targeting Chip','1 × 1','Reacts to adjacent weapon shots with extra damage.'],
+    ['plating','Hull Plating','2 × 1','Blocks each enemy hit; stronger beside Battery.'],
+    ['coolant','Coolant','1 × 1','Vents three heat on its own action each cycle.'],
+    ['repair','Repair Kit','1 × 1','Restores two hull after the enemy acts each cycle.'],
+    ['capacitor','Capacitor','1 × 2','Arcs for three every other cycle, adding one heat.']
+  ],
+  signature:[
+    ['barrier-coil','Barrier Coil','1 × 1','Grants shield every third cycle, stronger beside Plating.'],
+    ['kiln-core','Kiln Core','1 × 2','Burns every other cycle and feeds Furnace frame damage.'],
+    ['drill-lance','Drill Lance','2 × 1','Fires each cycle and pierces enemy armor.'],
+    ['razor-talons','Razor Talons','1 × 2','Cuts each cycle; strengthens Razor frame beside Arc Saw.'],
+    ['relay-optic','Relay Optic','1 × 1','Guided bursts prime the next weapon with extra armor piercing.'],
+    ['veil-drive','Veil Drive','1 × 1','Deals 9 on its own opening ambush.'],
+    ['coral-graft','Coral Graft','1 × 2','Repairs two hull after each enemy action.'],
+    ['cryo-tank','Cryo Tank','1 × 2','Converts heat actually vented into shield. Place after hot weapons.'],
+    ['siphon-probe','Siphon Probe','1 × 2','Fires each cycle and heals when its hit connects.']
+  ]
+};
+for(const [group,items] of Object.entries(groups)){
+  const root=document.getElementById(`${group}-items`);
+  for(const [id,name,shape,effect] of items){
+    const card=document.createElement('article');card.className='card';card.dataset.search=`${name} ${shape} ${effect}`.toLowerCase();
+    const img=document.createElement('img');img.src=`../assets/items/${id}-v1.png`;img.alt=`${name} inventory art`;img.loading='lazy';
+    const copy=document.createElement('div');copy.className='copy';
+    const badge=document.createElement('span');badge.className='badge';badge.textContent=shape+' CELLS';
+    const heading=document.createElement('h3');heading.textContent=name;
+    const description=document.createElement('p');description.textContent=effect;
+    copy.append(badge,heading,description);card.append(img,copy);root.append(card);
+  }
+}
+document.getElementById('filter').addEventListener('input',event=>{
+  const term=event.target.value.trim().toLowerCase();let visible=0;
+  for(const card of document.querySelectorAll('.card')){const show=card.dataset.search.includes(term);card.hidden=!show;if(show)visible++;}
+  document.getElementById('empty').style.display=visible?'none':'block';
+  for(const section of document.querySelectorAll('section'))section.hidden=![...section.querySelectorAll('.card')].some(card=>!card.hidden);
+});
+</script>
+</body>
+</html>

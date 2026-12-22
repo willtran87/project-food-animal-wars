@@ -1,0 +1,11 @@
+{
+  "name": "ark-pilots-backpack-wars",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python tools/serve.py",
+    "test": "node --test \"tests/*.test.js\"",
+    "ghosts": "node tools/breed-ghosts.mjs",
+    "footprints": "node tools/footprints.mjs"
+  }
+}

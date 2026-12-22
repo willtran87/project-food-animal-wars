@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ark Pilots — Frame Variant Art</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, Segoe UI, sans-serif; background: #0c191d; color: #eee8d9; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: radial-gradient(circle at 50% 0, #214047, #0c191d 56%); }
+    main { max-width: 1460px; padding: 40px 32px 80px; margin: auto; }
+    h1 { font-size: clamp(32px, 4vw, 54px); line-height: 1.05; margin: 8px 0 12px; }
+    h2 { font-size: 28px; margin: 0 0 8px; }
+    p { color: #a9c0bf; line-height: 1.5; }
+    .eyebrow { color: #efb66e; font-size: 13px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+    .intro { max-width: 860px; margin-bottom: 54px; }
+    .family { margin-top: 46px; }
+    .family-head { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; border-bottom: 1px solid #3c565a; margin-bottom: 18px; }
+    .family-head p { margin: 0 0 12px; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .card { background: #182c31; border: 1px solid #4a6265; border-radius: 16px; overflow: hidden; min-width: 0; }
+    .art { height: 300px; background: #14262a; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .art img { display: block; max-width: calc(100% - 20px); max-height: calc(100% - 20px); width: auto; height: auto; object-fit: contain; image-rendering: pixelated; }
+    .meta { padding: 19px 22px 23px; border-top: 1px solid #3c565a; }
+    .meta h3 { margin: 0 0 8px; font-size: 25px; }
+    .meta p { margin: 0; font-size: 15px; }
+    .gear { display: flex; align-items: center; gap: 12px; border-top: 1px solid #3c565a; margin-top: 15px; padding-top: 12px; color: #e4e1d5; font-size: 14px; font-weight: 700; }
+    .gear img { width: 54px; height: 54px; object-fit: contain; image-rendering: pixelated; }
+    a { color: #94dfc0; }
+    .bastion { border-color: #64c7c6; } .furnace { border-color: #ef863e; } .breacher { border-color: #d5aa69; }
+    .razor { border-color: #ef5d5b; } .signal { border-color: #737dff; } .shade { border-color: #a894c6; }
+    .mender { border-color: #ed9fa2; } .condenser { border-color: #73d9ed; } .splicer { border-color: #eb5983; }
+    .bastion h3,.condenser h3 { color: #8fe4df; } .furnace h3,.breacher h3 { color: #f5bd69; }
+    .razor h3,.splicer h3 { color: #fa8d94; } .signal h3,.shade h3 { color: #b9a8f9; } .mender h3 { color: #f4b1b9; }
+    footer { color: #90aaa9; border-top: 1px solid #3c565a; margin-top: 54px; padding-top: 22px; font-size: 14px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .family-head { display: block; } }
+    @media (max-width: 620px) { main { padding: 28px 18px 50px; } .grid { grid-template-columns: 1fr; } .art { height: 270px; } }
+  </style>
+</head>
+<body>
+<main>
+  <header class="intro">
+    <div class="eyebrow">Ark Pilots / concept art catalog</div>
+    <h1>Nine frames. Three war doctrines.</h1>
+    <p>Three playable variants in each frame family. Their role reads from the silhouette and matching starting module. Every cockpit remains open for any food-animal pilot. <a href="FRAME_VARIANTS_GAMEPLAY.md">See starting builds and exact abilities</a>.</p>
+  </header>
+  <section class="family" aria-labelledby="bulwark-title">
+    <div class="family-head"><h2 id="bulwark-title">Bulwark</h2><p>Heavy survival · plates, heat, or penetration</p></div>
+    <div class="grid">
+      <article class="card bastion"><div class="art"><img src="../assets/frames/variants/bulwark-bastion-v1.png" alt="Bastion Bulwark with layered shield plates and cyan emitters"></div><div class="meta"><h3>Bastion</h3><p>Layered shields and cyan barrier coils make its defensive purpose immediate.</p><div class="gear"><img src="../assets/items/barrier-coil-v1.png" alt="Barrier Coil item">Barrier Coil · Fortress Circuit</div></div></article>
+      <article class="card furnace"><div class="art"><img src="../assets/frames/variants/bulwark-furnace-v1.png" alt="Furnace Bulwark with glowing orange kiln vents and overcharged cannon"></div><div class="meta"><h3>Furnace</h3><p>Scorched armor and blazing vents expose the heat it turns into damage.</p><div class="gear"><img src="../assets/items/kiln-core-v1.png" alt="Kiln Core item">Kiln Core · Redline Reactor</div></div></article>
+      <article class="card breacher"><div class="art"><img src="../assets/frames/variants/bulwark-breacher-v1.png" alt="Breacher Bulwark with forward drill lance and armored ramming shoulder"></div><div class="meta"><h3>Breacher</h3><p>A forward drill lance and ramming shoulder announce its armor-piercing role.</p><div class="gear"><img src="../assets/items/drill-lance-v1.png" alt="Drill Lance item">Drill Lance · Armor Bore</div></div></article>
+    </div>
+  </section>
+  <section class="family" aria-labelledby="nightwing-title">
+    <div class="family-head"><h2 id="nightwing-title">Nightwing</h2><p>Speed and precision · blades, targeting, or ambush</p></div>
+    <div class="grid">
+      <article class="card razor"><div class="art"><img src="../assets/frames/variants/nightwing-razor-v1.png" alt="Razor Nightwing with red-edged wing blades and arc-saw claws"></div><div class="meta"><h3>Razor</h3><p>Huge red-edged wing blades and arc-saw claws promise close-range strikes.</p><div class="gear"><img src="../assets/items/razor-talons-v1.png" alt="Razor Talons item">Razor Talons · Twin Slash</div></div></article>
+      <article class="card signal"><div class="art"><img src="../assets/frames/variants/nightwing-signal-v1.png" alt="Signal Nightwing with antenna crown, optic disks, and blue signal lines"></div><div class="meta"><h3>Signal</h3><p>An antenna crown and bright optic lattice reveal the targeting specialist.</p><div class="gear"><img src="../assets/items/relay-optic-v1.png" alt="Relay Optic item">Relay Optic · Signal Lock</div></div></article>
+      <article class="card shade"><div class="art"><img src="../assets/frames/variants/nightwing-shade-v1.png" alt="Shade Nightwing with black cloak-like wings and dim violet lights"></div><div class="meta"><h3>Shade</h3><p>A black wing cloak and narrow violet lights give it an ambush profile.</p><div class="gear"><img src="../assets/items/veil-drive-v1.png" alt="Veil Drive item">Veil Drive · Veil Ambush</div></div></article>
+    </div>
+  </section>
+  <section class="family" aria-labelledby="tidewalker-title">
+    <div class="family-head"><h2 id="tidewalker-title">Tidewalker</h2><p>Repair and heat control · healing, cooling, or siphoning</p></div>
+    <div class="grid">
+      <article class="card mender"><div class="art"><img src="../assets/frames/variants/tidewalker-mender-v1.png" alt="Mender Tidewalker with luminous coral repair organ and surgical arms"></div><div class="meta"><h3>Mender</h3><p>A luminous repair organ and surgical arms make its healing role visible.</p><div class="gear"><img src="../assets/items/coral-graft-v1.png" alt="Coral Graft item">Coral Graft · Reconstruction</div></div></article>
+      <article class="card condenser"><div class="art"><img src="../assets/frames/variants/tidewalker-condenser-v1.png" alt="Condenser Tidewalker with tall cyan cryogenic tanks and frost-covered legs"></div><div class="meta"><h3>Condenser</h3><p>Twin cryogenic towers, frost, and a barrier emitter dominate its silhouette.</p><div class="gear"><img src="../assets/items/cryo-tank-v1.png" alt="Cryo Tank item">Cryo Tank · Cold Shield</div></div></article>
+      <article class="card splicer"><div class="art"><img src="../assets/frames/variants/tidewalker-splicer-v1.png" alt="Splicer Tidewalker with invasive magenta growth and forward injector claw"></div><div class="meta"><h3>Splicer</h3><p>Invasive vascular growth powers a forward siphon and injector claw.</p><div class="gear"><img src="../assets/items/siphon-probe-v1.png" alt="Siphon Probe item">Siphon Probe · Siphon Strike</div></div></article>
+    </div>
+  </section>
+  <footer>Playable frame and signature item art · transparent PNGs · built-in image generation · October 2026</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,88 @@
+// The normal battle screen with its pilots replaced by live mechs. Rules, racks, cooldowns, log and report are inherited.
+import { Battle } from '../ui/battle.js';
+import { ITEMS } from '../data/items.js';
+import { foretell } from './loadout.js';
+import { stage } from '../ui/dom.js';
+
+const BOARD = { cell: 40, x: [24, 1216], y: 596 };
+
+export class MechBattle extends Battle {
+  constructor(app, foe, seed, done, arena) {
+    super(app, foe, seed, done);
+    this.arena = arena; this.hold = true; this.wait = []; this.links = [];
+  }
+  get board() { return BOARD; }
+  font(size) { return `600 ${Math.round(size * 1.2)}px "Barlow Semi Condensed"`; }
+  onStage(p) { const b = stage().getBoundingClientRect(), k = b.width / 1600, q = this.arena.project(p); return { x: (q.x - b.left) / k, y: (q.y - b.top) / k }; }
+  spot(i) { return this.onStage(this.arena.mechs[i].chest); }
+  scenery() { this.arena.setPack(0, this.mine.items); this.arena.setPack(1, this.foe.items); return []; }
+  /** Speed of the mechs: they follow the fight's speed up to a point where they can still be read. */
+  get pace() { return Math.min(this.speed, 2.2); }
+
+  /** The mechs stand ready until this is called. */
+  start() { this.hold = false; this.arena.live = true; this.el.classList.add('live'); this.take(); }
+  frame(dt) {
+    if (!this.hold) return super.frame(dt);
+    this.animate(dt); this.paint(dt); this.effects(dt);
+  }
+  animate(dt) {
+    const d = dt * this.pace;
+    this.arena.sync(this.fight, d);
+    this.arena.tick(d, dt);
+    const due = this.wait.filter(w => (w.t -= d) <= 0);
+    this.wait = this.wait.filter(w => w.t > 0);
+    due.forEach(w => w.f());
+  }
+
+  skip() {
+    this.paused = false; this.wait = [];
+    super.skip();
+    if (this.fight.night) this.arena.meltGoal = 1;
+  }
+
+  take(quiet) {
+    if (this.hold) return;
+    foretell(this.fight.events, this.arena.mechs.map(m => m.plan.slots.shield?.uid));
+    super.take(quiet);
+  }
+  show(e) {
+    const a = this.arena;
+    if (['hurt', 'miss', 'prevent', 'immune'].includes(e.k) && e.uid !== undefined) { this.wait.push({ t: this.launch(e), f: () => { if (e.k === 'prevent' && !e.block) a.prevented(e.side); super.show(e); } }); return; }
+    if (e.k === 'heal') a.healed(e.side);
+    else if (e.k === 'act') a.pulse(e.side);
+    else if (e.k === 'use') a.vent(e.side);
+    else if (e.k === 'meltdown') a.meltGoal = 1;
+    super.show(e);
+  }
+  /** Seconds until a blow lands. Damage without a swing comes from an accessory, and some mechs have rockets for that. */
+  launch(e) {
+    if (e.from !== undefined) return this.arena.flight(1 - e.side, e.from);
+    const u = !e.tag && this.fight.sides[e.by]?.by.get(e.uid);
+    if (u?.def.weapon) return this.arena.flight(e.by, e.uid);
+    return u && e.k === 'hurt' ? this.arena.rockets(e.by, (e.n + e.soak) / this.fight.sides[e.side].maxHp, e.block) : .1;
+  }
+  swing(e) {
+    const u = this.unit(e), quick = u.unit.def.cd / this.speed < .55 || this.app.settings.still;
+    this.arena.attack(e.side, e.uid, { ...e, quick });
+    this.links.push({ u, side: e.side, slot: this.arena.slot(e.side, e.uid), t: 0 });
+  }
+  struck(e) { this.arena.impact(e.side, e, (e.n + e.soak + (e.stop || 0)) / this.fight.sides[e.side].maxHp); }
+  stopSpot(e, p) { if (!e.block) return p; const q = this.onStage(this.arena.face(e.side)); return { x: q.x + (e.side ? -56 : 56), y: q.y - (e.k === 'prevent' ? 80 : 20) }; }
+  fallen(i) { this.el.classList.add('ko'); this.wait.push({ t: .1, f: () => this.arena.fall(i) }); }
+  get outro() { return this.app.settings.still ? 1200 : 2900; }
+
+  /** A line from the item in the pack to the part of the mech that fired. */
+  effects(dt) {
+    super.effects(dt);
+    const g = this.g;
+    this.links = this.links.filter(l => (l.t += dt) < .28);
+    g.lineCap = 'round';
+    for (const l of this.links) {
+      const p = this.onStage(this.arena.mechs[l.side].root(l.slot)), k = 1 - l.t / .28;
+      g.globalAlpha = k * .8; g.strokeStyle = ITEMS[l.u.unit.def.id].type === 'melee' ? '#bfe0ea' : '#ffb347'; g.lineWidth = 1 + 3 * k;
+      g.beginPath(); g.moveTo(l.u.x, l.u.y); g.lineTo(p.x, p.y); g.stroke();
+      g.beginPath(); g.arc(p.x, p.y, 30 - 18 * k, 0, 7); g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+}

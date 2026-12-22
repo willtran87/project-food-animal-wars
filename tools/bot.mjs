@@ -1,0 +1,165 @@
+// A drafting bot that plays by the real shop rules and judges purchases by simulating fights.
+import { ITEMS, RECIPES } from '../src/data/items.js';
+import { COLS, ROWS, shape, cellsOf, isBag, starWants } from '../src/core/grid.js';
+import { Fight, rng } from '../src/core/fight.js';
+import * as R from '../src/core/run.js';
+
+const K = (x, y) => y * 16 + x;
+
+/** Lay gear out on the given racks, maximising star links. Returns {placed, left, score}. */
+export function arrange(bags, gear, rand, tries = 5) {
+  const floor = new Set(bags.flatMap(b => cellsOf(b).map(c => K(c.x, c.y))));
+  const size = it => shape(it.id).cells.length;
+  let best = null;
+  for (let t = 0; t < tries; t++) {
+    const occ = new Map(), placed = [], left = [];
+    let score = 0;
+    const order = [...gear].sort((a, b) => size(b) + ITEMS[b.id].cost * .15 - size(a) - ITEMS[a.id].cost * .15 + (rand() - .5) * 3);
+    for (const it of order) {
+      let top = null;
+      for (let r = 0; r < 4; r++) {
+        const s = shape(it.id, r);
+        if (r > 1 && s.w === s.h && !s.stars.length && s.cells.length === s.w * s.h) break;
+        for (let y = 0; y + s.h <= ROWS; y++) for (let x = 0; x + s.w <= COLS; x++) {
+          if (!s.cells.every(c => floor.has(K(x + c.x, y + c.y)) && !occ.has(K(x + c.x, y + c.y)))) continue;
+          let v = rand() * .3;
+          const mine = new Set();
+          for (const st of s.stars) {
+            const o = occ.get(K(x + st.x, y + st.y));
+            if (o && !mine.has(o) && starWants(it, ITEMS[o.id])) { mine.add(o); v += 1; }
+          }
+          const cells = new Set(s.cells.map(c => K(x + c.x, y + c.y)));
+          for (const o of placed) {
+            if (starWants(o, ITEMS[it.id]) && shape(o.id, o.r).stars.some(q => cells.has(K(o.x + q.x, o.y + q.y)))) v += 1;
+            for (const rec of RECIPES) if (rec.parts.includes(o.id) && rec.parts.includes(it.id) && (o.id !== it.id || rec.parts[0] === rec.parts[1])
+              && cellsOf(o).some(c => cells.has(K(c.x + 1, c.y)) || cells.has(K(c.x - 1, c.y)) || cells.has(K(c.x, c.y + 1)) || cells.has(K(c.x, c.y - 1)))) v += 1.5;
+          }
+          // hug walls and neighbours so free space stays in one piece
+          for (const c of s.cells) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const n = K(x + c.x + dx, y + c.y + dy);
+            if (!cells.has(n) && (!floor.has(n) || occ.has(n))) v += .07;
+          }
+          if (!top || v > top.v) top = { v, x, y, r };
+        }
+      }
+      if (!top) { left.push(it); continue; }
+      const p = { ...it, x: top.x, y: top.y, r: top.r };
+      placed.push(p);
+      score += top.v;
+      for (const c of cellsOf(p)) occ.set(K(c.x, c.y), p);
+    }
+    score -= left.reduce((n, i) => n + ITEMS[i.id].cost, 0);
+    if (!best || score > best.score) best = { placed, left, score };
+  }
+  return best;
+}
+
+function spotForBag(bags, bag) {
+  const occ = new Set(bags.flatMap(b => cellsOf(b).map(c => K(c.x, c.y))));
+  let best = null;
+  for (let r = 0; r < 2; r++) {
+    const s = shape(bag.id, r);
+    for (let y = 0; y + s.h <= ROWS; y++) for (let x = 0; x + s.w <= COLS; x++) {
+      if (s.cells.some(c => occ.has(K(x + c.x, y + c.y)))) continue;
+      let v = 0;
+      for (const c of s.cells) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (occ.has(K(x + c.x + dx, y + c.y + dy))) v++;
+      if (!best || v > best.v) best = { v, x, y, r };
+    }
+  }
+  return best;
+}
+
+export class Bot {
+  constructor(cls, seed) {
+    this.rand = rng(seed * 7919 + 17);
+    this.run = R.newRun(cls, seed);
+    this.taste = {};
+    this.bold = .6 + this.rand() * .8;
+  }
+  like(id) { return this.taste[id] ??= (this.rand() - .5) * .16; }
+  split() {
+    const all = this.run.items.concat(this.run.stash);
+    return [this.run.items.filter(isBag), all.filter(i => !isBag(i))];
+  }
+  build(items) { return { cls: this.run.cls, hp: R.HEALTH[this.run.round - 1], round: this.run.round, items }; }
+
+  /** Mean hull margin against the panel, -1..1. */
+  judge(items, panel) {
+    const b = this.build(items);
+    let n = 0;
+    panel.forEach((p, i) => {
+      const f = new Fight(b, { ...p, hp: b.hp }, this.run.round * 97 + i);
+      const w = f.finish(60);
+      const [me, foe] = f.sides;
+      n += Math.max(0, me.hp) / me.maxHp - Math.max(0, foe.hp) / foe.maxHp + (w === 0 ? .5 : w === 1 ? -.5 : 0);
+    });
+    return n / panel.length / 1.5;
+  }
+
+  apply(bags, layout) {
+    this.run.items = [...bags, ...layout.placed];
+    this.run.stash = layout.left;
+  }
+
+  shop(panel) {
+    const run = this.run;
+    if (run.pick) R.takeCore(run, run.pick[Math.floor(this.rand() * 3)]);
+    for (let guard = 0; guard < 26; guard++) {
+      let [bags, gear] = this.split();
+      const now = arrange(bags, gear, this.rand);
+      this.apply(bags, now);
+      const base = this.judge(run.items, panel);
+      const cells = bags.reduce((n, b) => n + shape(b.id).cells.length, 0);
+      const free = cells - now.placed.reduce((n, i) => n + shape(i.id).cells.length, 0);
+      const owned = new Set(gear.map(g => g.id));
+      let best = null;
+      run.shop.forEach((o, i) => {
+        if (!o || R.priceOf(o) > run.scrap) return;
+        const d = ITEMS[o.id], it = { uid: 9e6, id: o.id, x: 0, y: 0, r: 0, gl: [] };
+        let v;
+        if (d.type === 'bag') {
+          const n = shape(o.id).cells.length;
+          if (cells + n > 58) return;
+          v = (free < 3 ? .2 : free < 6 ? .08 : -.05) * Math.min(1, n / 4) + this.like(o.id) * .3;
+        } else {
+          const next = arrange(bags, [...gear, it], this.rand, 3);
+          if (next.left.some(l => l.uid === 9e6)) return;
+          v = this.judge([...bags, ...next.placed], panel) - base + this.like(o.id);
+          for (const rec of RECIPES) if (rec.parts.includes(o.id) && rec.parts.some(p => p !== o.id && owned.has(p))) v += .06;
+          if (next.left.length > now.left.length) v -= .1;
+        }
+        v += o.sale ? .04 : 0;
+        if (v > .012 * R.priceOf(o) * this.bold && (!best || v > best.v)) best = { v, i, bag: d.type === 'bag' };
+      });
+      if (best) {
+        const it = R.buy(run, best.i);
+        if (best.bag) {
+          const s = spotForBag(bags, it);
+          if (s) { run.stash = run.stash.filter(x => x !== it); run.items.push(Object.assign(it, { x: s.x, y: s.y, r: s.r })); } else R.sell(run, it.uid);
+        }
+        continue;
+      }
+      // swap out leftovers, then dig for something better
+      if (now.left.length) { const junk = now.left.find(l => !ITEMS[l.id].core); if (junk) { R.sell(run, junk.uid); continue; } }
+      if (run.scrap >= R.rerollCost(run) + 3) { R.reroll(run); continue; }
+      break;
+    }
+    // final layout: keep the best of several arrangements by actual fighting strength
+    const [bags, gear] = this.split();
+    let top = null;
+    for (let i = 0; i < 4; i++) {
+      const a = arrange(bags, gear, this.rand, 4), v = this.judge([...bags, ...a.placed], panel) - a.left.length * .05;
+      if (!top || v > top.v) top = { v, a };
+    }
+    this.apply(bags, top.a);
+    // weak pieces give way when the racks are full
+    if (run.round > 4 && this.rand() < .5) {
+      const worst = run.items.filter(i => !isBag(i) && !ITEMS[i.id].core)
+        .map(i => ({ i, v: this.judge(run.items.filter(o => o !== i), panel) - top.v })).sort((a, b) => b.v - a.v)[0];
+      if (worst && worst.v > .02) R.sell(run, worst.i.uid);
+    }
+  }
+
+  snapshot() { return this.build(this.run.items.map(({ uid, id, x, y, r, gl }) => ({ uid, id, x, y, r, gl: [...gl] }))); }
+  advance() { R.nextRound(this.run); }
+}

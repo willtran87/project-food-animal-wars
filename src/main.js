@@ -1,0 +1,146 @@
+import { CLASSES, ITEMS } from './data/items.js';
+import * as R from './core/run.js';
+import { opponent } from './core/match.js';
+import { isBag, shape } from './core/grid.js';
+import { h, icon, stage, fit, modal, hideTip } from './ui/dom.js';
+import { loadArt, itemImg, PilotView } from './ui/art.js';
+import { Bench, rationCard } from './ui/bench.js';
+import { Battle } from './ui/battle.js';
+import { openManual, openSettings } from './ui/panels.js';
+import { setVolume, sfx } from './ui/sound.js';
+
+const SAVE = 'ark-pilots.run', PREFS = 'ark-pilots.settings';
+const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+const write = (key, v) => { try { v == null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode: play on without saving */ } };
+
+const app = {
+  run: null, screen: null,
+  settings: { volume: .5, speed: 1, still: matchMedia('(prefers-reduced-motion: reduce)').matches, ...read(PREFS) },
+  get className() { return CLASSES[this.run.cls].name; },
+  save() { write(SAVE, this.run); },
+  saveSettings() { write(PREFS, this.settings); },
+
+  go(screen) { this.screen?.unmount(); hideTip(); this.screen = screen; screen.mount(); },
+
+  title() { this.run = null; this.go(new Title()); },
+  begin(cls, seed) { this.run = R.newRun(cls, seed); this.save(); this.go(new Bench(this)); this.scout(); if (!this.settings.seenManual) { this.settings.seenManual = true; this.saveSettings(); openManual(cls); } },
+  resume(run) {
+    this.run = run;
+    if (run.phase === 'fight') this.fight();
+    else if (run.phase === 'next') this.next();
+    else if (run.phase === 'shop') { this.go(new Bench(this)); this.scout(); }
+    else this.finale();
+  },
+
+  /** The seed is fixed by the round, so reloading mid-battle replays the same fight. */
+  fight() {
+    const run = this.run;
+    run.phase = 'fight';
+    this.save();
+    this.mine = R.buildOf(run);
+    this.go(new Muster(this.mine, opponent(run), (run.seed * 31 + run.round * 977) >>> 0));
+  },
+  /** Fetch the mechs for the coming fight while the player is still packing. */
+  scout() { const run = this.run; theater().then(t => t.prepare(R.buildOf(run), opponent(run))).catch(e => console.warn('The mechs are not ready yet.', e)); },
+  settle(battle) {
+    const run = this.run, result = battle.fight.over, phase = R.resolve(run, result);
+    this.save();
+    const title = result === 'draw' ? 'Both frames went down' : result === 0 ? 'Round won' : 'Round lost';
+    const sub = result === 'draw' ? 'A draw counts as a win.' : result === 0 ? `${battle.foe.call} is out after ${battle.fight.t.toFixed(1)}s.` : `${battle.foe.call} broke through after ${battle.fight.t.toFixed(1)}s. One core burned.`;
+    const body = h('div.res-body');
+    const views = { 'Your gear': () => battle.report(0), 'Opponent’s gear': () => battle.report(1), 'Battle log': () => battle.transcript() };
+    const tabs = h('div.tabs', { role: 'tablist' }, ...Object.keys(views).map(n => h('button', { role: 'tab', onclick: () => open(n) }, n)));
+    const open = n => { [...tabs.children].forEach(b => b.setAttribute('aria-selected', b.textContent === n)); body.replaceChildren(views[n]()); };
+    const shut = modal(h(`div.result.${result === 1 ? 'lost' : 'won'}`, h('h2', title), h('p', sub), rationCard(run), tabs, body,
+      h('button.go', { onclick: () => { sfx('click'); shut(); phase === 'next' ? this.next() : this.finale(); } }, phase === 'next' ? 'Back to the bench' : 'See how it ended')), { close: false, wide: true });
+    open('Your gear');
+  },
+  next() { R.nextRound(this.run); this.save(); this.go(new Bench(this)); this.scout(); },
+
+  finale() { this.go(new Finale(this)); },
+  abandon() { this.run = null; write(SAVE, null); this.title(); },
+};
+
+const theater = () => import('./mech/theater.js'); // three.js and the arena, only needed once there is a run
+
+/** Between the bench and the battle: waits for the mechs. If this computer can't show them, the fight is played with the pixel-art pilots. */
+class Muster {
+  constructor(mine, foe, seed) { this.mine = mine; this.foe = foe; this.seed = seed; }
+  async mount() {
+    let stop, Kind = Battle;
+    const slow = setTimeout(() => { stage().append(this.el = h('div.screen.waiting', h('p', { role: 'status' }, 'Loading the mechs…'))); }, 150);
+    try {
+      const t = await theater(), done = t.prepare(this.mine, this.foe);
+      stop = t.progress(() => this.el?.firstChild);
+      await done;
+      Kind = t.Showdown;
+    } catch (e) { console.error('Playing without 3D mechs.', e); }
+    clearTimeout(slow); stop?.();
+    if (app.screen === this) app.go(new Kind(app, this.foe, this.seed, b => app.settle(b)));
+  }
+  unmount() { this.el?.remove(); }
+}
+
+class Title {
+  mount() {
+    const saved = read(SAVE);
+    this.views = Object.keys(CLASSES).map(c => new PilotView(c, 0, 384));
+    const picks = Object.entries(CLASSES).map(([id, c], i) => h('button.pick', { onclick: () => { sfx('click'); this.start(id, saved); } },
+      this.views[i].el, h('h2', c.name), h('p', c.blurb), h('div.kit', itemImg(c.bag, 0, 20), h('span', ITEMS[c.bag].name))));
+    this.el = h('div.screen.title',
+      h('h1', 'Ark Pilots', h('span', 'Backpack Wars')),
+      h('p.lead', 'Pack your racks, fuse your gear, and let the frame do the fighting.'),
+      h('div.picks', ...picks),
+      h('div.foot',
+        saved && h('button.go', { onclick: () => { sfx('click'); app.resume(saved); } }, `Continue ${CLASSES[saved.cls].name}, round ${saved.round}`),
+        h('button.plain', { onclick: () => openManual() }, 'Field manual'), h('button.plain', { onclick: () => openSettings(app) }, 'Settings')));
+    stage().append(this.el);
+    let last = performance.now();
+    const loop = now => {
+      if (!this.el.isConnected) return;
+      this.views.forEach(v => v.tick((now - last) / 1000, app.settings.still));
+      last = now;
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+  start(cls, saved) {
+    const seed = parseInt(new URLSearchParams(location.search).get('seed'), 16) || undefined;
+    if (!saved || !['shop', 'fight', 'next'].includes(saved.phase)) return app.begin(cls, seed);
+    const shut = modal(h('div.settings', h('h2', 'Start a new run?'), h('p', `Your saved ${CLASSES[saved.cls].name} run in round ${saved.round} will be replaced.`),
+      h('div.acts', h('button.go', { onclick: () => { shut(); app.begin(cls, seed); } }, 'Start new run'), h('button.plain', { onclick: () => shut() }, 'Keep my run'))));
+  }
+  unmount() { this.el.remove(); }
+}
+
+class Finale {
+  constructor() { this.run = app.run; }
+  mount() {
+    const run = this.run, won = run.phase !== 'lost';
+    const view = new PilotView(run.cls, 0, 400);
+    view.dead = !won;
+    view.tick(0);
+    const title = run.phase === 'done' ? 'Last pilot standing' : won ? 'Ten wins. The ration card is full.' : 'Out of cores';
+    const text = run.phase === 'done' ? `You reached round ${R.ROUNDS} with ${run.wins} wins.` : won ? 'You can retire here, or keep fighting stronger builds until round 18.' : `You held out for ${run.round} rounds and won ${run.wins}.`;
+    const items = run.items.map(it => {
+      const s = shape(it.id, it.r), el = h('div.it', { style: `left:${it.x * 48}px;top:${it.y * 48}px;width:${s.w * 48}px;height:${s.h * 48}px` }, itemImg(it.id, it.r, 48));
+      if (isBag(it)) el.style.zIndex = 0; else el.style.zIndex = 1;
+      return el;
+    });
+    this.el = h('div.screen.finale', h('div.panel', h('h1', title), h('p', text), rationCard(run),
+      h('div.last', view.el, h('div.mini', h('div.cells'), ...items)),
+      h('div.acts',
+        run.phase === 'won' && h('button.go', { onclick: () => { run.survival = true; app.next(); } }, 'Keep fighting'),
+        h(`button.${run.phase === 'won' ? 'plain' : 'go'}`, { onclick: () => app.abandon() }, run.phase === 'won' ? 'Retire' : 'New run'))));
+    stage().append(this.el);
+  }
+  unmount() { this.el.remove(); }
+}
+
+addEventListener('resize', fit);
+fit();
+setVolume(app.settings.volume);
+Promise.all([loadArt(), document.fonts.load('20px "Jersey 10"'), document.fonts.load('16px "Barlow Semi Condensed"')])
+  .then(() => { document.getElementById('boot')?.remove(); app.title(); })
+  .catch(e => { document.getElementById('boot').textContent = `${e.message}. Start a local server in this folder and reload.`; });
+if (new URLSearchParams(location.search).has('debug')) window.app = app;

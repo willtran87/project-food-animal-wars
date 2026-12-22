@@ -1,0 +1,65 @@
+// Small synthesised effects. Nothing is loaded, and nothing plays until the first click.
+let ctx, master, lastAt = {};
+export const audio = { volume: .5 };
+
+export function setVolume(v) { audio.volume = v; if (master) master.gain.value = v * .5; }
+
+function ready() {
+  if (!ctx) {
+    ctx = new AudioContext();
+    master = ctx.createGain();
+    master.gain.value = audio.volume * .5;
+    master.connect(ctx.destination);
+  }
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+addEventListener('pointerdown', ready, { once: true });
+
+function tone(type, f0, f1, len, vol = .3, delay = 0) {
+  const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + len);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(.001, t + len);
+  o.connect(g).connect(master);
+  o.start(t); o.stop(t + len);
+}
+function noise(len, freq, vol = .3, q = 1, delay = 0) {
+  const t = ctx.currentTime + delay, n = Math.floor(ctx.sampleRate * len), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = vol;
+  s.connect(f).connect(g).connect(master);
+  s.start(t);
+}
+
+const FX = {
+  pick: () => tone('triangle', 420, 640, .06, .2),
+  drop: () => { noise(.08, 700, .4); tone('triangle', 240, 150, .08, .25); },
+  bad: () => tone('square', 150, 110, .12, .12),
+  turn: () => tone('triangle', 520, 700, .05, .15),
+  buy: () => { tone('square', 880, 880, .05, .08); tone('square', 1320, 1320, .09, .08, .05); },
+  sell: () => { tone('square', 990, 990, .05, .08); tone('square', 660, 660, .1, .08, .05); },
+  roll: () => { for (let i = 0; i < 4; i++) noise(.04, 1400 + i * 300, .25, 3, i * .045); },
+  fuse: () => { [392, 523, 659, 784].forEach((f, i) => tone('triangle', f, f, .22, .2, i * .08)); noise(.3, 2600, .12, 2, .1); },
+  melee: () => { noise(.09, 1900, .35, 1.4); tone('sawtooth', 190, 70, .09, .16); },
+  ranged: () => { tone('square', 640, 120, .09, .13); noise(.07, 900, .3); },
+  crit: () => { noise(.16, 1200, .5); tone('sawtooth', 320, 60, .2, .24); },
+  miss: () => noise(.1, 3200, .1, .7),
+  block: () => tone('triangle', 900, 500, .07, .18),
+  heal: () => tone('sine', 520, 780, .14, .12),
+  stun: () => { tone('square', 1200, 300, .2, .08); tone('square', 900, 200, .22, .07, .03); },
+  melt: () => { tone('sawtooth', 110, 55, .9, .3); tone('sawtooth', 116, 58, .9, .25); },
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone('square', f, f, .2, .1, i * .11)),
+  lose: () => [330, 277, 220, 165].forEach((f, i) => tone('triangle', f, f * .97, .28, .22, i * .15)),
+  click: () => tone('square', 700, 560, .04, .08),
+};
+export function sfx(name) {
+  if (!ctx || !audio.volume) return;
+  const now = performance.now();
+  if (now - (lastAt[name] || 0) < 45) return; // busy fights stay readable
+  lastAt[name] = now;
+  FX[name]?.();
+}

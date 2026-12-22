@@ -1,0 +1,326 @@
+"""Materials for the mechs: procedural, driven by edge wear, cavities and per-part variation, and baked to textures later."""
+import os
+import sys
+
+import bpy
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from surfaces import Graph as Base, srgb  # noqa: E402
+
+
+class Graph(Base):
+    def coords(self, stretch=False):
+        """Rig-node space, shifted per part; stretch gives vertical streaks."""
+        key = 'co%d' % stretch
+        if key not in self.memo:
+            co = self.node('TexCoord').outputs['Object']
+            if stretch:
+                co = self.node('VectorMath', {0: co, 1: (1, 1, .12)}, operation='MULTIPLY').outputs[0]
+            r = self.attr('pid')
+            self.memo[key] = self.node('VectorMath', {0: co, 1: self.node('CombineXYZ', {0: self.mul(r, 37.), 1: self.mul(r, 91.), 2: self.mul(r, 53.)}).outputs[0]}, operation='ADD').outputs[0]
+        return self.memo[key]
+
+    def attr(self, name):
+        if name not in self.memo:
+            self.memo[name] = self.node('Attribute', attribute_name=name).outputs['Fac']
+        return self.memo[name]
+
+    def ridge(self, dist=.09):
+        """1 on outward edges, rounded ones included: looks from inside the surface for a neighbouring face."""
+        if 'ridge' not in self.memo:
+            self.memo['ridge'] = self.step(self.node('AmbientOcclusion', {'Distance': dist}, inside=True, samples=8).outputs['AO'], .97, .55)
+        return self.memo['ridge']
+
+    def ramp(self, x, *stops):
+        """Colour ramp from (position, hex) pairs."""
+        out = srgb(stops[0][1])
+        for (a, _), (b, c) in zip(stops, stops[1:]):
+            out = self.mix(self.step(x, a, b), out, srgb(c))
+        return out
+
+    def add(self, a, b):
+        return self.math('ADD', a, b)
+
+    def tone(self, col, amount):
+        """Shift the value of a whole part a little, so panels do not all match."""
+        k = self.node('MapRange', {0: self.attr('pid'), 1: 0, 2: 1, 3: 1 - amount, 4: 1 + amount * .4}).outputs[0]
+        return self.mix(1., col, self.node('CombineColor', {0: k, 1: k, 2: k}).outputs[0], 'MULTIPLY')
+
+
+def painted(g, c, bare, rough, chip=.5, streak='5b4a38', wear_r=.045, grime='15120f', bare_metal=.75, dirt=.85, rust=None, coat=None, pits=.665):
+    """Worn paint. rust: colour that bleeds out around chips and runs down. coat: a second paint, flaking off in big patches."""
+    big, fine, run = g.noise(.9, 4), g.noise(9, 5, .7), g.noise(4.5, 4, .6, stretch=True)
+    base, flake = srgb(c), 0.
+    if coat:
+        edge = g.add(g.noise(.75, 9, .72), g.mul(g.math('SUBTRACT', fine, .5), .1))
+        base = g.mix(g.step(edge, .475, .487), base, srgb(coat))
+        flake = g.mul(g.step(g.math('ABSOLUTE', g.math('SUBTRACT', edge, .478)), .03, .0), g.step(fine, .47, .56))
+    col = g.tone(base, .14)
+    col = g.mix(g.mul(g.step(big, .35, .75), .28), col, g.mix(.5, col, srgb(streak)))
+    col = g.mix(g.mul(g.step(run, .58, .8), .42), col, srgb(streak))
+    col = g.mix(g.mul(g.step(g.noise(2.4, 7, .72), .5, .68), .22), col, g.mix(.5, col, srgb(streak)))
+
+    # scratches: short straight nicks in two directions
+    def nick(sx, sy, sz, lo):
+        v = g.node('VectorMath', {0: g.coords(), 1: (sx, sy, sz)}, operation='MULTIPLY').outputs[0]
+        return g.step(g.node('TexNoise', {'Vector': v, 'Scale': 1., 'Detail': 1.5}).outputs[0], lo, lo + .03)
+    scratch = g.math('MAXIMUM', nick(3.4, 3.4, 60, .745), nick(52, 52, 4.4, .755))
+    field, lo = g.add(g.mul(g.ridge(wear_r), .95), g.mul(g.math('SUBTRACT', g.noise(6.5, 7, .76), .5), 1.7)), 1.2 - chip * .5
+    pit = g.noise(4.3, 7, .76)
+    worn = g.step(field, lo, lo + .05)
+    rub = g.mul(g.step(g.add(g.mul(g.ridge(wear_r), .5), g.mul(g.math('SUBTRACT', g.noise(3, 5, .7), .5), 1.2)), .3, .7), .5)
+    col = g.mix(rub, col, g.mix(.55, col, srgb(streak)))
+    if rust:
+        tone = g.mix(g.step(fine, .4, .62), srgb('5e1f08'), srgb(rust))
+        halo = g.math('MAXIMUM', g.step(field, lo - .42, lo - .04), g.math('MAXIMUM', g.step(pit, pits - .08, pits - .015), flake), clamp=True)
+        drip = g.mul(g.step(run, .5, .61), g.step(g.noise(1.5, 4, .6), .43, .56))
+        col = g.mix(g.mul(drip, .82), col, tone)
+        col = g.mix(g.mul(halo, .86), col, tone)
+    bared = g.math('MAXIMUM', g.math('MAXIMUM', worn, g.mul(g.step(pit, pits, pits + .01), .9)), g.mul(scratch, .8), clamp=True)
+    col = g.mix(bared, col, srgb(bare))
+    cav = g.cavity(.22)
+    col = g.mix(g.mul(cav, dirt), col, srgb(grime))
+    rgh = g.math('ADD', rough, g.mul(g.math('SUBTRACT', fine, .5), .35), clamp=True)
+    rgh = g.math('ADD', g.mul(rgh, g.math('SUBTRACT', 1., g.mul(bared, .35))), g.mul(cav, .25), clamp=True)
+    g.finish(col, rgh, g.mul(bared, bare_metal), g.math('SUBTRACT', g.mul(fine, .12), bared), .006)
+
+
+def metal(g, c, rough, dark='0e0d0d', grime=.8):
+    n, f = g.noise(1.6, 4), g.noise(14, 4, .7)
+    col = g.tone(srgb(c), .2)
+    col = g.mix(g.mul(g.edge(.04), .55), col, g.mix(.5, col, (1, .97, .92, 1)))
+    col = g.mix(g.mul(g.cavity(.22), grime), col, srgb(dark))
+    col = g.mix(g.mul(g.step(n, .55, .8), .3), col, srgb('4a3420'))
+    g.finish(col, g.math('ADD', rough, g.mul(g.math('SUBTRACT', f, .45), .3), clamp=True), .92, f, .003)
+
+
+def plain(g, c, rough, metallic=0.):
+    g.finish(g.mix(g.mul(g.cavity(.2), .6), srgb(c), srgb('060505')), rough, metallic, g.noise(20, 3), .003)
+
+
+def hazard(g):
+    x = g.node('SeparateXYZ', {0: g.node('TexCoord').outputs['Object']}).outputs
+    s = g.math('FRACT', g.mul(g.add(g.add(x[0], x[1]), x[2]), 2.9))
+    col = g.mix(g.step(s, .49, .51), srgb('d9950f'), srgb('17140f'))
+    col = g.mix(g.step(g.noise(6, 6, .75), .57, .62), col, srgb('8d8375'))
+    g.finish(g.mix(g.mul(g.cavity(.2), .7), col, srgb('15120f')), .55, 0, g.noise(12, 4), .003)
+
+
+def bread(g):
+    baked, deep = g.attr('crust'), g.attr('deep')
+    n, f, sp = g.noise(1.7, 5, .62), g.noise(7, 5, .7), g.noise(26, 3, .6)
+    # crumb: pale and springy, amber inside the bubbles
+    crumb = g.ramp(g.noise(3.2, 4), (.3, 'f6d98e'), (.7, 'e6b04e'))
+    crumb = g.mix(g.step(deep, .05, .8), crumb, srgb('a8591a'))
+    pore = g.voronoi(15)
+    crumb = g.mix(g.mul(g.step(pore, .28, .08), .55), crumb, srgb('b8752a'))
+    crumb = g.mix(g.mul(g.cavity(.25), .55), crumb, srgb('6b300d'))
+    # crust: caramel to near black, blistered
+    k = g.add(g.mul(n, .62), g.mul(f, .38))
+    crust = g.ramp(k, (.28, 'c98a3e'), (.40, '9a5a22'), (.50, '6b3614'), (.64, '2c150a'))
+    blister = g.voronoi(6.5, 'SMOOTH_F1')
+    crust = g.mix(g.mul(g.step(blister, .34, .1), .3), crust, srgb('b67432'))
+    crust = g.mix(g.mul(g.step(sp, .62, .72), .22), crust, srgb('c08a4a'))
+    crust = g.mix(g.mul(g.cavity(.2), .5), crust, srgb('1d0905'))
+    m = g.step(g.add(baked, g.mul(g.math('SUBTRACT', f, .5), .55)), .22, .62)
+    gold = g.mul(m, g.math('SUBTRACT', 1., m), 2.4)
+    col = g.mix(gold, g.mix(m, crumb, crust), srgb('c98330'))
+    rough = g.math('ADD', g.mix(m, (.82,) * 3 + (1,), (.74,) * 3 + (1,)), g.mul(g.math('SUBTRACT', f, .5), .35), clamp=True)
+    hc = g.math('ADD', g.mul(g.step(pore, .0, .4), .5), g.mul(sp, .35))
+    hk = g.math('ADD', g.mul(blister, -1.1), g.math('ADD', g.mul(f, 1.3), g.mul(sp, .8)))
+    h = g.node('MapRange', {0: m, 1: 0, 2: 1, 3: 0, 4: 1}).outputs[0]
+    bump = g.math('ADD', g.mul(hk, h), g.mul(hc, g.math('SUBTRACT', 1., h)))
+    g.finish(col, rough, 0, bump, .035, sss=0)
+
+
+def berry(g):
+    """Drupelets: near-black skin over red juice, brightest where the light of the core leaks out between them."""
+    n = g.noise(2.2, 4, .6)
+    col = g.ramp(g.add(g.mul(n, .75), g.mul(g.attr('pid'), .3)), (.38, '12071a'), (.54, '230b2c'), (.7, '3e0e2e'), (.86, '5a1230'))
+    col = g.mix(g.mul(g.step(g.noise(7, 5, .7), .56, .7), .35), col, srgb('6e4574'))
+    col = g.mix(g.mul(g.step(g.cavity(.12), .45, .95), .7), col, srgb('a0103a'))
+    g.finish(col, g.math('ADD', .13, g.mul(g.noise(9, 4, .7), .16)), 0, g.noise(3, 3), .012, coat=1)
+
+
+def blueberry(g):
+    n, f = g.noise(2.6, 5, .65), g.noise(12, 5, .7)
+    col = g.ramp(g.add(g.mul(n, .7), g.mul(g.attr('pid'), .3)), (.35, '1b2248'), (.55, '33447c'), (.75, '55689e'))
+    col = g.mix(g.mul(g.step(g.add(g.mul(n, .6), g.mul(f, .4)), .48, .62), .55), col, srgb('9aa8cc'))  # waxy bloom, rubbed off in places
+    col = g.mix(g.mul(g.cavity(.14), .8), col, srgb('1a0a1e'))
+    g.finish(col, g.math('ADD', .34, g.mul(f, .25)), 0, f, .008)
+
+
+def vine(g):
+    n, s, f = g.noise(1.6, 4), g.noise(9, 5, .7, stretch=True), g.noise(16, 4, .7)
+    col = g.ramp(g.add(g.mul(n, .5), g.mul(s, .5)), (.34, '2c1a18'), (.46, '5a3428'), (.56, '6d5a30'), (.7, '6f7a3c'))
+    col = g.mix(g.mul(g.step(n, .52, .66), .5), col, srgb('7a2a3c'))
+    col = g.mix(g.mul(g.ridge(.05), .4), col, srgb('b08a5c'))
+    col = g.mix(g.mul(g.cavity(.14), .75), col, srgb('140a0a'))
+    g.finish(col, .55, 0, g.add(g.mul(s, 1.), g.mul(f, .3)), .03)
+
+
+def thorn(g):
+    n = g.noise(3, 4)
+    col = g.mix(g.step(n, .35, .65), srgb('7a3a34'), srgb('c49070'))
+    col = g.mix(g.mul(g.ridge(.06), .6), col, srgb('efd2ae'))
+    g.finish(g.mix(g.mul(g.cavity(.12), .7), col, srgb('2a1210')), .34, 0, n, .01)
+
+
+def leaf(g):
+    e, n = g.attr('crust'), g.noise(3.5, 5, .65)
+    col = g.ramp(g.add(g.mul(e, .6), g.mul(n, .55)), (.2, '6f8a3e'), (.45, '46612c'), (.66, '5a3a30'), (.86, '8a2a3c'))
+    v = g.voronoi(7, 'DISTANCE_TO_EDGE')
+    col = g.mix(g.mul(g.step(v, .06, .0), .6), col, srgb('a8b06a'))
+    col = g.mix(g.mul(g.step(g.noise(6, 5, .7), .6, .7), .6), col, srgb('5a3218'))
+    g.finish(g.mix(g.mul(g.cavity(.1), .5), col, srgb('14160a')), .5, 0, g.step(v, .0, .12), .012)
+
+
+def tendon(g):
+    n, s = g.noise(1.8, 4), g.noise(7, 4, .65, stretch=True)
+    col = g.ramp(g.add(g.mul(n, .5), g.mul(s, .5)), (.33, '5a1230'), (.48, 'a02a58'), (.62, 'c94f74'), (.74, 'e59a9c'))
+    col = g.mix(g.mul(g.cavity(.16), .8), col, srgb('2c0818'))
+    g.finish(col, g.math('ADD', .18, g.mul(s, .18)), 0, s, .02, coat=1)
+
+
+def skin(g):
+    """Wing skin: violet at the root, through wine and salmon to a pale torn hem, with veins and old stains."""
+    t, mid = g.attr('crust'), g.attr('deep')
+    n, f = g.noise(1.3, 5, .65), g.noise(6, 6, .72)
+    k = g.add(t, g.mul(g.math('SUBTRACT', n, .5), .55))
+    col = g.ramp(k, (.06, '2b1e34'), (.36, '4a3060'), (.6, '74365c'), (.82, '9c4648'), (1., 'c47a5c'), (1.16, 'e0a888'))
+    col = g.mix(g.mul(g.step(f, .5, .66), .38), col, srgb('4a3440'))
+    v, w = g.voronoi(1.7, 'DISTANCE_TO_EDGE'), g.voronoi(5.5, 'DISTANCE_TO_EDGE')
+    vein = g.math('MAXIMUM', g.step(v, .05, .012), g.mul(g.step(w, .055, .01), .5))
+    col = g.mix(g.mul(vein, .8), col, srgb('7c1636'))
+    col = g.mix(g.mul(g.step(mid, .3, .0), .55), col, srgb('9c2c56'))  # flushed beside the fingers
+    col = g.mix(g.mul(g.step(g.noise(2.6, 7, .75), .6, .67), .55), col, srgb('77706e'))
+    g.finish(g.mix(g.mul(g.cavity(.18), .5), col, srgb('1c0c16')), g.math('ADD', .34, g.mul(f, .3)), 0, g.add(g.mul(vein, .8), g.mul(f, .35)), .02)
+
+
+def salmon(g):
+    """Fatty fish: coral flesh between slanting white lines, wet on top. crust: distance along the fat lines, deep: 0 in the middle, 1 at the sides."""
+    n, f = g.noise(2.2, 4, .6), g.noise(9, 5, .7)
+    x = g.math('FRACT', g.add(g.mul(g.attr('crust'), 5.2), g.mul(n, .55)))
+    line = g.math('ABSOLUTE', g.math('SUBTRACT', x, .5))  # .5 on a line, 0 between two
+    col = g.ramp(g.add(g.mul(n, .7), g.mul(g.attr('pid'), .3)), (.3, 'c8331a'), (.5, 'e4502c'), (.72, 'f4774c'))
+    col = g.mix(g.mul(g.step(line, .2, .44), .55), col, srgb('fb9468'))
+    white = g.math('MAXIMUM', g.step(g.add(line, g.mul(g.math('SUBTRACT', f, .5), .06)), .425, .462), g.mul(g.step(g.attr('deep'), .1, .03), .9))
+    col = g.mix(g.mul(white, .92), col, srgb('fbe3cc'))
+    col = g.mix(g.mul(g.cavity(.16), .75), col, srgb('5c1208'))
+    g.finish(col, g.math('ADD', .16, g.mul(f, .16)), 0, g.add(g.mul(white, -.7), g.mul(f, .3)), .02, coat=1)
+
+
+def rice(g):
+    n = g.noise(4, 4, .6)
+    col = g.ramp(g.add(g.mul(n, .5), g.mul(g.attr('crust'), .5)), (.25, 'd4c5a8'), (.5, 'e8deca'), (.75, 'f3ebdc'))
+    col = g.mix(g.mul(g.step(g.cavity(.1), .3, 1.), .75), col, srgb('8a6c48'))
+    g.finish(col, g.math('ADD', .24, g.mul(n, .14)), 0, n, .008)
+
+
+def nori(g):
+    """Pressed seaweed: nearly black, olive where it is thin, with fibres and flakes."""
+    n, f, s, w = g.noise(3.4, 6, .72), g.noise(22, 6, .78), g.noise(26, 6, .75, stretch=True), g.noise(5.5, 3, .5, 1.6)
+    col = g.ramp(g.add(g.mul(n, .5), g.mul(f, .5)), (.34, '070a05'), (.48, '141a0b'), (.58, '262d11'), (.68, '4d4d1e'))
+    col = g.mix(g.mul(g.step(s, .58, .7), .45), col, srgb('55562a'))
+    col = g.mix(g.mul(g.ridge(.05), .35), col, srgb('5f6230'))
+    g.finish(g.mix(g.mul(g.cavity(.12), .6), col, srgb('040503')), g.math('ADD', .26, g.mul(f, .34)), 0, g.add(g.add(g.mul(f, .5), g.mul(s, .4)), g.mul(w, 2.2)), .03)
+
+
+def bone(g):
+    """Old bone: ivory with marrow stains in the hollows and dark pits."""
+    n, f = g.noise(1.9, 5, .65), g.noise(13, 5, .72)
+    col = g.ramp(g.add(g.mul(n, .7), g.mul(f, .3)), (.32, '8a6a45'), (.46, 'b89d74'), (.6, 'd8c7a2'), (.76, 'eadfc4'))
+    col = g.mix(g.mul(g.step(g.noise(17, 4, .8), .62, .7), .7), col, srgb('4a2f1c'))
+    col = g.mix(g.mul(g.cavity(.2), .85), col, srgb('2c170c'))
+    g.finish(col, g.math('ADD', .36, g.mul(f, .28)), 0, f, .014)
+
+
+def green(g, lo, mid, hi, rough):
+    """Peas and their pods: waxy skin with paler flecks."""
+    n, f = g.noise(2.1, 4, .6), g.noise(15, 4, .7, stretch=True)
+    col = g.ramp(g.add(g.mul(n, .6), g.mul(f, .4)), (.34, lo), (.52, mid), (.72, hi))
+    col = g.mix(g.mul(g.ridge(.05), .45), col, srgb(hi))
+    g.finish(g.mix(g.mul(g.cavity(.16), .8), col, srgb('10190a')), g.math('ADD', rough, g.mul(f, .2)), 0, f, .008, coat=.6)
+
+
+def cap(g):
+    """Mushroom skin: russet, cracked and slick."""
+    n, f = g.noise(1.8, 5, .65), g.noise(9, 5, .7)
+    col = g.ramp(g.add(g.mul(n, .65), g.mul(f, .35)), (.34, '3c1a10'), (.5, '7a3418'), (.64, 'a9552a'), (.8, 'c98a4c'))
+    col = g.mix(g.mul(g.step(g.voronoi(5, 'DISTANCE_TO_EDGE'), .05, .0), .6), col, srgb('2a120b'))
+    g.finish(g.mix(g.mul(g.cavity(.18), .8), col, srgb('170a06')), g.math('ADD', .28, g.mul(f, .25)), 0, f, .014, coat=.6)
+
+
+def nut(g):
+    n, s = g.noise(3.2, 6, .7), g.noise(8, 5, .7, stretch=True)
+    col = g.ramp(g.add(g.mul(n, .5), g.mul(s, .5)), (.34, '3a1c0c'), (.5, '7a4720'), (.68, 'b07c42'))
+    g.finish(g.mix(g.mul(g.cavity(.16), .85), col, srgb('140804')), .5, 0, g.add(n, g.mul(s, .6)), .05)
+
+
+def ice(g):
+    n, f = g.noise(3, 5, .65), g.noise(18, 4, .7)
+    col = g.ramp(n, (.3, '4a8592'), (.5, '7fb0b8'), (.7, 'c4dde0'))
+    g.finish(g.mix(g.mul(g.cavity(.1), .5), col, srgb('2c6a78')), g.math('ADD', .16, g.mul(f, .3)), 0, g.add(n, g.mul(f, .5)), .02, coat=1)
+
+
+def glow(g, lo, hi, k, edge='8a2f00'):
+    n = g.noise(3.4, 5, .65, 1.4)
+    rim = g.node('LayerWeight', {'Blend': .35}).outputs['Facing']
+    col = g.mix(g.step(n, .42, .62), srgb(lo), srgb(hi))
+    col = g.mix(g.step(rim, .15, .8), col, g.mix(.8, col, srgb(edge)))
+    p = g.finish(srgb(lo), .12)
+    g.put(p.inputs['Emission Color'], col)
+    p.inputs['Emission Strength'].default_value = k
+    p.inputs['Coat Weight'].default_value = 1
+
+
+CREAM, TEAL = 'dcbd90', '4c6a60'
+DEF = {
+    # colours sampled from the original Bulwark art: cream over rust, flaking teal, ochre brackets, brown gunmetal
+    'cream': lambda g: painted(g, CREAM, '2a1710', .55, .95, '8a5c34', .05, '1c0f09', .3, rust='c4480a', pits=.612),
+    'patch': lambda g: painted(g, CREAM, '2a1710', .55, .95, '7d5836', .05, '1c0f09', .3, rust='c4480a', coat=TEAL, pits=.63),
+    'teal': lambda g: painted(g, TEAL, '2a1710', .55, 1.0, '4d5a50', .05, '170f0b', .3, rust='c4480a', pits=.63),
+    'ochre': lambda g: painted(g, '7c4b22', '1d110b', .5, 1.08, '4a2812', .05, '180d07', .5, rust='8f3a14', pits=.655),
+    'red': lambda g: painted(g, '8c2a1e', '1f0f0b', .5, 1.0, '4a1710', .05, '180b08', .4, rust='c4480a', pits=.64),
+    'dark': lambda g: painted(g, '3d342f', '8d7a69', .42, .74, '2c1c14', .045, '0d0806', .9, .8, rust='6b3014', pits=.67),
+    'frame': lambda g: metal(g, '2b2420', .46),
+    'gun': lambda g: metal(g, '5d5149', .4),
+    'steel': lambda g: metal(g, '9a9a9c', .3),
+    'chrome': lambda g: metal(g, 'd4d4d6', .12, grime=.5),
+    'copper': lambda g: metal(g, 'b0652c', .34),
+    'rubber': lambda g: plain(g, '1c1715', .62),
+    'blood': lambda g: plain(g, '7c1a14', .42),
+    'gap': lambda g: plain(g, '0b0a0a', .8),
+    'hazard': hazard,
+    'bread': bread,
+    'butter': lambda g: glow(g, 'ec7000', 'ffb52a', 1.9),
+    'lamp': lambda g: glow(g, 'ff7d00', 'ffb02e', 3.2),
+    # sampled from the original Nightwing art: rusting grey steel, orange cables, magenta tendons, wings from violet to peach
+    'plate': lambda g: painted(g, '857d7c', 'b9b0aa', .38, .48, '4a3830', .04, '120c0c', .88, rust='a85c1e', pits=.672),
+    'plum': lambda g: painted(g, '4c3568', 'a89ca6', .32, .56, '241729', .035, '0b070d', .88, rust='8a5020', pits=.69),
+    'wine': lambda g: painted(g, '857d7c', 'b9b0aa', .38, .48, '4a3830', .04, '120c0c', .88, rust='a85c1e', coat='4c3568', pits=.675),
+    'blade': lambda g: painted(g, 'a69c97', 'efe6df', .26, .5, '6a5048', .05, '1c1214', .92, .75, rust='a05a24', pits=.685),
+    'cable': lambda g: painted(g, 'a8420c', '5a2208', .32, .4, '4a1c08', .03, '180802', .1, .8),
+    'juice': lambda g: glow(g, 'c00c30', 'ff3a60', 1.5, '4a0014'),
+    # sampled from the original Tidewalker art: sandy steel under rust, teal patina, cyan coolant, coral flesh, olive kelp, red lamps
+    'shell': lambda g: painted(g, 'bfb3a3', '5a3a26', .42, .84, '8a6748', .045, '1c130d', .6, rust='9a4a1c', pits=.638),
+    'worn': lambda g: painted(g, 'bfb3a3', '5a3a26', .42, .9, '8a6748', .045, '1c130d', .6, rust='9a4a1c', coat='4d807b', pits=.648),
+    'tide': lambda g: painted(g, '38635e', '6a5442', .4, .86, '2c3a34', .045, '0f110d', .6, rust='8f4319', pits=.65),
+    'coolant': lambda g: glow(g, '08b4b6', '7ff6ee', 1.5, '00343c'),
+    'roe': lambda g: glow(g, 'c42a02', 'f8640e', 1.15, '6a0f00'),
+    'siren': lambda g: glow(g, 'ff0e02', 'ff2a10', 2.6, '7a0500'),
+    'pink': lambda g: painted(g, 'c0596a', '5a1c26', .3, .4, '5c1a26', .03, '1a0508', .1, .8),
+    'spore': lambda g: glow(g, '5c9a06', 'd2f04a', 1.6, '1c3200'),
+    'salmon': salmon, 'rice': rice, 'nori': nori, 'ice': ice, 'bone': bone, 'cap': cap, 'nut': nut,
+    'pea': lambda g: green(g, '4d7a22', '79a838', 'a9cc5c', .24), 'pod': lambda g: green(g, '2f5220', '4c7a2c', '7fa24a', .34),
+    'berry': berry, 'blue': blueberry, 'vine': vine, 'thorn': thorn, 'leaf': leaf, 'tendon': tendon, 'skin': skin,
+}
+GLOW = ('butter', 'lamp', 'juice', 'coolant', 'roe', 'siren', 'spore')
+FOOD = ('bread', 'berry', 'blue', 'vine', 'thorn', 'leaf', 'tendon', 'skin', 'salmon', 'rice', 'nori', 'ice', 'bone', 'cap', 'nut', 'pea', 'pod')  # share one atlas
+
+
+def get(name):
+    if name not in bpy.data.materials:
+        m = bpy.data.materials.new(name)
+        DEF[name](Graph(m))
+    return bpy.data.materials[name]

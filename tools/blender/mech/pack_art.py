@@ -1,0 +1,277 @@
+"""Pictures of the packed items in the mechs' own look, for the shop and the racks in battle. Three steps, each a Blender run:
+
+    blender -b art/items.blend -P tools/blender/mech/pack_art.py -- items --out <folder>
+    blender -b --factory-startup -P tools/blender/mech/pack_art.py -- weapons --out <folder>
+    blender -b --factory-startup -P tools/blender/mech/pack_art.py -- finish --out <folder>
+
+items: the small gear, from the models in art/items.blend, with grime and hangar light and no pixel reduction.
+weapons: what a mech can carry, from the mech's own models, so the picture in the rack is the thing on its arm.
+finish: writes assets/mechs/pack/<item>-<quarter turns>.webp and icon-<name>.webp.
+Every picture is lit again for each quarter turn, so the light always comes from the top left.
+"""
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+sys.path[:0] = [HERE, os.path.dirname(HERE)]
+import bpy  # noqa: E402
+import numpy as np  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
+import pixel  # noqa: E402
+
+ARGS = sys.argv[sys.argv.index('--') + 1:]
+opt = lambda k, d=None: ARGS[ARGS.index(k) + 1] if k in ARGS else d
+OUT, PX, IPX, TURNS = opt('--out'), 128, 64, int(opt('--turns', 4))
+ONLY = opt('--only')  # a few names, to add pictures to a folder that already has the others
+RACKS = ['shellrack', 'quiver', 'bento', 'crate', 'bandolier', 'sling', 'ribcage', 'flaskrack', 'tin']
+GEAR = """hardtack colander coil kiln wishbone spore whetstone chip butter peaches mitts battery pepper jam urchin coolant marrow crouton optic sprig hotsauce goggles elder roe wasabi
+    kelp phase miso urchinshield plating ossuary gauntlets boots censer tipjar coral aegis capacitor pump stitcher echo bell heart blackbox leechpod messrat scrambler dumpling paste
+    kimchi mystery honey thermos stock ironbroth marinade blood1 blood2 blood3 rime1 rime2 rime3 adrenal1 adrenal2 adrenal3 venom1 venom2 venom3 mirror veil bulkhead lattice kingham
+    bastion furnace razor signal shade mender condenser""".split()
+# weapon: cells, camera direction, how far it is turned: 0 points right, 90 points up
+SIDE, FLAT = (-1, -.12, .28), (-1, 0, .10)
+WEAPONS = {
+    'cannon': ((3, 2), (-1, -.12, .30), 0), 'gatling': ((3, 2), (-1, -.12, .22), 0), 'cryocannon': ((3, 2), SIDE, 0), 'siege': ((4, 2), SIDE, 0), 'mortar': ((2, 3), SIDE, 42),
+    'sporelob': ((2, 2), SIDE, 40), 'toaster': ((2, 2), (-1, -.3, .34), 0), 'shriek': ((2, 2), (-1, -.4, .28), 40),
+    'blaster': ((2, 1), (-1, -.10, .28), 0), 'peashooter': ((2, 1), (-1, -.10, .28), 0), 'shockrail': ((4, 1), (-1, -.10, .28), 0), 'cryo': ((2, 2), (-1, -.10, .34), 0),
+    'drill': ((1, 4), (-.5, 0, 1), 90), 'baguette': ((1, 3), (.75, 0, 1), 90), 'bramble': ((1, 3), (1, 0, .12), 90), 'swordfish': ((1, 4), FLAT, 90),
+    'fork': ((1, 2), FLAT, 90), 'knife': ((1, 2), FLAT, 90), 'siphon': ((1, 2), FLAT, 90), 'saber': ((1, 3), FLAT, 90), 'brand': ((1, 3), (-1, -.2, .10), 90), 'skewer': ((1, 4), FLAT, 90),
+    'cleaver': ((2, 3), FLAT, 76), 'thunder': ((2, 3), FLAT, 76), 'crustmaul': ((3, 3), FLAT, 90), 'carrion': ((3, 3), FLAT, 90), 'breacher': ((2, 3), (-1, 0, .5), 90),
+    'skillet': ((2, 2), FLAT, 45), 'flambe': ((2, 2), FLAT, 45), 'saw': ((2, 2), FLAT, 45), 'splicer': ((2, 2), (-1, 0, .35), 45), 'talons': ((2, 2), (-1, 0, .35), 135),
+    'buckler': ((2, 2), None, 40),
+}
+if ONLY:
+    RACKS, GEAR = [[k for k in ks if k in ONLY.split(',')] for ks in (RACKS, GEAR)]
+    WEAPONS = {k: v for k, v in WEAPONS.items() if k in ONLY.split(',')}
+SUNS = (('key', 4.2, (1, .86, .70), 4, (-.66, .60, .50)), ('rim', 2.4, (.58, .78, 1), 10, (.82, -.30, .22)), ('kick', .25, (1, .55, .3), 20, (-.4, -.85, .3)))
+
+
+def look(ambient, exposure):
+    """Hangar light: one strong warm key, a cold rim and little fill, so shapes read by their shadows like the mechs do."""
+    sc = bpy.context.scene
+    for name, e, col, soft, frm in SUNS:
+        o = bpy.data.objects['stage.' + name]
+        o.data.energy, o.data.color, o.data.angle = e, col, math.radians(soft)
+        o.rotation_euler = Vector(frm).to_track_quat('Z', 'Y').to_euler()
+    for n in sc.world.node_tree.nodes:
+        if n.type == 'BACKGROUND':
+            n.inputs[1].default_value = ambient
+    sc.view_settings.view_transform = 'AgX'
+    sc.view_settings.look = 'AgX - Punchy'
+    sc.view_settings.exposure = exposure
+
+
+METAL = 'brass chrome copper dark gun steel'.split()
+PAINT = 'cream navy red redD teal tealD pAmber pButter pCream pRed pRedD white ink'.split()
+CLOTH = 'cloth leather leatherD suede wood woodD rubber'.split()
+
+
+def weather(m):
+    """Dirt in the corners, rust on metal and paint, everything a little darker and less clean."""
+    t = m.node_tree
+    b = next((n for n in t.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+    kind = m.name.split('.')[-1]
+    if not b or kind in ('glass', 'ice'):
+        return
+    new, link = t.nodes.new, t.links.new
+
+    def noise(scale, lo, hi):
+        n = new('ShaderNodeTexNoise')
+        n.inputs['Scale'].default_value, n.inputs['Detail'].default_value, n.inputs['Roughness'].default_value = scale, 6, .68
+        link(new('ShaderNodeTexCoord').outputs['Object'], n.inputs['Vector'])
+        r = new('ShaderNodeMapRange')
+        r.interpolation_type = 'SMOOTHSTEP'
+        r.inputs[1].default_value, r.inputs[2].default_value = lo, hi
+        link(n.outputs[0], r.inputs[0])
+        return r.outputs[0]
+
+    def blend(mode, f, a, c):
+        n = new('ShaderNodeMix')
+        n.data_type, n.blend_type = 'RGBA', mode
+        for k, v in ((0, f), (6, a), (7, c)):
+            link(v, n.inputs[k]) if isinstance(v, bpy.types.NodeSocket) else setattr(n.inputs[k], 'default_value', v)
+        return n.outputs[2]
+
+    base = b.inputs['Base Color']
+    col = base.links[0].from_socket if base.is_linked else tuple(base.default_value)
+    hard = kind in METAL or kind in PAINT
+    tone = .50 if kind in CLOTH else .60 if kind in METAL else .74 if kind in PAINT else .80
+    col = blend('MULTIPLY', 1., col, (tone, tone * .97, tone * .92, 1))
+    if hard:
+        rust = blend('MIX', noise(9, .35, .65), (.16, .045, .015, 1), (.36, .12, .03, 1))
+        mask = noise(3.1, .54, .64)
+        col = blend('MIX', mask, col, rust)
+        rough = b.inputs['Roughness']
+        k = new('ShaderNodeMix')
+        link(mask, k.inputs[0])
+        link(rough.links[0].from_socket, k.inputs[2]) if rough.is_linked else setattr(k.inputs[2], 'default_value', rough.default_value)
+        k.inputs[3].default_value = .85
+        link(k.outputs[0], rough)
+    ao = new('ShaderNodeAmbientOcclusion')
+    ao.inputs['Distance'].default_value = .16
+    ao.samples = 8
+    dirt = new('ShaderNodeMapRange')
+    dirt.inputs[1].default_value, dirt.inputs[2].default_value, dirt.inputs[3].default_value, dirt.inputs[4].default_value = .35, .95, .85 if hard else .55, 0
+    link(ao.outputs['AO'], dirt.inputs[0])
+    col = blend('MIX', dirt.outputs[0], col, (.030, .018, .012, 1))
+    link(col, base)
+
+
+def shoot(cam, w, h, px, samples, name):
+    cam.data.ortho_scale = max(w, h)
+    bpy.context.scene['samples'] = samples
+    return pixel.shoot(os.path.join(OUT, name + '.png'), round(w * px), round(h * px), 'beauty')
+
+
+def items():
+    cam = pixel.stage()
+    look(.30, .55)
+    roots = {o.name: o for o in bpy.data.objects if o.name.startswith(('item.', 'icon.'))}
+    gear = ['item.' + k for k in RACKS + GEAR]
+    icons = [k for k in roots if k.startswith('icon.')]
+    seen = set()
+    for k in gear:
+        for o in roots[k].children_recursive:
+            for s in o.material_slots:
+                if s.material and s.material.name not in seen:
+                    seen.add(s.material.name)
+                    s.material.use_nodes = True
+    # icons are tiny and have to stay bright, so they keep clean copies of the materials
+    clean = {n: bpy.data.materials[n].copy() for n in seen}
+    for k in icons:
+        for o in roots[k].children_recursive:
+            for s in o.material_slots:
+                if s.material and s.material.name in clean:
+                    m = clean[s.material.name]
+                    s.link = 'OBJECT'
+                    s.material = m
+    for n in seen:
+        weather(bpy.data.materials[n])
+
+    def sheet(names, q, px, width, gap, samples):
+        x = y = rowh = 0
+        spots = []
+        for k in names:
+            w, h = [int(v) for v in roots[k].get('cells', (1, 1))]
+            W, H = (h, w) if q % 2 else (w, h)
+            if x + W + gap > width:
+                x, y, rowh = 0, y + rowh + gap, 0
+            spots.append((k, x + gap / 2, y + gap / 2, W, H))
+            x += W + gap
+            rowh = max(rowh, H)
+        rows = math.ceil(y + rowh + gap)
+        for k, x, y, W, H in spots:
+            roots[k].location = (-width / 2 + x + W / 2, rows / 2 - y - H / 2, 0)
+            roots[k].rotation_euler = (0, 0, -math.pi / 2 * q)
+        for k, r in roots.items():
+            for o in r.children_recursive:
+                if o.type == 'MESH' and not o.get('cut'):
+                    o.hide_render = k not in names
+        im = shoot(cam, width, rows, px, samples, 'sheet')
+        for k, x, y, W, H in spots:
+            a, b, W, H = (round(v * px) for v in (x, y, W, H))
+            pixel.save(im[b:b + H, a:a + W], os.path.join(OUT, '%s-%d.png' % (k if k.startswith('icon.') else k[5:], q)))
+
+    for q in range(TURNS):
+        sheet(gear, q, PX, 14, .5, 64)
+        print('SHOT items', q, flush=True)
+    look(.75, .35)
+    sheet(icons, 0, IPX, 8, .25, 64)
+    print('SHOT icons', len(icons), flush=True)
+
+
+def weapons():
+    import armoury
+    import hs
+    import mats
+    import toast
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o)
+    cam = pixel.stage()
+    look(.55, 1.0)
+    suns = [(bpy.data.objects['stage.' + s[0]], Vector(s[4]).to_track_quat('Z', 'Y').to_matrix()) for s in SUNS]
+    stage = set(bpy.data.objects)
+    for k, ((w, h), eye, roll) in WEAPONS.items():
+        for o in set(bpy.data.objects) - stage:
+            bpy.data.objects.remove(o)
+        if k == 'buckler':  # a shield is part of its mech
+            hs.S.nodes, hs.S.meshes = {}, {}
+            toast.build()
+            hs.finish(mats.get)
+            root = hs.S.nodes['shield']
+        else:
+            root = armoury.alone(k)
+        for g in mats.GLOW:  # as bright as on the mech, these would bleach to white
+            if g in bpy.data.materials:
+                next(n for n in bpy.data.materials[g].node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Emission Strength'].default_value = .42
+        bpy.context.view_layer.update()
+        deps = bpy.context.evaluated_depsgraph_get()
+        keep = [o for o in root.children_recursive if o.type == 'MESH']
+        for o in set(bpy.data.objects) - stage:
+            o.hide_render = o not in keep
+        right = (0, -1, 0)
+        if eye is None:  # the shield: seen square on, along its thinnest direction
+            P = np.array([o.matrix_world @ v.co for o in keep for v in o.data.vertices])
+            _, _, ax = np.linalg.svd(P - P.mean(0), full_matrices=False)
+            eye = Vector(ax[2])
+            eye = eye if eye.y < 0 else -eye  # the painted side faces forwards
+            up = Vector(ax[0]) if ax[0][2] > 0 else -Vector(ax[0])
+            right = up.cross(eye)
+        z = Vector(eye).normalized()
+        x = (Vector(right) - z * z.dot(Vector(right))).normalized()
+        flat = Matrix((x, z.cross(x), z)).transposed()
+        P = np.array([o.matrix_world @ v.co for o in keep for v in o.evaluated_get(deps).data.vertices])
+        for q in range(TURNS):
+            m = flat @ Matrix.Rotation(math.radians(90 * q - roll), 3, 'Z')
+            W, H = (h, w) if q % 2 else (w, h)
+            u = P @ np.array(m)
+            lo, hi = u.min(0), u.max(0)
+            unit = max((hi[0] - lo[0]) / (W - .10), (hi[1] - lo[1]) / (H - .10))  # metres per cell
+            cam.matrix_world = Matrix.Translation(m @ Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, hi[2] + 20))) @ m.to_4x4()
+            for o, r in suns:
+                o.matrix_world = (m @ r).to_4x4()
+            bpy.context.scene['samples'] = 64
+            cam.data.ortho_scale = max(W, H) * unit
+            im = pixel.shoot(os.path.join(OUT, 'sheet-%s.png' % k), W * PX, H * PX, 'beauty')
+            pixel.save(im, os.path.join(OUT, '%s-%d.png' % (k, q)))
+        os.remove(os.path.join(OUT, 'sheet-%s.png' % k))
+        print('SHOT', k, flush=True)
+
+
+def blur(a, r):
+    for ax in (0, 1):
+        for _ in range(2):
+            c = np.cumsum(np.pad(a, [(r + 1, r) if i == ax else (0, 0) for i in (0, 1)]), ax)
+            a = (np.take(c, range(2 * r + 1, c.shape[ax]), ax) - np.take(c, range(c.shape[ax] - 2 * r - 1), ax)) / (2 * r + 1)
+    return a
+
+
+def finish():
+    """Every picture becomes a small file of its own. Gear is brightened and gets a soft shadow, so it lifts off the rack."""
+    to = os.path.join(ROOT, 'assets', 'mechs', 'pack')
+    os.makedirs(to, exist_ok=True)
+    names, size = sorted(f[:-4] for f in os.listdir(OUT) if f.endswith('.png') and '-' in f), 0
+    for n in names:
+        im = pixel.load(os.path.join(OUT, n + '.png'))
+        if not n.startswith('icon.') and n.split('-')[0] not in RACKS:
+            c = im[..., :3] * 1.45
+            grey = (c @ np.array((.2126, .7152, .0722), np.float32))[..., None]
+            c = np.clip(grey + (c - grey) * 1.12, 0, 1)
+            a = im[..., 3]
+            s = np.pad(blur(a, 5), ((6, 0), (4, 0)))[:a.shape[0], :a.shape[1]] * .7
+            out = a + s * (1 - a)
+            im = np.dstack((c * (a / np.maximum(out, 1e-4))[..., None], out)).astype(np.float32)
+        pic = bpy.data.images.new(n, im.shape[1], im.shape[0], alpha=True)
+        pic.alpha_mode = 'STRAIGHT'
+        pic.pixels.foreach_set(im[::-1].ravel())
+        name = 'icon-' + n[5:-2] if n.startswith('icon.') else n
+        pic.filepath_raw, pic.file_format = os.path.join(to, name + '.webp'), 'WEBP'
+        pic.save(quality=86)
+        size += os.path.getsize(pic.filepath_raw)
+        bpy.data.images.remove(pic)
+    print('PICTURES', len(names), size // 1024, 'KB')
+
+
+{'items': items, 'weapons': weapons, 'finish': finish}[ARGS[0]]()
