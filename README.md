@@ -86,6 +86,7 @@ Opponents are not live players. They are 432 builds drafted by bots under the sa
 | `mech.html`, `mech-battle.html` | Test pages for the mechs |
 | `tools/blender/` | Scripts that build the models and export the art |
 | `legacy/` | The previous version of the game, untouched |
+| `docs/item-parity.md` | Plan: the items still missing for parity with Backpack Battles. None of them are in the game yet |
 
 Tooltips are written from the same data the fight runs, so they cannot disagree with it.
 
