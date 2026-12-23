@@ -86,7 +86,7 @@ function lastPack(items) {
     el.onpointerleave = hideTip;
     return el;
   }));
-  box.append(h('div.layer', wires(relations(items), CELL, { still: true })));
+  box.append(h('div.layer', wires(relations(items), CELL, { still: true, gear: items })));
   return box;
 }
 

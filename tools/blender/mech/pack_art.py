@@ -30,8 +30,10 @@ ARGS = sys.argv[sys.argv.index('--') + 1:]
 opt = lambda k, d=None: ARGS[ARGS.index(k) + 1] if k in ARGS else d
 OUT, PX, IPX, TURNS = opt('--out'), int(opt('--px', 128)), 64, int(opt('--turns', 4))
 ONLY = opt('--only')  # a few names, to add pictures to a folder that already has the others
-RACKS = ['rootcrate', 'cellarvault', 'goodwill', 'repaircase', 'bbqpit', 'offertray', 'shellrack', 'quiver', 'bento', 'crate', 'bandolier', 'sling', 'ribcage', 'flaskrack', 'tin', 'pantry', 'belfry', 'icebox', 'jubakocare', 'jubakoplenty', 'jubakospoil', 'jubakothrift', 'jubakopatience']
-GEAR = """patchboar toad toadking shroomling blacktruffle crow fatcock frozencock badluck weepjar inklotus deathcap hexflask hexflask2 consomme2 brothflask2 marinade2 tonic2 orderrail ttable trush tsteak tsentback twellington tsambuca tsurprise trisotto covenkettle grinjar midnightsnack trufflesnake headpass rottenbanquet mushcellar toxicprecision badbroth
+RACKS = ['geardrawer', 'chargingdock', 'rootcrate', 'cellarvault', 'goodwill', 'repaircase', 'bbqpit', 'offertray', 'shellrack', 'quiver', 'bento', 'crate', 'bandolier', 'sling', 'ribcage', 'flaskrack', 'tin', 'pantry', 'belfry', 'icebox', 'jubakocare', 'jubakoplenty', 'jubakospoil', 'jubakothrift', 'jubakopatience']
+GEAR = """patcheel lemoncell clockgear fusewire coppercoil arcsplitter pangenerator floodlight breakfast feedingmachine stinkbomb springrack potatoslice potatocrisp electricpeaches poweredshell wiredcolander arcboots
+    potatodumpling sparkling clockmoth scrounger thundercock autochef beefcube fishcube goldcube vegcube cubeblock testkitchen citrine arctower juicersuit highvoltage freeenergy heatexchange spinwheel
+    patchboar toad toadking shroomling blacktruffle crow fatcock frozencock badluck weepjar inklotus deathcap hexflask hexflask2 consomme2 brothflask2 marinade2 tonic2 orderrail ttable trush tsteak tsentback twellington tsambuca tsurprise trisotto covenkettle grinjar midnightsnack trufflesnake headpass rottenbanquet mushcellar toxicprecision badbroth
 hardtack colander coil kiln wishbone spore whetstone chip butter peaches mitts battery pepper jam urchin coolant marrow crouton optic sprig hotsauce goggles elder roe wasabi
     kelp phase miso urchinshield plating ossuary gauntlets boots censer tipjar coral aegis capacitor pump stitcher echo bell heart blackbox leechpod messrat scrambler dumpling paste
     kimchi mystery honey thermos stock ironbroth marinade blood1 blood2 blood3 rime1 rime2 rime3 adrenal1 adrenal2 adrenal3 venom1 venom2 venom3 mirror veil bulkhead lattice kingham
@@ -77,6 +79,7 @@ WEAPONS = {
     'moltendrill': ((1, 4), (-.5, 0, 1), 90), 'blazingdrill': ((1, 4), (-.5, 0, 1), 90), 'moltenmortar': ((2, 3), (-1, -.62, .3), 42),
     'longdrill': ((1, 5), (-.5, 0, 1), 90), 'shears': ((2, 3), FLAT, 90), 'magpieladle': ((1, 4), (-1, 0, .8), 90), 'returnrib': ((2, 2), FLAT, 90), 'returnshiv': ((2, 2), FLAT, 90), 'thorncannon': ((4, 2), SIDE, 0),
     'hexknife': ((1, 2), FLAT, 90), 'sickle': ((2, 3), FLAT, 90), 'warsickle': ((2, 3), FLAT, 90), 'illladle': ((1, 4), (-1, 0, .85), 90),
+    'wrench': ((1, 2), FLAT, 90), 'chainsaw': ((2, 2), FLAT, 45), 'stormladle': ((1, 4), FLAT, 90), 'leftovers': ((3, 2), SIDE, 0),
     'buckler': ((2, 2), None, 40),
 }
 if ONLY:
@@ -260,6 +263,13 @@ def weapons():
             if g in bpy.data.materials:
                 b = next(n for n in bpy.data.materials[g].node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
                 b.inputs['Base Color'].default_value, b.inputs['Coat Weight'].default_value, b.inputs['Emission Strength'].default_value = (.12, .012, .002, 1), .15, .85
+        if 'pulp' in bpy.data.materials:  # and citrus flesh yellow
+            t = bpy.data.materials['pulp'].node_tree
+            b = next(n for n in t.nodes if n.type == 'BSDF_PRINCIPLED')
+            q, old = t.nodes.new('ShaderNodeHueSaturation'), b.inputs['Base Color'].links[0].from_socket
+            q.inputs['Saturation'].default_value, q.inputs['Value'].default_value = 1.25, .5
+            t.links.new(old, q.inputs['Color']), t.links.new(q.outputs[0], b.inputs['Base Color'])
+            b.inputs['Emission Strength'].default_value = .16
         if 'flame' in bpy.data.materials:
             next(n for n in bpy.data.materials['flame'].node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Emission Strength'].default_value = .95
         bpy.context.view_layer.update()

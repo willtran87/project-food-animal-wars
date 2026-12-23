@@ -1,18 +1,13 @@
-// How the screens show that one piece of gear changes another: a feed hose with a fork or a spoon on its end,
+// How the screens show that one piece of gear changes another: a feed hose with a fork or a spoon on its end, the way an arc takes,
 // outlines around the gear at both ends, and a list on the item card. What is linked comes from relations() in core/grid.js.
 import { cellsOf, shape } from '../core/grid.js';
 import { ITEMS } from '../data/items.js';
 import { line } from '../core/text.js';
-import { itemImg } from './art.js';
+import { itemImg, svg } from './art.js';
+import { current } from './arcs.js';
 import { h, rich } from './dom.js';
 
 const TOOL = { '*': 'star', '+': 'dia' }; // a fork for the usual slots, a spoon for the second kind
-const svg = (tag, at = {}, ...kids) => {
-  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const k in at) el.setAttribute(k, at[k]);
-  el.append(...kids);
-  return el;
-};
 
 /** From the owner's nearest cell to the slot: both ends in pixels, the unit vector between them, and its angle. */
 function reach(owner, x, y, C) {
@@ -23,10 +18,14 @@ function reach(owner, x, y, C) {
 /** How far to turn a fork so that it points away from its owner. */
 export const facing = (owner, x, y) => reach(owner, x, y, 1).turn;
 
-/** One hose per marked slot in use. it: the gear in focus, whose hoses come forward and run in the direction of the benefit. isNew: hoses that were just made, `since` milliseconds ago. still: no motion. */
-export function wires(rel, C, { it, isNew = () => false, since = 0, still } = {}) {
+/** One hose per marked slot in use. it: the gear in focus, whose hoses come forward and run in the direction of the benefit. isNew: hoses that were just made, `since` milliseconds ago. still: no motion.
+ *  gear: the items whose arcs to draw as well. */
+export function wires(rel, C, { it, isNew = () => false, since = 0, still, gear = [] } = {}) {
   const both = r => rel.some(o => TOOL[o.via] && o.owner === r.other && o.other === r.owner); // each feeds the other: two hoses, side by side
-  const el = svg('svg', { class: `wires${still ? ' still' : ''}`, 'aria-hidden': 'true' }, ...rel.filter(r => TOOL[r.via]).map(r => {
+  const el = svg('svg', { class: `wires${still ? ' still' : ''}`, 'aria-hidden': 'true' }, ...gear.filter(o => shape(o.id, o.r).arcs.length || shape(o.id, o.r).zone.length).map(o => {
+    const hot = it && (o.uid === it.uid || rel.some(r => r.via === 'arc' && r.owner.uid === o.uid && r.other.uid === it.uid));
+    return current(o, C, hot ? 'hot' : it ? 'cold' : 'rest');
+  }), ...rel.filter(r => TOOL[r.via]).map(r => {
     const hot = it && touches(r, it), w = reach(r.owner, r.x, r.y, C), aside = both(r) ? C * (hot ? .2 : .15) : 0, size = C * (hot ? .56 : .42);
     const a = C * (hot ? .06 : .28), b = w.len - C * (hot ? .4 : .5), at = d => [w.px + w.ux * d - w.uy * aside, w.py + w.uy * d + w.ux * aside], [ax, ay] = at(a), [bx, by] = at(b);
     const sag = w.len > C * 1.2 ? w.len * .1 : 0, d = `M${ax} ${ay}Q${(ax + bx) / 2 - w.uy * sag} ${(ay + by) / 2 + w.ux * sag} ${bx} ${by}`, [fx, fy] = at(b + size * .56);

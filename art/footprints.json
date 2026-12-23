@@ -119,6 +119,18 @@
   "name": "Cellar Vault",
   "bag": true
  },
+ "geardrawer": {
+  "w": 4,
+  "h": 2,
+  "name": "Gear Drawer",
+  "bag": true
+ },
+ "chargingdock": {
+  "w": 3,
+  "h": 2,
+  "name": "Charging Dock",
+  "bag": true
+ },
  "fork": {
   "w": 1,
   "h": 2,
@@ -1157,6 +1169,12 @@
   "w": 1,
   "h": 1,
   "name": "Rootbreaker Patch",
+  "bag": false
+ },
+ "patcheel": {
+  "w": 1,
+  "h": 1,
+  "name": "Livewire Patch",
   "bag": false
  },
  "fleetpass": {
@@ -3081,6 +3099,206 @@
   "name": "Ticket: Black Risotto",
   "bag": false
  },
+ "lemoncell": {
+  "w": 1,
+  "h": 1,
+  "name": "Lemon Cell",
+  "bag": false
+ },
+ "clockgear": {
+  "w": 1,
+  "h": 1,
+  "name": "Clock Gear",
+  "bag": false
+ },
+ "fusewire": {
+  "w": 1,
+  "h": 1,
+  "name": "Fuse Wire",
+  "bag": false
+ },
+ "coppercoil": {
+  "w": 1,
+  "h": 1,
+  "name": "Copper Coil",
+  "bag": false
+ },
+ "arcsplitter": {
+  "w": 1,
+  "h": 1,
+  "name": "Arc Splitter",
+  "bag": false
+ },
+ "pangenerator": {
+  "w": 1,
+  "h": 2,
+  "name": "Pan Generator",
+  "bag": false
+ },
+ "floodlight": {
+  "w": 1,
+  "h": 2,
+  "name": "Floodlight",
+  "bag": false
+ },
+ "breakfast": {
+  "w": 3,
+  "h": 1,
+  "name": "Breakfast Machine",
+  "bag": false
+ },
+ "feedingmachine": {
+  "w": 2,
+  "h": 2,
+  "name": "Feeding Machine",
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    0,
+    1
+   ]
+  ]
+ },
+ "stinkbomb": {
+  "w": 1,
+  "h": 1,
+  "name": "Stink Bomb",
+  "bag": false
+ },
+ "springrack": {
+  "w": 2,
+  "h": 2,
+  "name": "Spring Rack",
+  "bag": false
+ },
+ "potatoslice": {
+  "w": 1,
+  "h": 1,
+  "name": "Potato Slice",
+  "bag": false
+ },
+ "potatocrisp": {
+  "w": 1,
+  "h": 1,
+  "name": "Potato Crisp",
+  "bag": false
+ },
+ "electricpeaches": {
+  "w": 1,
+  "h": 2,
+  "name": "Electric Peaches",
+  "bag": false
+ },
+ "wrench": {
+  "w": 1,
+  "h": 2,
+  "name": "Plumber's Wrench",
+  "bag": false
+ },
+ "chainsaw": {
+  "w": 2,
+  "h": 2,
+  "name": "Arc Chainsaw",
+  "bag": false
+ },
+ "stormladle": {
+  "w": 1,
+  "h": 4,
+  "name": "Storm Ladle",
+  "bag": false
+ },
+ "leftovers": {
+  "w": 3,
+  "h": 2,
+  "name": "Leftover Launcher",
+  "bag": false
+ },
+ "poweredshell": {
+  "w": 2,
+  "h": 3,
+  "name": "Powered Carapace",
+  "bag": false
+ },
+ "wiredcolander": {
+  "w": 2,
+  "h": 1,
+  "name": "Wired Colander",
+  "bag": false
+ },
+ "arcboots": {
+  "w": 2,
+  "h": 1,
+  "name": "Arc Boots",
+  "bag": false
+ },
+ "potatodumpling": {
+  "w": 2,
+  "h": 2,
+  "name": "Potato Dumpling",
+  "bag": false
+ },
+ "sparkling": {
+  "w": 2,
+  "h": 2,
+  "name": "Sparkling Dim Sum",
+  "bag": false
+ },
+ "clockmoth": {
+  "w": 2,
+  "h": 1,
+  "name": "Clockwork Moth",
+  "bag": false
+ },
+ "scrounger": {
+  "w": 2,
+  "h": 2,
+  "name": "Scrounger Bot",
+  "bag": false
+ },
+ "thundercock": {
+  "w": 3,
+  "h": 2,
+  "name": "Thunder Cockatrice",
+  "bag": false
+ },
+ "autochef": {
+  "w": 3,
+  "h": 3,
+  "name": "Auto-Chef",
+  "bag": false
+ },
+ "beefcube": {
+  "w": 1,
+  "h": 1,
+  "name": "Beef Stock Cube",
+  "bag": false
+ },
+ "fishcube": {
+  "w": 1,
+  "h": 1,
+  "name": "Fish Stock Cube",
+  "bag": false
+ },
+ "goldcube": {
+  "w": 1,
+  "h": 1,
+  "name": "Golden Stock Cube",
+  "bag": false
+ },
+ "vegcube": {
+  "w": 1,
+  "h": 1,
+  "name": "Vegetable Stock Cube",
+  "bag": false
+ },
  "siege": {
   "w": 4,
   "h": 2,
@@ -3309,6 +3527,36 @@
   "w": 1,
   "h": 2,
   "name": "Hexed Paring Knife",
+  "bag": false
+ },
+ "cubeblock": {
+  "w": 2,
+  "h": 2,
+  "name": "Stock Cube Block",
+  "bag": false
+ },
+ "testkitchen": {
+  "w": 3,
+  "h": 1,
+  "name": "Test Kitchen",
+  "bag": false
+ },
+ "citrine": {
+  "w": 1,
+  "h": 1,
+  "name": "Citrine Crystal",
+  "bag": false
+ },
+ "arctower": {
+  "w": 1,
+  "h": 3,
+  "name": "Arc Tower",
+  "bag": false
+ },
+ "juicersuit": {
+  "w": 2,
+  "h": 3,
+  "name": "Juicer Suit",
   "bag": false
  },
  "frame3": {
@@ -3645,6 +3893,30 @@
   "w": 1,
   "h": 1,
   "name": "Bad Broth",
+  "bag": false
+ },
+ "highvoltage": {
+  "w": 1,
+  "h": 1,
+  "name": "High Voltage",
+  "bag": false
+ },
+ "freeenergy": {
+  "w": 1,
+  "h": 1,
+  "name": "Free Energy",
+  "bag": false
+ },
+ "heatexchange": {
+  "w": 1,
+  "h": 1,
+  "name": "Heat Exchange",
+  "bag": false
+ },
+ "spinwheel": {
+  "w": 1,
+  "h": 1,
+  "name": "Spin the Wheel",
   "bag": false
  }
 }

@@ -61,9 +61,7 @@ export class Bench {
     addEventListener('pointermove', this.move); addEventListener('pointerup', this.up); addEventListener('pointercancel', this.up);
     addEventListener('keydown', this.key); addEventListener('wheel', this.wheel, { passive: false }); addEventListener('contextmenu', this.menu);
     this.draw();
-    const made = this.run.fused || [];
-    if (made.length) { sfx('fuse'); this.react('cheer', 1.1) || this.pilot.play('attack', .5); made.forEach(m => { const el = this.at(m.uid); if (el) { const p = middle(el); this.room.sparks(p.x, p.y, 26); this.go(el, pop()); } }); made.forEach(m => toast(`Fused: ${ITEMS[m.id].name}${this.run.stash.some(i => i.uid === m.uid) ? ', now in storage' : ''}`, 'gold')); this.run.fused = []; }
-    if (!made.length && this.run.history.at(-1)?.win && this.run.phase === 'shop') this.react('cheer', 1.3);
+    if (!this.forged() && this.run.history.at(-1)?.win && this.run.phase === 'shop') this.react('cheer', 1.3);
     this.tell();
     let last = performance.now();
     const loop = now => {
@@ -74,6 +72,16 @@ export class Bench {
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
+  }
+  /** What has just been fused. Returns how many items that were. */
+  forged() {
+    const made = this.run.fused || [];
+    this.run.fused = [];
+    if (!made.length) return 0;
+    sfx('fuse'); this.react('cheer', 1.1) || this.pilot.play('attack', .5);
+    made.forEach(m => { const el = this.at(m.uid); if (el) { const p = middle(el); this.room.sparks(p.x, p.y, 26); this.go(el, pop()); } });
+    made.forEach(m => toast(`Fused: ${ITEMS[m.id].name}${this.run.stash.some(i => i.uid === m.uid) ? ', now in storage' : ''}`, 'gold'));
+    return made.length;
   }
   /** What gear did on its own: scrap and items it brought, eggs that hatched, boxes that were opened. */
   tell(tone) {
@@ -320,7 +328,7 @@ export class Bench {
       this.source = middle(el);
       sfx('fuse');
       toast(`Swapped ${ITEMS[it.id].name} for ${ITEMS[got.id].name}${this.run.stash.includes(got) ? ', now in storage' : ''}`, 'gold');
-      this.changed();
+      this.changed(); this.forged();
     } }, h('div', pic(it.id)), h('b', 'Swap'), h('div', pic(id)));
     this.tipOn(el, () => h('div.versus', h('div', h('p', 'You give'), card(it, { brief: true })), h('div', h('p', 'You get'), card({ id, gl: [] }, { brief: true }))));
     el.addEventListener('pointerenter', () => mark(true)); el.addEventListener('pointerleave', () => mark(false));
@@ -366,9 +374,9 @@ export class Bench {
     this.plugged = new Set(this.rel.map(nameOf));
     this.isNew = r => old && !old.has(nameOf(r)) && performance.now() < start + GULP; // the pointer rests on gear that was just dropped, which draws its hoses again
     this.since = () => performance.now() - start;
-    this.wires = h('div.layer.hoses', wires(this.rel, C, { isNew: this.isNew, still: this.app.settings.still }));
+    this.wires = h('div.layer.hoses', wires(this.rel, C, { isNew: this.isNew, still: this.app.settings.still, gear: run.items }));
     const fresh = this.rel.filter(this.isNew);
-    if (fresh.length && !this.app.settings.still) { sfx('gulp'); this.room.later(GULP - 90, () => fresh.forEach(r => this.swallow(r.to.uid))); }
+    if (fresh.length && !this.app.settings.still) { sfx(fresh.every(r => r.via === 'arc') ? 'zap' : 'gulp'); this.room.later(GULP - 90, () => fresh.forEach(r => this.swallow(r.to.uid))); }
     this.taken = new Set(run.items.filter(i => !isBag(i)).flatMap(cellsOf).map(c => `${c.x},${c.y}`));
     const slots = run.items.filter(isBag).flatMap(cellsOf).length;
     const layer = bags => run.items.filter(i => isBag(i) === bags).map(it => {
@@ -456,7 +464,7 @@ export class Bench {
     if (run.menu === 'core') t = 'A frame core refits your mech for the rest of the run. Buy one, or skip.';
     else if (run.menu) t = 'A tuning changes how your whole kit works. Buy one, or skip.';
     else if (!guns) t = 'You have no weapon racked. Drag one from the hatch onto your racks.';
-    else if (this.fus.length) t = `${ITEMS[this.fus[0].out].name} will fuse after this battle.`;
+    else if (this.fus.length) t = `${ITEMS[this.fus[0].out].name} ${R.manual(run) ? 'is ready. Sell a Clock Gear to fuse it.' : 'will fuse after this battle.'}`;
     else if (!worn(run.items).some(i => ITEMS[i.id].weapon)) t = 'Your mech holds no weapon. Let one touch the rack with the gold outline.';
     else if (use > regen * 1.6) t = 'Your weapons burn {charge} faster than it refills, so some attacks will be skipped.';
     else if (run.stash.length) t = 'Gear in storage does nothing. Rack it, or sell it.';
@@ -473,8 +481,8 @@ export class Bench {
   /** Brings forward what one piece of gear feeds and what feeds it. Without one, all hoses go back to rest. */
   showStars(it, items = this.run.items, rel = this.rel) {
     const still = this.app.settings.still;
-    this.wires.replaceChildren(wires(rel, C, { it, still, isNew: this.isNew, since: this.since() }));
-    this.drag?.over?.replaceChildren(wires(it ? rel.filter(r => touches(r, it)) : [], C, { it, still })); // also in front of the gear in hand
+    this.wires.replaceChildren(wires(rel, C, { it, still, isNew: this.isNew, since: this.since(), gear: items }));
+    this.drag?.over?.replaceChildren(wires(it ? rel.filter(r => touches(r, it)) : [], C, { it, still, gear: it ? [it] : [] })); // also in front of the gear in hand
     outline(this.el.querySelector('.board'), this.pieces, rel, it);
     const open = it && !isBag(it) ? starLinks(items, it).filter(l => !l.item).map(l => this.star(l, it)) : [];
     this.marks.replaceChildren(...open);
@@ -643,9 +651,9 @@ export class Bench {
     if (R.keeps(it)) { sfx('bad'); toast(`Your ${isMain(it) ? 'starting rack' : 'frame core'} cannot be sold.`, 'bad'); return this.changed(); }
     const el = this.at(uid), from = this.hand.get(uid) || { ...middle(el), cell: +el.dataset.cell }, got = R.sell(this.run, uid);
     sfx('sell');
-    toast(`Sold ${ITEMS[it.id].name} for ${got} scrap.`);
+    toast(!R.winds(it.id) ? `Sold ${ITEMS[it.id].name} for ${got} scrap.` : this.run.fused.length ? `The ${ITEMS[it.id].name} turns.` : `The ${ITEMS[it.id].name} turns, but nothing was ready to fuse.`);
     this.cashFrom = performance.now() + this.room.grind(it, from, got, PURSE);
-    this.changed();
+    this.changed(); this.forged();
   }
   /** Scrap leaves the clipboard for whatever costs it. */
   spend(had, to) { this.cashFrom = 0; this.room.coins(had - this.run.scrap, PURSE, to, { gap: 28, len: .42, high: 110 }); }
@@ -681,6 +689,7 @@ export class Bench {
     sfx('roll'); sfx('chain');
     this.room.yank('restock'); this.room.thump(.5); this.spend(had, { x: 1160, y: 186 });
     this.changed();
+    this.go(this.body.querySelector('.reroll .swing'), { frames: [1, .7, .15, -.15, -.7, -1, -.7, -.15, .15, .7, 1].map(x => ({ scale: `${x} 1`, easing: 'steps(1)' })), ms: 420 }); // the sign turns once round its strings
   }
 
   key(e) {
@@ -689,7 +698,6 @@ export class Bench {
     const k = e.key.toLowerCase();
     if (e.ctrlKey || e.metaKey) {
       if (k !== 'z' && k !== 'y') return;
-    this.go(this.body.querySelector('.reroll .swing'), { frames: [1, .7, .15, -.15, -.7, -1, -.7, -.15, .15, .7, 1].map(x => ({ scale: `${x} 1`, easing: 'steps(1)' })), ms: 420 }); // the sign turns once round its strings
       e.preventDefault();
       return k === 'y' || e.shiftKey ? this.undo(this.next, this.past) : this.undo(this.past, this.next);
     }

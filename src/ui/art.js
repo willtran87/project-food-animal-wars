@@ -15,7 +15,7 @@ const load = (key, src) => new Promise((ok, no) => {
 });
 
 export const SKINS = {
-  toast: ['toast', 'butterback', 'cinder'], berry: ['berry', 'bramble'], sushi: ['sushi', 'maki'], gecko: ['gecko'], hare: ['hare'], boar: ['boar'],
+  toast: ['toast', 'butterback', 'cinder'], berry: ['berry', 'bramble'], sushi: ['sushi', 'maki'], gecko: ['gecko'], hare: ['hare'], boar: ['boar'], eel: ['eel'],
 };
 
 export async function loadArt() {
@@ -35,7 +35,7 @@ export function itemImg(id, r, cell) {
   return el;
 }
 
-const svg = (tag, at, ...kids) => {
+export const svg = (tag, at = {}, ...kids) => {
   const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
   for (const k in at) el.setAttribute(k, at[k]);
   el.append(...kids);

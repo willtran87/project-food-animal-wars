@@ -1,4 +1,4 @@
-"""Pilots fused into their frames: six playable, four rivals. Builds art/pilots.blend and exports
+"""Pilots fused into their frames: seven playable, four rivals. Builds art/pilots.blend and exports
 assets/pilots/<id>.png sprite sheets.
 
     blender -b --factory-startup -P tools/blender/pilots.py [-- --only hare] [--bench]
@@ -22,6 +22,7 @@ from parts import *  # noqa: E402,F403
 from models_haul import rope, tile  # noqa: E402
 from models_galley import mould  # noqa: E402
 from models_truffle import marbling, shroom, truffle  # noqa: E402
+from models_citrus import wheel, zap  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -522,6 +523,62 @@ def rootbreaker(shell, trim, glow, tip='iron'):
     return body, gun
 
 
+def livewire(shell, trim, glow, tip='copper'):
+    """A floater: a ring of citrus cells holds it in the air, and its tail hangs through the middle."""
+    with at(0, -.96, 0, rx=17):
+        for a in range(180, 360, 30):  # the far side, seen through the ring
+            with at(ry=a + 15):
+                box(0, 0, 1.28, .62, .4, .16, 'navy', bevel=.03), box(0, -.02, 1.19, .4, .2, .04, glow, bevel=.01)
+        lathe([(1.12, -.2), (1.2, -.27), (1.42, -.27), (1.5, -.2), (1.5, .2), (1.42, .27), (1.2, .27), (1.12, .2), (1.12, -.2)], 'navyE', seg=72, bevel=.02)
+        tor(0, .28, 0, 1.3, .045, 'steel', axis='y'), tor(0, -.29, 0, 1.32, .05, 'copper', axis='y'), tor(0, -.33, 0, 1.18, .03, glow, axis='y')
+        for k, a in enumerate(range(-75, 90, 30)):  # half a slice in every cell
+            with at(ry=a):
+                with at(0, 0, 1.49):
+                    box(0, 0, 0, .64, .44, .06, 'ink', bevel=.03)
+                    wheel(0, -.15, .06, .3, 5, 0, .08, a0=0, a1=180, pips=False)
+                with at(ry=15), at(0, 0, 1.52):
+                    poly([(-.09, -.3), (.09, -.3), (.12, 0), (.09, .32), (-.09, .32), (-.12, 0)], .02, .16, shell if k % 2 else trim, bevel=.03), bolts([(0, .2), (0, -.2)], .11, .035, 'brass')
+                    cyl(0, -.36, -.06, .07, .12, 'porc', axis='y', bevel=.02), cyl(0, -.46, -.06, .04, .12, 'copper', axis='y', bevel=.01)
+    for a, b, k in (((-1.14, -1.64), (-1.44, -2.38), 1), ((.3, -1.82), (.16, -2.4), 3), ((.72, -1.76), (.98, -2.36), 6), ((1.16, -1.6), (1.36, -2.3), 5)):
+        zap(a, b, .9, .032, k, 7, .13, True)
+    with at(0, -.1):
+        body = pivot('body')
+    with under(body):
+        # trunk: a dark back and a lemon belly, down through the ring to the tail
+        fuse('eelS', ([(.2, .74, .0), (-.24, .38, .02), (-.34, -.16, .04), (-.1, -.66, .02), (.06, -1.1, 0)], .4, .34), ([(.06, -1.1, 0), (.02, -1.6, .06), (-.26, -2.0, .1), (-.7, -2.1, .12), (-1.06, -1.9, .1)], .34, .075), voxel=.036)
+        fuse('eelY', ([(.4, .6, .14), (.02, .3, .22), (-.1, -.16, .24), (.1, -.6, .2)], .27, .22), voxel=.032)
+        fuse('eelY', ([(.12, -1.5, .22), (-.18, -2.04, .24), (-.66, -2.17, .2)], .16, .05), voxel=.026)
+        poly(soft([(-.12, -.04), (-.1, .26), (.06, .5), (.16, .3), (.12, .04)], 4), .12, .06, 'pulp', x=-1.06, y=-1.86, rot=34, bevel=.02)  # tail fin
+        for a in (-.08, .02, .1):
+            tube([(-1.09, -1.8, .17), (-1.24 + a, -1.42 - abs(a) * .8, .165)], .012, 'pith', r_end=.005)
+        for x, y, z in ((-.5, .2, .34), (-.6, -.02, .32), (-.62, -.24, .32), (-.52, -.44, .32), (-.16, -1.66, .3), (-.34, -1.86, .26), (-.56, -1.92, .24)):  # it senses with these
+            ball(x, y, z, .035, glow, sub=3)
+        # coil on its back
+        with at(-.86, .1, -.16, rot=14):
+            cyl(0, 0, 0, .3, .16, 'navyE', axis='y', bevel=.03), cyl(0, .42, 0, .15, .72, 'porc', axis='y', bevel=.02)
+            for k in range(9):
+                tor(0, .16 + k * .062, 0, .175, .032, 'copper', axis='y')
+            cyl(0, .78, 0, .22, .07, 'navyE', axis='y', bevel=.02), tor(0, .92, 0, .2, .1, 'chrome', axis='y'), ball(0, .98, 0, .12, 'chrome'), ball(0, 1.1, 0, .06, glow)
+            zap((-.04, 1.14), (-.3, 1.5), .06, .032, 7, 5, .12, True), zap((.06, 1.12), (.3, 1.36), .06, .028, 11, 4, .1)
+        hose([(-.98, -.02, .1), (-1.12, -.4, .2), (-.8, -.62, .3), (-.5, -.5, .4)], .05, 'rubber', 'brass')
+        # harness: plates over the chest, and the cell that feeds the gun
+        tube([(-.72, .12, .1), (-.4, .3, .46), (.1, .26, .6), (.56, .06, .46)], .07, 'leather', flat=.6)
+        poly([(-.6, .0), (-.34, .26), (.3, .3), (.72, .06), (.66, -.34), (.2, -.62), (-.28, -.56), (-.58, -.3)], .36, .3, 'navyE', bevel=.07)
+        poly([(-.5, .0), (-.28, .2), (.26, .24), (.6, .04), (.4, -.02), (-.3, -.04)], .54, .12, trim, bevel=.04)
+        poly([(-.52, -.08), (-.3, -.1), (-.18, -.46), (-.26, -.5), (-.5, -.28)], .54, .1, shell, bevel=.03), poly([(.62, -.04), (.42, -.08), (.34, -.4), (.24, -.54), (.58, -.32)], .54, .1, shell, bevel=.03)
+        seam([(-.4, .03), (-.24, .14), (.24, .17), (.46, .05), (.34, .03), (-.26, .02)], .605)
+        cyl(.08, -.26, .56, .27, .1, 'copper', bevel=.03), wheel(.08, -.26, .62, .22, 8, 10, .06, pips=False)
+        for s in (-1, 1):
+            tube([(.08 + s * .12, -.26, .7), (.08 + s * .2, -.1, .78), (.08 + s * .3, .02, .66)], .026, 'copper'), ball(.08 + s * .12, -.26, .7, .045, 'brass', sub=3)
+        chevrons(-.02, .1, .62, .34, .1, 3, 'navyE'), bolts([(-.36, .06), (.42, .08), (-.42, -.2), (.52, -.22)], .61, .038, 'chrome')
+        with at(.98, .0, .7):
+            gun = pivot('weapon')
+        with under(gun):
+            with at(s=.86):
+                arm(shell, tip, glow, .19, .95)
+    return body, gun
+
+
 def bread_shell(s, burnt='crust', crumb='bread', d=.6):
     """A thick slice worn as a carapace: domed crust, airy crumb, bolted corners."""
     pts = [(-.8, -.86), (.8, -.86), (.82, .3), (1.0, .54), (.94, .88), (.56, 1.05), (0, 1.0), (-.56, 1.05), (-.94, .88), (-1.0, .54), (-.82, .3)]
@@ -748,6 +805,35 @@ def _():
             stitches([(-.5, .1), (-.38, -.04), (-.44, -.2)], .42, 'meat', .09, .015, cross=.05)
             rope([(-.46, -.42, .3), (-.1, -.6, .46), (.36, -.52, .44)], .05), tube([(-.5, -.34, .28), (-.08, -.5, .42), (.4, -.42, .4)], .1, 'olive', flat=.7)  # scarf, tied with cord
             poly(soft([(-.13, .1), (.12, .08), (.02, -.3), (-.1, -.46), (-.2, -.24)], 3), .4, .05, 'olive', x=-.34, y=-.5, rot=-20, bevel=.015)
+
+
+@pilot('eel')
+def _():
+    body, gun = livewire('lemonE', 'porc', 'gVolt')
+    with under(body):
+        with at(.34, .98, .24):
+            head = pivot('head')
+        with under(head):
+            for x, y, r, a, z in ((-.62, -.16, .34, 104, -.16), (-.48, .22, .42, 62, -.12), (-.14, .42, .44, 24, -.08), (.2, .42, .32, -8, -.04)):  # frill: slices of lemon
+                with at(x, y, z, rot=a):
+                    wheel(0, -.02, 0, r, 6, 0, .08, a0=0, a1=180, pips=False)
+            fuse('eelS', ([(-.5, -.52, -.16), (-.26, -.22, -.06), (0, .02, 0)], .38, .4), (.06, .12, .02, (.62, .48, .48)), (.5, .0, .08, (.42, .31, .4)), (.76, -.02, .12, (.24, .2, .28)), voxel=.036)
+            fuse('eelY', (.5, -.2, .14, (.46, .16, .34)), (.08, -.26, .1, (.42, .2, .34)), ([(-.08, -.3, .12), (-.22, -.56, .02)], .26, .24), voxel=.03)
+            for k in range(4):  # gill slits
+                tube([(-.3 - .085 * k, .02 - .02 * k, .43 - .03 * k), (-.35 - .085 * k, -.12, .45 - .03 * k), (-.3 - .085 * k, -.25, .4 - .03 * k)], .017, 'ink', r_end=.008)
+            for x, y, z in ((-.2, .44, .32), (-.04, .52, .3), (.14, .54, .28), (-.34, .3, .34)):
+                ball(x, y, z, .036, 'gVolt', sub=3)
+            eye(.08, .18, .47, .2, 'gAmber', 'eelS', 'lemonE')
+            monocle(.5, .2, .4, .155, 'gVolt', 'copper')
+            tube([(-.44, .3, .24), (-.16, .46, .4), (.28, .42, .48), (.42, .32, .48)], .042, 'leather', flat=.6)
+            ball(.9, .06, .28, .02, 'ink', sub=3), ball(.84, .09, .33, .018, 'ink', sub=3)
+            mouth([(.06, -.16, .5), (.24, -.23, .52), (.5, -.17, .54), (.74, -.15, .46), (.94, -.08, .32)], r=.022)
+            for x, z in ((.44, .55), (.62, .52)):  # two small teeth
+                cone(x, -.215, z, .035, .09, 'bone', rot=180, seg=8)
+            for pts in ([(.9, -.04, .34), (1.06, -.14, .44), (1.1, -.34, .46)], [(.8, -.12, .44), (.88, -.28, .54), (.82, -.46, .54)]):  # barbels, live at the tips
+                tube(pts, .026, 'eelS', r_end=.012), ball(*pts[-1], .034, 'gVolt', sub=3)
+        tube([(-.36, .54, .26), (.0, .3, .56), (.44, .4, .56), (.62, .56, .4)], .09, 'feltT', flat=.7)  # neckerchief
+        poly(soft([(-.14, .1), (.12, .08), (.06, -.26), (-.04, -.36), (-.12, -.22)], 3), .66, .05, 'feltT', x=-.02, y=.24, rot=-10, bevel=.015)
 
 
 @pilot('boar')

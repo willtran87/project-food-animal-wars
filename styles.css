@@ -173,8 +173,24 @@ img, .ic { image-rendering: auto; } /* the backdrops behind them are pixelated *
 .wire .shell, .wire .hose { stroke-linejoin: round; }
 .wire.new .tool { animation: plug .42s cubic-bezier(.3, 1.9, .5, 1) backwards; }
 @keyframes feed { from { stroke-dashoffset: 12; } }
+@keyframes flicker { 30% { opacity: .55; } 60% { opacity: 1; } 80% { opacity: .75; } }
+@keyframes travel { 0%, 60%, 100% { fill: #eef3ff; stroke-width: 1.5; } 20% { fill: #fff; stroke: #8fb0ff; stroke-width: 6; } }
+@keyframes crackle { to { transform: rotate(300deg); } }
+@keyframes fade { from { opacity: .85; } to { opacity: 0; } }
 @keyframes plug { from { transform: scale(2.1); opacity: 0; } }
 .gear .it { transition: filter .12s; }
+.current { --glow: #8fb0ff; }
+.current .shade { stroke: #14235c; }
+.current .bolt { stroke: #b9ccff; }
+.current .zone { fill: #7f9dff1c; stroke: #a9c0ff; stroke-width: 2; stroke-dasharray: 5 6; }
+.current .node { fill: #eef3ff; stroke: #14235c; stroke-width: 1.5; }
+.current.rest { opacity: .62; }
+.current.cold { opacity: .14; }
+.current.hot { filter: drop-shadow(0 0 5px var(--glow)); }
+.current.hot .bolt { stroke: #fff; animation: flicker .46s steps(4) infinite; }
+.current.hot .zone { fill: #7f9dff4d; }
+.current.hot .node { animation: travel 1.5s calc(var(--i) * .14s) infinite; }
+.wires.still .bolt, .wires.still .node { animation: none; }
 .hoses.over { position: absolute; z-index: 21; pointer-events: none; }
 .wires.still .flow, .wires.still .tool { animation: none; }
 .linking .gear .it:not(.focus, .feeds, .feeder), .linking .it.gear:not(.focus, .feeds, .feeder) { filter: brightness(.5) saturate(.55); }
@@ -381,6 +397,13 @@ input[type=range] { width: 260px; accent-color: var(--amber); }
 .mini .turn { top: 1px; left: 1px; min-width: 15px; height: 15px; box-shadow: 0 0 0 1px #0c1416; font-size: 11px; }
 .cool { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; pointer-events: none; }
 .cool u { position: absolute; inset: 0; background: #101a1dA6; border-bottom: 3px solid #ffe14d; }
+.spark { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; overflow: visible; pointer-events: none; z-index: 3; transition: transform .16s ease-in, opacity .2s; filter: drop-shadow(0 0 5px #6f92ff); }
+.spark path { fill: none; stroke-width: 2; stroke-linejoin: round; } .spark .shade { stroke: #14204a; stroke-width: 5; } .spark .bolt { stroke: #dfe8ff; }
+.spark circle { fill: #fff; } .spark g { animation: crackle .5s steps(5) infinite; }
+.spark.out { opacity: 0; }
+.mini .live { filter: brightness(1.18) drop-shadow(0 0 3px #a9c0ff) drop-shadow(0 0 5px #6f92ff); }
+.flash i { position: absolute; background: #cfdcff; animation: fade .5s forwards; }
+.strike { z-index: 3; }
 .spent { filter: grayscale(1) brightness(.55); }
 .stunned { filter: grayscale(.8) brightness(.7); }
 .mini.cornered { box-shadow: inset 0 0 0 3px #ff8a3c, inset 0 0 46px #ff6a1c66; }
@@ -413,4 +436,4 @@ input[type=range] { width: 260px; accent-color: var(--amber); }
 .log time { display: inline-block; width: 52px; color: var(--mist); }
 .log .b1 { color: #ffb08a; }
 
-@media (prefers-reduced-motion: reduce) { .wire .flow, .wire.new .tool { animation: none; } .fusing img { animation: none; filter: brightness(1.3); } .night { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .wire .flow, .wire.new .tool, .current .bolt, .current .node, .spark g { animation: none; } .fusing img { animation: none; filter: brightness(1.3); } .night { transition: none; } }

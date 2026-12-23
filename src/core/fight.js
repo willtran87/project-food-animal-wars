@@ -1,6 +1,6 @@
 // Deterministic real-time auto-battle. No DOM. The UI steps the same Fight the tests and balance tools run.
 import { ITEMS, matches, flavourFx } from '../data/items.js';
-import { starLinks, identities, inside, isBag, worn, cellsOf, chain } from './grid.js';
+import { starLinks, identities, inside, isBag, worn, cellsOf, chain, shape } from './grid.js';
 
 export const BUFFS = ['spice', 'sizzle', 'lock', 'broth', 'mend', 'barbs', 'leech'];
 export const DEBUFFS = ['ash', 'frost', 'rot'];
@@ -46,13 +46,14 @@ export const glandFx = (hostDef, gland) => {
 const is = (u, of) => matches(u.as, of);
 /** A test that an effect passes only one time in a battle. */
 const once = test => (f, u) => !f.done && test(f, u) && (f.done = true);
+const spotKey = (x, y) => y * 64 + x;
 /** The items on its stars, or on its diamonds. */
 const beside = (u, f) => [f.at, f.aura, f.per].includes('+') ? u.dias : u.stars;
 
 /** What gear can give its pilot, apart from hull, charge and healing. Chances and shares, 0 unless something raises them. */
 const SELF = ['keepChance', 'refund', 'shrug', 'shrugLock', 'reflectChance', 'deny', 'stick', 'cleanseMore', 'healHurt', 'overheal', 'bulkPct', 'regenPer',
   'barbsRanged', 'weaponSlow', 'tough', 'plated', 'chill', 'openHex', 'soon',
-  'rageLong', 'rageTough', 'secondWind', 'beltLoop', 'beltFirst', 'wounded', 'expose', 'share', 'stickRot', 'rotCrit', 'fifth'];
+  'rageLong', 'rageTough', 'secondWind', 'beltLoop', 'beltFirst', 'wounded', 'expose', 'share', 'stickRot', 'rotCrit', 'fifth', 'spare', 'calmChance'];
 
 class Unit {
   constructor(it, side) {
@@ -69,6 +70,7 @@ class Unit {
     this.cd = this.def.cd && (this.def.weapon || this.fx.some(f => f.on === 'every' && !f.cd)) ? this.def.cd : 0;
     this.p = 0; this.jit = 1;
     this.ace = 0; this.sure = false; // hits that will crit; this attack cannot miss any more
+    this.lit = 0; this.live = []; this.tired = 0; // arcs on it now; what it does for others while there are any; seconds its cooldown has grown by
     this.uses = 0; this.served = 0; this.double = 0; this.load = null; // times used, times served from a belt; for the next attack: fire twice, debuffs to add
     this.stat = { dealt: 0, healed: 0, armor: 0, acts: 0, prevented: 0 };
   }
@@ -86,6 +88,7 @@ class Side {
     this.ace = 0; // hits that will crit, whichever weapon lands them
     this.thick = 0; this.sear = 0; this.calm = 0; // less damage from items, more with them, and crits that will not happen
     this.mirror = 0; this.thirst = 0; this.thirstT = 0; // until then healing hits the opponent too; until then weapons steal that share
+    this.arcs = []; this.paid = {}; this.burnt = 0; // arcs on their way; buffs and charge spent
     this.keep = 0; this.reflect = 0; this.ward = {}; this.sour = 0; this.melt = 0; this.bank = 0;
     for (const k of SELF) this[k] = 0;
     this.units = build.items.map(it => new Unit(it, this));
@@ -94,11 +97,17 @@ class Side {
     const more = 1 + this.bulkPct;
     this.hp = this.maxHp = Math.round((build.hp + this.plusHull * more) * (1 + this.hull * more));
     if (this.wounded) this.hp = Math.round(this.maxHp * (1 - this.wounded));
-    this.charge = this.maxCharge;
+    this.charge = this.maxCharge; this.maxCharge += this.spare;
     this.gear = this.units.filter(u => u.cd);
     this.clocks = this.units.flatMap(u => u.fx.filter(f => f.on === 'every' && f.cd).map(f => Object.assign(f, { p: 0, u })));
     this.with = {};
     for (const u of this.units) for (const f of u.fx) if (f.on) (this.with[f.on] ||= []).push([u, f]);
+  }
+
+  /** The gear on a cell. */
+  under(x, y) {
+    if (!this.floor) { this.floor = new Map(); for (const u of this.units) if (!isBag(u.it)) for (const c of cellsOf(u.it)) this.floor.set(spotKey(c.x, c.y), u); }
+    return this.floor.get(spotKey(x, y));
   }
 
   link(items) {
@@ -121,7 +130,8 @@ class Side {
     for (const u of this.units) for (const f of u.fx) {
       if (f.aura) {
         const on = (f.aura === 'in' ? u.held : f.aura === 'all' ? this.units : f.aura === 'worn' ? worn(items).map(i => this.by.get(i.uid)) : beside(u, f)).filter(s => is(s, f.of));
-        if (!f.exactly || on.length === f.exactly) on.forEach(s => boost(s, f));
+        if (f.lit) u.live.push([f, on]);
+        else if (!f.exactly || on.length === f.exactly) on.forEach(s => boost(s, f));
       }
       if (f.per) {
         let list = beside(u, f).filter(s => is(s, f.of) && !(f.other && s.def.id === u.def.id));
@@ -143,7 +153,7 @@ export class Fight {
   constructor(a, b, seed = 1) {
     this.rand = rng(seed);
     this.t = 0; this.tick = 0; this.events = []; this.over = null; this.night = false;
-    this.later = []; // things that happen after some seconds
+    this.later = []; this.sent = 0; // things that happen after some seconds; how many arcs there have been
     this.sides = [new Side(a, 0), new Side(b, 1)];
     this.dusk = MELTDOWN - Math.max(...this.sides.map(s => s.soon));
     this.drag = this.sides[0].weaponSlow + this.sides[1].weaponSlow;
@@ -172,6 +182,7 @@ export class Fight {
       rage: 1 while cornered. first: 1 until it was served. before: tickets served before this one, pairs: how many of them came twice. hexed: debuffs on the opponent, for each star. held: what stands on this rack. grown: damage it gained in this battle. */
   count(s, k, u, of) {
     if (k in s.st) return s.st[k];
+    if (k === 'charge') return s.charge;
     switch (k) {
       case 'buffs': return BUFFS.reduce((n, b) => n + s.st[b], 0);
       case 'debuffs': return DEBUFFS.reduce((n, b) => n + s.st[b], 0);
@@ -194,7 +205,7 @@ export class Fight {
     }
   }
 
-  speedOf(u, cd = u.def.cd) {
+  speedOf(u, cd = u.def.cd + u.tired) {
     const s = u.side;
     let faster = u.speed + s.st.sizzle * .02 + this.dyn(u, 'speed');
     for (const r of s.rush) if (!r.uids || r.uids.has(u.uid)) faster += r.v;
@@ -232,12 +243,14 @@ export class Fight {
 
   /** Can this side pay that? 'any' is whatever buff it has. */
   has(s, use) {
-    for (const k in use) if ((k === 'any' ? this.count(s, 'buffs') : s.st[k]) < use[k]) return false;
+    for (const k in use) if ((k === 'any' ? this.count(s, 'buffs') : k === 'charge' ? s.charge + 1e-6 : s.st[k]) < use[k]) return false;
     return true;
   }
   pay(s, use, u) {
-    for (const k in use) for (const [b, n] of k === 'any' ? [[this.pick(BUFFS.filter(b => s.st[b])), use[k]]] : [[k, use[k]]]) {
+    if (use.charge) this.burn(s, use.charge);
+    for (const k in use) if (k !== 'charge') for (const [b, n] of k === 'any' ? [[this.pick(BUFFS.filter(b => s.st[b])), use[k]]] : [[k, use[k]]]) {
       this.setStack(s, b, -n, u);
+      s.paid[b] = (s.paid[b] || 0) + n;
       let back = 0;
       if (s.refund + u.thrift) for (let i = 0; i < n; i++) if (this.rand() < s.refund + u.thrift) back++;
       if (back) this.setStack(s, b, back, null);
@@ -245,9 +258,11 @@ export class Fight {
       this.tally(s, 'starSpent', n, u);
     }
   }
+  burn(s, n) { s.charge -= n; s.burnt += n; }
   run(u, f, src, depth) {
     const s = u.side;
-    if ((f.once && f.done) || (f.consume && u.used) || this.t < f.rest) return false;
+    if (f.lit !== undefined && f.lit !== u.lit > 0) return false;
+    if ((f.once && f.done) || (f.most && f.times >= f.most) || (f.consume && u.used) || this.t < f.rest) return false;
     if ((f.above && s.hp <= s.maxHp * f.above) || (f.under && s.hp > s.maxHp * f.under)) return false;
     if (f.rage && !this.cornered(s)) return false;
     if (f.if && !TURN[f.if](u)) return false;
@@ -256,6 +271,7 @@ export class Fight {
     if (f.chancePer && this.rand() >= Object.keys(f.chancePer).reduce((n, k) => n + f.chancePer[k] * this.count(s, k, u), 0) * (1 + u.luck)) return false;
     if (f.use) { if (!this.has(s, f.use)) return false; this.pay(s, f.use, u); }
     f.done = true;
+    if (f.most) f.times = (f.times || 0) + 1;
     if (f.wait) f.rest = this.t + f.wait * (1 + u.last);
     if (f.consume) {
       u.used = true;
@@ -308,7 +324,7 @@ export class Fight {
       case 'dmg': return this.hurt(foe, this.val(x, s, u), 'effect', u, { pierce: y });
       case 'hurt': return this.hurt(s, Math.min(x, s.hp - 1), 'direct', u); // never the last point
       case 'regen': s.regen += x; return;
-      case 'cash': { const n = Math.min(x, Math.floor(s.charge)); s.charge -= n; for (let i = 0; i < n * y; i++) this.gain(s, this.pick(BUFFS), 1, u); return; }
+      case 'cash': { const n = Math.min(x, Math.floor(s.charge)); this.burn(s, n); for (let i = 0; i < n * y; i++) this.gain(s, this.pick(BUFFS), 1, u); return; }
       case 'tilt': { // x for the lighter side on the left, y on the right, both in balance
         const mid = o => { const c = cellsOf(o.it); return c.reduce((n, p) => n + p.x, 0) / c.length; }, at = mid(u);
         u.lean ??= Math.sign(s.units.filter(o => !isBag(o.it) && o !== u).reduce((n, o) => n + Math.sign(mid(o) - at), 0));
@@ -371,6 +387,34 @@ export class Fight {
       case 'hurryQuiet': { const quiet = s.gear.filter(o => !o.gone && !is(o, 'loud')); if (quiet.length) this.hurry(this.pick(quiet), x); return; }
       case 'hurryStars': for (const o of u.stars) this.hurry(o, x); return;
       case 'nudge': for (const [l, f] of s.with.star || []) if (is(l, x)) this.tick1(l, f, null, 1); return;
+      case 'arc': return this.send(u, x, y);
+      case 'resend': for (const h of u.held) for (const f of h.fx) for (const a of f.do || []) if (a[0] === 'arc') this.send(h, a[1], a[2], x); return;
+      case 'flash': return this.flash(u, x, y);
+      case 'store': u.kept = (u.kept || 0) + 1; if (u.open) this.bolts(u, x); return;
+      case 'unleash': u.open = true; return this.bolts(u, x);
+      case 'sooner': for (const f of u.fx) if (f.on === 'at' && !f.done) f.due -= x; return;
+      case 'push': case 'pushPart': // a neighbour that something else already pushed takes far less from this
+        for (const o of u.stars) {
+          const n = o.pusher && o.pusher !== u ? x * .2 : x;
+          o.pusher = u;
+          if (k === 'push') this.hurry(o, n + (o.def.weapon ? 0 : (y || 0))); else if (o.cd && !o.gone) o.p += n;
+        }
+        return;
+      case 'stirEnd': if ((u.stirred = (u.stirred || 0) + 1) <= z) for (const o of u.dias) if (is(o, x)) for (const stat in y) o[stat] += y[stat]; return;
+      case 'gnaw': { // a share of all the opponent's buffs. y: keep them
+        const want = this.count(foe, 'buffs') * x, n = Math.floor(want) + (this.rand() < want % 1 ? 1 : 0);
+        return n > 0 && this.act(u, [y ? 'pilfer' : 'purge', n], src, depth);
+      }
+      case 'tire': u.tired += x; return;
+      case 'rest': u.tired = 0; return;
+      case 'spin': { const [b, n] = this.pick(x), twice = u.spun === b; u.spun = b; return this.gain(s, b, n * (twice ? 2 : 1), u); }
+      case 'daze': s.stun = Math.max(s.stun, x * (1 - s.stunResist)); return this.emit('stun', s, u, { n: x });
+      case 'recoup': { // a share of what was spent since the last time
+        for (const b in s.paid) { const want = s.paid[b] * x, n = Math.floor(want) + (this.rand() < want % 1 ? 1 : 0); if (n) this.setStack(s, b, n, u); }
+        if (s.burnt) this.act(u, ['charge', Math.round(s.burnt * x * 10) / 10], src, depth);
+        s.paid = {}; s.burnt = 0;
+        return;
+      }
       case 'cleanse': {
         const more = s.cleanseMore && this.rand() < s.cleanseMore * (1 + u.luck) ? 1 : 0;
         for (let i = 0, n = this.val(x, s, u) + more; i < n; i++) {
@@ -407,6 +451,61 @@ export class Fight {
         if (src) this.later.push({ at: this.t + x, go: () => { this.emit('act', s, src); for (const f of src.fx) if (f.consume) { for (const a of f.do) this.act(src, a, null, 1); break; } } });
         return;
       default: throw new Error('Unknown action ' + k);
+    }
+  }
+
+  // ---------------------------------------------------------------- arcs
+  /** Sends one arc along each of an item's paths. gives: what the gear under it gets, as {stat: [on the first cell, more for each further one]}. of: only that gear. every: seconds on each cell. reach: [buff, n, tag, m], what each item gives when an arc comes to it, and m of it with that tag. */
+  send(u, gives = {}, { of, every = 2, reach } = {}, fast = 1) {
+    shape(u.it.id, u.it.r).arcs.forEach((path, way) => {
+      const arc = { i: ++this.sent, u, way, gives, of, reach, at: -1, secs: every / fast, on: null, cells: path.map(c => ({ x: u.it.x + c.x, y: u.it.y + c.y })) };
+      u.side.arcs.push(arc);
+      this.move(arc);
+    });
+  }
+  /** An arc jumps to its next cell, or fades after the last. */
+  move(arc) {
+    const { u, gives, cells } = arc, s = u.side, was = arc.on, c = cells[++arc.at], on = (c && s.under(c.x, c.y)) || null;
+    const lend = way => { if (arc.on && is(arc.on, arc.of)) for (const k in gives) arc.on[k] += way * (gives[k][0] + gives[k][1] * arc.now); };
+    lend(-1);
+    arc.now = arc.at; arc.on = on; arc.due = this.t + arc.secs;
+    lend(1);
+    this.emit('arc', s, u, { arc: arc.i, way: arc.way, n: arc.at, x: c?.x, y: c?.y, secs: arc.secs, to: on?.uid });
+    if (!c) s.arcs = s.arcs.filter(a => a !== arc);
+    if (on === was) return;
+    if (was) this.darken(was);
+    if (!on) return;
+    if (arc.reach) { const [b, n, tag, more] = arc.reach; this.gain(s, b, tag && is(on, tag) ? more : n, u); }
+    this.charged(on);
+  }
+  /** An item comes under current. */
+  charged(o) {
+    if (!o.lit++) this.glow(o, 1);
+    for (const f of o.fx) if (f.on === 'caught') this.run(o, f, null, 1);
+  }
+  darken(o) { if (!--o.lit) this.glow(o, -1); }
+  /** Switches what an item does for others under current. */
+  glow(o, way) { for (const [f, on] of o.live) for (const s of on) for (const k of STATS) if (f[k]) s[k] += way * f[k]; }
+  /** Puts everything in an item's zone under current for some seconds. speed: for each cell of it in there. */
+  flash(u, secs, speed) {
+    const hit = new Map();
+    for (const c of shape(u.it.id, u.it.r).zone) { const o = u.side.under(u.it.x + c.x, u.it.y + c.y); if (o) hit.set(o, (hit.get(o) || 0) + 1); }
+    this.emit('flash', u.side, u, { secs });
+    for (const [o, n] of hit) {
+      o.speed += speed * n;
+      this.charged(o);
+      this.later.push({ at: this.t + secs, go: () => { o.speed -= speed * n; this.darken(o); } });
+    }
+  }
+  /** Every arc a tower has kept moves one item closer to triggering, each item only once, its neighbours first. */
+  bolts(u, secs) {
+    const hit = u.hit ||= new Set();
+    for (; u.kept > 0; u.kept--) {
+      const free = u.side.gear.filter(o => !o.gone && o !== u && !hit.has(o)), near = free.filter(o => u.stars.includes(o));
+      if (!free.length) return;
+      const o = this.pick(near.length ? near : free);
+      hit.add(o); this.hurry(o, secs);
+      this.emit('bolt', u.side, u, { to: o.uid });
     }
   }
 
@@ -497,7 +596,7 @@ export class Fight {
   tally(s, on, n, about, what) {
     for (const [u, f] of s.with[on] || []) {
       if (f.busy || u.used || (f.once && f.done) || (what && f.what && f.what !== what)) continue;
-      if (typeof about === 'string' ? f.of !== about : about && !(u.stars.includes(about) && is(about, f.of))) continue;
+      if (typeof about === 'string' ? f.of !== about && f.of !== 'buffs' : about && !(u.stars.includes(about) && is(about, f.of))) continue;
       f.n += n; f.busy = true;
       while (f.n >= f.nth) { f.n -= f.nth; this.run(u, f, null, 1); }
       f.busy = false;
@@ -553,7 +652,7 @@ export class Fight {
     if (u.gone) return;
     if (u.def.weapon) return this.attack(u, depth);
     let ran = false;
-    for (const f of u.fx) if (f.on === 'every' && !f.cd) ran = this.run(u, f, null, depth) || ran;
+    for (const f of u.fx) if (f.on === 'every' && !f.cd && (!f.nth || !(++f.n % f.nth))) ran = this.run(u, f, null, depth) || ran;
     if (!ran) return;
     u.stat.acts++;
     this.emit('act', u.side, u);
@@ -620,7 +719,7 @@ export class Fight {
     if (!depth) {
       const c = this.cost(u);
       if (s.charge + 1e-6 < c) { this.emit('empty', s, u); this.fire(s, 'empty'); return; }
-      s.charge -= c;
+      this.burn(s, c);
     }
     u.stat.acts++;
     const melee = d.type === 'melee', twice = !depth && (d.twice || u.double);
@@ -636,7 +735,7 @@ export class Fight {
       this.fire(foe, 'foeMiss');
     } else {
       let crit = this.rand() < this.critChance(u) || (u.ace > 0 && u.ace-- > 0) || (s.ace > 0 && s.ace-- > 0);
-      if (crit && foe.calm > 0) { foe.calm--; crit = false; this.emit('resist', foe, u, { n: 1 }); }
+      if (crit && (foe.calm > 0 || (foe.calmChance && this.rand() < foe.calmChance))) { if (foe.calm > 0) foe.calm--; crit = false; this.emit('resist', foe, u, { n: 1 }); }
       let n = d.dmg[0] + Math.floor(this.rand() * (d.dmg[1] - d.dmg[0] + 1)) + s.st.spice + u.dmg + this.dyn(u, 'dmg') + u.now + u.next;
       u.next = 0;
       n *= 1 + u.dmgPct;
@@ -692,6 +791,7 @@ export class Fight {
       const due = this.later.filter(l => l.at <= this.t);
       if (due.length) { this.later = this.later.filter(l => l.at > this.t); for (const l of due) l.go(); }
     }
+    for (const s of this.sides) if (s.arcs.length) for (const arc of [...s.arcs]) if (arc.due <= this.t + 1e-9) this.move(arc);
     for (const s of this.sides) {
       this.fire(s, 'at', once(f => this.t >= f.due));
       if (s.with.reach) this.fire(s, 'reach', once((f, u) => (f.all ? this.has(s, f.all) : this.count(s, f.of, u) >= f.min)));

@@ -115,3 +115,14 @@ test('relations say which gear feeds which, and why', () => {
     }
   }
 });
+
+test('the paths of an arc turn with the item and name the gear on their way', () => {
+  const cell = r => shape('lemoncell', r).arcs[0].map(c => [c.x, c.y].join()).join(' ');
+  assert.equal(cell(0), '0,-1 0,-2 0,-3 0,-4'); assert.equal(cell(1), '1,0 2,0 3,0 4,0'); assert.equal(cell(2), '0,1 0,2 0,3 0,4');
+  assert.deepEqual([0, 1, 2, 3].map(r => shape('citrine', r).arcs.map(a => a.length).join()), Array(4).fill('2,3,2,3'));
+  const all = [...floor, it(5, 'lemoncell', 0, 1, 1), it(6, 'plating', 1, 1), it(7, 'fusewire', 3, 1), it(8, 'spark', 0, 0)], arcs = relations(all).filter(r => r.via === 'arc');
+  assert.deepEqual(arcs.map(r => [r.from.uid, r.to.uid, r.x, r.y]), [[5, 6, 1, 1], [5, 7, 3, 1]]);
+  for (const d of Object.values(ITEMS)) if (d.arcs || d.map.join('').includes('~')) for (const r of [0, 1, 2, 3]) { // no path comes back through its own item, or visits a cell twice
+    const s = shape(d.id, r), own = new Set(s.cells.map(c => `${c.x},${c.y}`)); for (const a of [...s.arcs, s.zone]) { const seen = a.map(c => `${c.x},${c.y}`); assert.ok(seen.every(c => !own.has(c)) && new Set(seen).size === seen.length, `${d.id} ${r}`); }
+  }
+});

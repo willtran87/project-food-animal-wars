@@ -133,6 +133,34 @@ export const PACKS = {
     ['hexknife', 5, 3, 3], ['mortar', 3, 1, 0], ['brothflask2', 5, 1, 0], ['shroomling', 1, 3, 2], ['chip', 6, 2, 0], ['marrow', 4, 5, 1], ['pepper', 1, 5, 1], ['toad', 6, 1, 2],
     ['crow', 6, 4, 2], ['mitts', 4, 4, 2],
   ] },
+  current: { frame: 'eel', name: 'Wrench and shock rail', gear: [
+    ['chargingdock', 3, 2, 0], ['geardrawer', 3, 4, 0], ['crate', 6, 2, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 3, 0, 0], ['bandolier', 5, 1, 0],
+    ['crate', 7, 4, 0], ['wrench', 5, 3, 3], ['shockrail', 3, 2, 1], ['lemoncell', 4, 2, 1], ['arcsplitter', 8, 4, 3], ['springrack', 5, 4, 1], ['sprig', 7, 2, 2],
+    ['springrack', 1, 2, 0], ['chip', 8, 5, 1], ['peaches', 4, 4, 2], ['coolant', 1, 4, 2], ['clockgear', 7, 5, 1], ['stinkbomb', 7, 4, 3], ['peaches', 2, 4, 0],
+    ['kiln', 5, 1, 0],
+  ] },
+  ripsaw: { frame: 'eel', name: 'Chainsaw and leftovers', gear: [
+    ['chargingdock', 3, 2, 0], ['geardrawer', 3, 4, 0], ['crate', 6, 2, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 3, 0, 0], ['bandolier', 5, 1, 0],
+    ['crate', 7, 4, 0], ['chainsaw', 3, 3, 3], ['leftovers', 4, 1, 2], ['whetstone', 2, 4, 1], ['lemoncell', 8, 4, 0], ['coil', 5, 4, 0], ['mitts', 1, 3, 1],
+    ['lemoncell', 3, 1, 0], ['marrow', 2, 5, 3], ['arcsplitter', 6, 3, 1], ['arcsplitter', 2, 3, 2], ['chip', 1, 2, 1], ['peaches', 7, 5, 3], ['clockgear', 4, 0, 3],
+  ] },
+  tempest: { frame: 'eel', name: 'Storm ladle and shield', gear: [
+    ['chargingdock', 3, 2, 0], ['geardrawer', 3, 4, 0], ['crate', 6, 2, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 3, 0, 0], ['bandolier', 5, 1, 0],
+    ['crate', 7, 4, 0], ['stormladle', 3, 2, 3], ['buckler', 5, 3, 0], ['lemoncell', 2, 2, 2], ['wishbone', 2, 4, 2], ['sprig', 8, 5, 3], ['breakfast', 2, 3, 2],
+    ['coppercoil', 1, 3, 2], ['coil', 3, 4, 3], ['stinkbomb', 3, 0, 3], ['electricpeaches', 7, 2, 2], ['breakfast', 5, 5, 0], ['sprig', 5, 1, 2], ['whetstone', 1, 5, 0],
+    ['kiln', 7, 4, 3], ['whetstone', 6, 1, 2], ['potatoslice', 4, 1, 0],
+  ] },
+  scraps: { frame: 'eel', name: 'Leftovers, wrench and shield', gear: [
+    ['chargingdock', 3, 2, 0], ['geardrawer', 3, 4, 0], ['crate', 6, 2, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 3, 0, 0], ['bandolier', 5, 1, 0],
+    ['crate', 7, 4, 0], ['leftovers', 4, 3, 0], ['wrench', 2, 2, 1], ['buckler', 4, 1, 3], ['wishbone', 3, 4, 2], ['mitts', 3, 0, 0], ['marrow', 7, 4, 1],
+    ['sprig', 2, 5, 0], ['breakfast', 1, 3, 0], ['mitts', 5, 5, 0], ['wishbone', 1, 4, 2], ['battery', 6, 2, 3], ['lemoncell', 2, 4, 1], ['sprig', 8, 5, 3],
+    ['sprig', 7, 3, 1],
+  ] },
+  sparks: { frame: 'eel', name: 'Wrench and three critters', gear: [
+    ['chargingdock', 3, 2, 0], ['geardrawer', 3, 4, 0], ['crate', 6, 2, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 3, 0, 0], ['bandolier', 5, 1, 0],
+    ['crate', 7, 4, 0], ['thundercock', 3, 0, 1], ['scrounger', 3, 3, 0], ['wrench', 5, 2, 0], ['clockmoth', 1, 5, 0], ['peaches', 7, 4, 0], ['lemoncell', 7, 2, 3],
+    ['lemoncell', 1, 3, 3], ['sprig', 8, 5, 1], ['chip', 1, 4, 3],
+  ] },
 };
 
 export const build = (key, call) => ({

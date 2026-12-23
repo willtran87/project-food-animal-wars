@@ -40,8 +40,9 @@ BANDS = {
     'gatling': ['x', (0, .38, GAP, 1.1, *G(0, 2)), (.38, 1, 1.1, 3 - GAP, .3, 1.7)],
 }
 BANDS['breadhammer'] = grip(.7, .92, 2, 1, .2, .8)
-for _k in ('spikedladle', 'brambleladle', 'mochiladle', 'fireladle', 'magpieladle', 'illladle'):
+for _k in ('spikedladle', 'brambleladle', 'mochiladle', 'fireladle', 'magpieladle', 'illladle', 'stormladle'):
     BANDS[_k] = BANDS['ladle']
+BANDS['chainsaw'] = [(0, .2, GAP, .5, .5, 1.5), (.2, .52, .5, 1.12, *G(0, 2)), (.52, 1, 1.12, 2 - GAP, .42, 1.58)]
 BANDS['hexknife'] = grip(.36, .74, 2, 1, .2, .8)
 for _k in ('sickle', 'warsickle'):  # the pole in one column, the hook across the top
     BANDS[_k] = [(0, .7, GAP, 2.0, .2, .8), (.7, 1, 2.0, 3 - GAP, *G(0, 2))]
@@ -52,7 +53,7 @@ for _k in BOWS:
 for _k in ('can', 'peabomb', 'expired', 'flashfry'):  # the peg they are held by stays out of sight
     BANDS[_k] = [(0, .42, .10, .14, .4, .6), (.42, 1, .14, 1 - GAP, *G(0, 1))]
 CHUNKY = dict.fromkeys(('blaster', 'peashooter', 'spiker', 'fourleaf', 'nightshade', 'nullknife', 'sausagechain', *BOWS), 3.2) | dict.fromkeys(('saber', 'glaive', 'lash', 'oyster', 'swordfish', 'ghostshiv', 'mutineer', 'bramble', 'knife', 'siphon', 'filleter'), 2.6) | {'swordfish': 3.6, 'oyster': 3.6}
-TURN = {k: 90 for k in ('saw', 'gourd', 'splicer', 'cleaver', 'thunder', 'skillet', 'flambe', 'liondance', 'shriek', 'mortar', 'talons', 'can', 'peabomb', 'expired', 'flashfry')} | {'sporelob': 0, 'buckler': 0, 'mortar': 62, 'moltenmortar': 62}
+TURN = {k: 90 for k in ('saw', 'chainsaw', 'gourd', 'splicer', 'cleaver', 'thunder', 'skillet', 'flambe', 'liondance', 'shriek', 'mortar', 'talons', 'can', 'peabomb', 'expired', 'flashfry')} | {'sporelob': 0, 'buckler': 0, 'mortar': 62, 'moltenmortar': 62}
 
 
 def samples(u, edges):

@@ -117,6 +117,10 @@ export const WEAPONS = {
   hexknife: { tip: ['', 0, -.1, 4.2], move: 'slash', gap: 8.3 },
   sickle: { tip: ['', 0, -1.6, 4.9], move: 'swing', gap: 9, keel: true }, warsickle: { tip: ['', 0, -1.6, 4.9], move: 'swing', gap: 9, keel: true }, // keel: the hook never lies on its side
   illladle: { tip: ['', 0, -.3, 5.8], move: 'swing', gap: 9.6 },
+  wrench: { tip: ['', 0, -1, 5.1], move: 'swing', gap: 9.2 },
+  chainsaw: { tip: ['', 0, 0, 5.8], move: 'thrust', gap: 9.2, spin: 'x' },
+  stormladle: { tip: ['', 0, -.3, 5.6], move: 'swing', gap: 9.5 },
+  leftovers: { tip: ['barrel', 0, 0, 4.2], slide: [0, 0, -.7], flight: .3 },
   returnrib: { tip: ['', 0, -1.1, 2], held: RETURN, flight: .26, back: .4 },
   returnshiv: { tip: ['', 0, -1.1, 2], held: RETURN, flight: .24, back: .34 },
   thorncannon: { tip: ['barrel', 0, .06, 5.6], slide: [0, 0, -1] },

@@ -14,6 +14,7 @@ import galley
 import guns
 import haul
 import hs
+import livewire
 import mats
 import melee
 import smithy
@@ -21,11 +22,11 @@ import sushi
 import toast
 from hs import at, node, part
 
-MAKE = {**melee.HELD, **melee.SLEEVES, **fused.HELD, **fused.SLEEVES, **galley.HELD, **banquet.HELD, **smithy.HELD, **ember.HELD, **ember.SLEEVES, **ember.SHOULDER, **haul.HELD, **blight.HELD, **haul.SLEEVES, **haul.SHOULDER, **guns.SHOULDER, **guns.HAND,
+MAKE = {**melee.HELD, **melee.SLEEVES, **fused.HELD, **fused.SLEEVES, **galley.HELD, **banquet.HELD, **smithy.HELD, **ember.HELD, **ember.SLEEVES, **ember.SHOULDER, **haul.HELD, **blight.HELD, **livewire.HELD, **haul.SLEEVES, **haul.SHOULDER, **livewire.SHOULDER, **guns.SHOULDER, **guns.HAND,
         'cannon': toast.gun_mount, 'gatling': arsenal.gatling_mount, 'drill': arsenal.drill_sleeve, 'baguette': arsenal.baguette,
         'blaster': berry.blaster, 'bramble': berry.thornblade, 'cryo': sushi.cannon, 'swordfish': sushi.swordfish}
 # Moving parts: node, pivot, and the function that models it, unless the weapon's own function does.
-MOVES = {**{k: ('barrel', (0, 0, 0), f) for k, f in smithy.STRINGS.items()}, **{k: ('barrel', (0, 0, 0), None) for k in (*guns.SHOULDER, *guns.HAND, *ember.SHOULDER, *haul.SHOULDER)}, **{k: (*v, None) for k, v in melee.SPIN.items()},
+MOVES = {**{k: ('barrel', (0, 0, 0), f) for k, f in smithy.STRINGS.items()}, **{k: ('barrel', (0, 0, 0), None) for k in (*guns.SHOULDER, *guns.HAND, *ember.SHOULDER, *haul.SHOULDER, *livewire.SHOULDER)}, **{k: (*v, None) for k, v in {**melee.SPIN, **livewire.SPIN}.items()},
          'cannon': ('barrel', (0, -1.7, 0), toast.gun_barrel), 'gatling': ('gatlingSpin', (0, 0, 0), arsenal.gatling_spin), 'drill': ('drillBit', (0, 0, 0), arsenal.drill_bit), 'rotbore': ('rotboreSpin', (0, 0, 0), fused.rotbore_bit),
          'moltendrill': ('moltendrillSpin', (0, 0, 0), ember.moltenbit), 'blazingdrill': ('blazingdrillSpin', (0, 0, 0), ember.blazingbit),
          'longdrill': ('longdrillSpin', (0, 0, 0), haul.longbit)}

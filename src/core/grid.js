@@ -5,18 +5,25 @@ import { LIMIT, carried, placeOf } from './arms.js';
 export const COLS = 9, ROWS = 7;
 
 const shapeCache = new Map();
-/** Cells and star slots of an item at rotation r (clockwise quarter turns), relative to the cells' top-left. */
+const COMPASS = { n: [0, -1], ne: [1, -1], e: [1, 0], se: [1, 1], s: [0, 1], sw: [-1, 1], w: [-1, 0], nw: [-1, -1] };
+/** The cells an arc walks, in order. '1,2:n ne' starts from the item's cell at column 1, row 2 of its map. */
+function trace(path) {
+  let [x, y] = path.split(':')[0].split(',').map(Number);
+  return path.split(':')[1].split(' ').map(d => ({ x: x += COMPASS[d][0], y: y += COMPASS[d][1] }));
+}
+/** Cells and star slots of an item at rotation r (clockwise quarter turns), relative to the cells' top-left. arcs: the way each of its arcs goes. zone: cells it can put under current. */
 export function shape(id, r = 0) {
   const key = id + r;
   if (shapeCache.has(key)) return shapeCache.get(key);
-  let pts = [];
+  let pts = [], arcs = (ITEMS[id].arcs || []).map(trace);
   ITEMS[id].map.forEach((row, y) => [...row].forEach((c, x) => c !== '.' && pts.push({ x, y, c })));
-  for (let i = 0; i < r; i++) pts = pts.map(p => ({ x: -p.y, y: p.x, c: p.c }));
+  const turn = p => ({ x: -p.y, y: p.x, c: p.c });
+  for (let i = 0; i < r; i++) { pts = pts.map(turn); arcs = arcs.map(a => a.map(turn)); }
   const cells = pts.filter(p => p.c === '#');
   const mx = Math.min(...cells.map(p => p.x)), my = Math.min(...cells.map(p => p.y));
-  pts.forEach(p => { p.x -= mx; p.y -= my; });
+  for (const p of [...pts, ...arcs.flat()]) { p.x -= mx; p.y -= my; }
   const out = {
-    cells, stars: pts.filter(p => p.c !== '#'),
+    cells, stars: pts.filter(p => '*+'.includes(p.c)), arcs, zone: pts.filter(p => p.c === '~'),
     w: Math.max(...cells.map(p => p.x)) + 1, h: Math.max(...cells.map(p => p.y)) + 1,
   };
   shapeCache.set(key, out);
@@ -108,6 +115,16 @@ export function starLinks(items, it, as = identities(items)) {
   });
 }
 
+/** The gear on the way of an item's arcs and in its zone, each with the first cell where it is met: [{item, x, y}]. */
+export function onPath(items, it, occ = occupancy(items, false)) {
+  const s = shape(it.id, it.r), out = [];
+  for (const c of [...s.arcs.flat(), ...s.zone]) {
+    const x = it.x + c.x, y = it.y + c.y, item = x >= 0 && x < COLS && occ.get(k(x, y));
+    if (item && item.uid !== it.uid && !out.some(o => o.item === item)) out.push({ item, x, y });
+  }
+  return out;
+}
+
 /** The order in which the tickets are served: the rail points to the first with its star, and each ticket to the next. */
 export function chain(items, as = identities(items)) {
   const out = [];
@@ -129,7 +146,7 @@ export function starWants(it, def, c = '*') {
 }
 /** Does this one effect look at that kind of neighbour on a marked slot? */
 function reaches(it, f, def, c) {
-  if (c === '+' && f.do?.some(([act]) => act === 'rushEnd')) return def.type !== 'bag';
+  if (c === '+' && f.do?.some(([act]) => DIA_ACTS.includes(act))) return def.type !== 'bag';
   if ([f.at, f.aura, f.per].includes('+') !== (c === '+')) return false;
   if (f.shop?.melt) return def.type !== 'bag';
   if (f.lend) return !!f.star && def.id === f.lend;
@@ -141,12 +158,13 @@ function reaches(it, f, def, c) {
 }
 const acts = (f, def, table) => !!f.do?.some(([act, x]) => table[act] && matches(def, table[act](x)));
 /** Actions that reach for the neighbours, and which ones they want. */
-const STAR_ACTS = { poke: x => x, pokeAll: x => x, stir: x => x, hone: () => 'weapon', aceStars: () => 'weapon', hurryStars: () => 'any', rushStars: () => 'any', restart: () => 'opener', serve: () => 'plate' };
+const STAR_ACTS = { poke: x => x, pokeAll: x => x, stir: x => x, hone: () => 'weapon', aceStars: () => 'weapon', hurryStars: () => 'any', rushStars: () => 'any', restart: () => 'opener', serve: () => 'plate', push: () => 'any', pushPart: () => 'any', unleash: () => 'any' };
+const DIA_ACTS = ['rushEnd', 'stirEnd'];
 /** The same for a rack and what stands on it. */
 const RACK_ACTS = { rushIn: () => 'any', stirIn: x => x };
 
 /** Every case of one piece of gear changing another. The good of it goes from `from` to `to`; `owner` is the one whose effect it is.
- *  via: '*' or '+' for a marked slot (x, y), 'in' for gear on a rack, 'all' for an effect that reaches everywhere. fx: the effects behind it. */
+ *  via: '*' or '+' for a marked slot (x, y), 'arc' for gear in the way of its arcs, 'in' for gear on a rack, 'all' for an effect that reaches everywhere. fx: the effects behind it. */
 export function relations(items) {
   const as = identities(items), kind = i => as.get(i.uid) || ITEMS[i.id], gear = items.filter(i => !isBag(i)), out = [];
   const add = (owner, other, via, fx, gives, spot) => out.push({ owner, other, from: gives ? owner : other, to: gives ? other : owner, via, fx, ...spot });
@@ -156,9 +174,11 @@ export function relations(items) {
       const gives = fx.filter(f => (f.aura === 'in' && matches(kind(o), f.of)) || acts(f, kind(o), RACK_ACTS)), takes = fx.filter(f => f.on === 'inAct' && matches(kind(o), f.of));
       if (gives.length || takes.length) add(it, o, 'in', gives.length ? gives : takes, gives.length > 0);
     } else for (const l of starLinks(items, it, as)) if (l.item) {
-      const def = kind(l.item), on = fx.filter(f => reaches(it, f, def, l.c)), gives = f => f.retag || f.also || f.lend || f.shop || (f.aura === l.c && matches(def, f.of)) || acts(f, def, STAR_ACTS) || f.do?.some(([act]) => act === 'rushEnd');
+      const def = kind(l.item), on = fx.filter(f => reaches(it, f, def, l.c)), gives = f => f.retag || f.also || f.lend || f.shop || (f.aura === l.c && matches(def, f.of)) || acts(f, def, STAR_ACTS) || f.do?.some(([act]) => DIA_ACTS.includes(act));
       add(it, l.item, l.c, on, (link && l.c === '*') || on.some(gives), { x: l.x, y: l.y });
     }
+    const sends = fx.filter(f => f.do?.some(([act]) => act === 'arc' || act === 'flash'));
+    if (sends.length) for (const { item, x, y } of onPath(items, it)) add(it, item, 'arc', sends, true, { x, y });
     const wide = fx.filter(f => f.aura === 'all' || f.aura === 'worn' || (f.lend && !f.star)), held = wide.some(f => f.aura === 'worn') && worn(items);
     if (wide.length) for (const o of others) {
       const on = wide.filter(f => f.lend ? kind(o).id === f.lend : matches(kind(o), f.of) && (f.aura === 'all' || held.includes(o)));

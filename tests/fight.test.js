@@ -611,3 +611,76 @@ test('what triggers in a Cellar Vault can rot, and a Rooting Crate feeds its wea
   const [f, , fork] = rack('cellarvault'); for (let i = 0; i < 200; i++) f.notify(fork, 0); assert.ok(Math.abs(f.sides[1].st.rot - 80) < 24, String(f.sides[1].st.rot));
   const [g, crate, fed] = rack('rootcrate'); for (let i = 0; i < 15; i++) g.activate(crate); assert.ok(Math.abs(fed.dmgPct - .8) < 1e-9 && Math.abs(fed.save - .5) < 1e-9);
 });
+
+// ---------------------------------------------------------------- arcs
+const wired = (items, foe) => { const f = calm(packed(items, foe)); for (const s of f.sides) s.arcs = s.arcs.slice(); return f; };
+const near = (a, b, why) => assert.ok(Math.abs(a - b) < 1e-9, `${why || ''} ${a} is not ${b}`);
+
+test('an arc walks one cell every two seconds and is stronger the further it has come', () => {
+  const f = new Fight({ ...build([]), items: [...racks(), ...[['lemoncell', 0, 1, 1], ['fork', 1, 1], ['fusewire', 4, 1]].map(([id, x, y, r = 0], i) => ({ uid: i + 1, id, x, y, r, gl: [] }))] }, build([], 9999), 3), [s] = f.sides, fork = s.units.find(u => u.def.id === 'fork'), wire = s.units.find(u => u.def.id === 'fusewire');
+  const base = fork.speed - .1; assert.equal(fork.lit, 1); assert.equal(s.st.sizzle, 0);
+  run(f, 2.2); assert.equal(fork.lit, 0); near(fork.speed, base, 'the fork is one cell wide');
+  run(f, 6.2); assert.equal(wire.lit, 1); near(wire.speed, .25); assert.equal(s.st.sizzle, 3);
+  run(f, 8.2); assert.equal(s.arcs.length, 0); assert.equal(wire.lit, 0); near(wire.speed, 0);
+});
+
+test('gear under several cells of a path keeps the arc and is met once', () => {
+  const f = new Fight({ ...build([]), items: [...racks(), ...[['lemoncell', 0, 1, 1], ['buckler', 1, 1], ['coppercoil', 3, 1]].map(([id, x, y, r = 0], i) => ({ uid: i + 1, id, x, y, r, gl: [] }))] }, build([], 9999), 3), [s, foe] = f.sides, pot = s.units.find(u => u.def.id === 'buckler');
+  foe.st.spice = 5; near(pot.speed, .1); run(f, 2.2); near(pot.speed, .15); assert.equal(pot.lit, 1); assert.equal(foe.st.spice, 5);
+  run(f, 4.2); near(pot.speed, 0); assert.equal(pot.lit, 0); assert.deepEqual([foe.st.spice, s.st.spice], [3, 2]);
+});
+
+test('a Charging Dock sends the arcs of what stands on it once more, and faster', () => {
+  const f = new Fight({ cls: 'eel', hp: 500, items: [{ uid: 1, id: 'chargingdock', x: 0, y: 4, r: 0, gl: [] }, { uid: 2, id: 'lemoncell', x: 0, y: 4, r: 0, gl: [] }] }, { cls: 'toast', hp: 500, items: [] }, 3), [s] = f.sides;
+  run(f, 4.9); assert.equal(s.arcs.length, 1); run(f, 5.1); assert.deepEqual(s.arcs.map(a => +a.secs.toFixed(2)), [2, 1.33]); run(f, 11); assert.equal(s.arcs.length, 0);
+});
+
+test('a Citrine Crystal gives broth for every item an arc comes to, more for Brew, and spends it on damage', () => {
+  const f = wired([['citrine', 3, 3], ['spark', 3, 2], ['mop', 4, 1], ['spark', 1, 3]]), [s] = f.sides, u = f.of(0, 'citrine'), bolt = u.fx.find(x => x.use), all = u.fx; assert.equal(s.arcs.length, 4, 'sent at the start'); s.arcs = []; s.st.broth = 0;
+  u.fx = all.filter(x => x !== bolt); f.activate(u); assert.equal(s.arcs.length, 4); const brew = ITEMS.mop.tags.includes('brew') ? 3 : 2; assert.equal(s.st.broth, 2 + (shape('mop').cells.some(c => 4 + c.x === 4 && 1 + c.y === 3) ? brew : 0));
+  f.t += 2; for (const a of [...s.arcs]) f.move(a); assert.equal(s.st.broth, 4 + (shape('mop').cells.some(c => 4 + c.x === 4 && 1 + c.y === 3) ? brew : 0)); assert.equal(u.lit, 0);
+  const foe = f.sides[1], had = foe.hp + (foe.armor || 0); s.arcs = []; s.st.broth = 4; u.fx = [bolt]; f.activate(u); assert.equal(s.st.broth, 0); assert.ok(foe.hp + (foe.armor || 0) < had);
+});
+
+test('gear that works under current stops when the arc has left', () => {
+  const f = wired([['floodlight', 2, 3], ['fork', 2, 0]]), lamp = f.of(0, 'floodlight'), fork = f.of(0, 'fork'), was = fork.speed; assert.ok(lamp.stars.includes(fork));
+  f.charged(lamp); near(fork.speed, was + .45); f.charged(lamp); near(fork.speed, was + .45, 'two arcs at once'); f.darken(lamp); near(fork.speed, was + .45); f.darken(lamp); near(fork.speed, was);
+  const g = wired([['chainsaw', 0, 0]]), [s, foe] = g.sides, saw = g.of(0, 'chainsaw'), gnaw = lit => { foe.st.spice = 40; s.st.spice = 0; saw.lit = lit; for (const f of saw.fx) if (f.on === 'hit') g.run(saw, f, null, 1); return [foe.st.spice, s.st.spice]; };
+  assert.deepEqual(gnaw(0), [38, 0]); assert.deepEqual(gnaw(1), [38, 2]);
+});
+
+test('an Arc Tower stores arcs for four seconds, then moves each item once', () => {
+  const f = wired([['arctower', 2, 1], ['peashooter', 0, 0], ['peaches', 3, 1]]), t = f.of(0, 'arctower'), at = t.fx.find(x => x.on === 'at'); assert.deepEqual(t.stars.map(u => u.def.id), ['peaches']);
+  f.sides[0].gear = f.sides[0].units.filter(u => !['crate'].includes(u.def.id)); for (const u of f.sides[0].units) u.cd = u.def.cd;
+  for (let i = 0; i < 3; i++) f.charged(t); assert.deepEqual([t.kept, f.of(0, 'peaches').p], [3, 0]);
+  f.run(t, at, null, 0); assert.ok(f.of(0, 'peaches').p > 0); assert.equal(t.hit.size, 2); f.charged(t); assert.equal(t.hit.size, 2);
+});
+
+test('a second stock cube moves the same item far less', () => {
+  const f = wired([['vegcube', 0, 1], ['vegcube', 1, 1], ['peaches', 0, 0, 1]]), p = f.of(0, 'peaches'), [a, b] = f.sides[0].units.filter(u => u.def.id === 'vegcube');
+  assert.ok(a.stars.includes(p) && b.stars.includes(p)); p.cd = 5;
+  f.run(a, a.fx.find(x => x.on === 'at'), null, 0); near(p.p, .75); p.p = 0; f.run(b, b.fx.find(x => x.on === 'at'), null, 0); near(p.p, .15);
+});
+
+test('a Juicer Suit runs on healing and armor, Free Energy pays part of it back', () => {
+  const f = wired([['juicersuit', 0, 0]]), [s] = f.sides; assert.equal(f.sides[0].regen <= 0, true); s.charge = 0; s.hp = 100; f.heal(s, 20, null); assert.ok(Math.abs(s.charge - 2) < 1e-9, String(s.charge));
+  const t = s.charge; f.sides[1].charge = 0; f.step(); assert.ok(s.charge <= t + 1e-9);
+  const g = new Fight({ ...build(['freeenergy']) }, build([]), 3), [q] = g.sides, u = q.units.find(x => x.def.id === 'freeenergy'); assert.ok(Math.abs(q.maxCharge - q.charge - 2) < 1e-9);
+  q.st.lock = 10; g.pay(q, { lock: 10 }, u); q.charge = 5; g.pay(q, { charge: 3 }, u); assert.ok(Math.abs(q.charge - 2) < 1e-9); g.act(u, ['recoup', .3], null, 0); assert.equal(q.st.lock, 3); assert.ok(Math.abs(q.charge - 2.9) < 1e-6);
+});
+
+test('an arc makes a Scrounger Bot quick again and a Stink Bomb go off sooner', () => {
+  const f = wired([['scrounger', 0, 0], ['stinkbomb', 3, 0]]), u = f.of(0, 'scrounger'), bomb = f.of(0, 'stinkbomb'), at = bomb.fx.find(x => x.on === 'at'), due = at.due; for (let i = 0; i < 4; i++) f.activate(u); near(u.tired, 2); f.charged(u); assert.equal(u.tired, 0);
+  f.charged(bomb); near(at.due, due - 1.5);
+});
+
+test('a Thunder Cockatrice puts what is in front of it under current for two seconds', () => {
+  const f = wired([['thundercock', 0, 1], ['fork', 3, 1], ['fusewire', 5, 1]]), u = f.of(0, 'thundercock'), fork = f.of(0, 'fork'), was = fork.speed, n = shape('fork').cells.length; f.sides[0].st.sizzle = 0;
+  for (let i = 0; i < 2; i++) f.activate(u); assert.equal(fork.lit, 0); f.activate(u); assert.equal(fork.lit, 1); assert.ok(fork.speed >= was + .2 && fork.speed <= was + .2 * n + 1e-9); assert.equal(f.sides[0].st.sizzle, 3);
+  f.t += 2.01; for (const l of f.later.filter(l => l.at <= f.t)) l.go(); assert.equal(fork.lit, 0); near(fork.speed, was);
+});
+
+test('every item of the Citrus Eel gets through a battle, alone and in a crowd', () => {
+  const ids = Object.values(ITEMS).filter(d => (d.cls === 'eel' || d.also === 'eel') && d.type !== 'bag').map(d => d.id);
+  for (const id of ids) for (const seed of [1, 2]) { const f = new Fight(build([id, 'lemoncell', 'fork', 'peaches', 'fusewire'], 60), build(['peashooter', 'buckler'], 60), seed); f.finish(60); for (const s of f.sides) { assert.ok(Number.isFinite(s.hp) && Number.isFinite(s.charge), id); for (const b of BUFFS) assert.ok(Number.isInteger(s.st[b]) && s.st[b] >= 0, `${id} ${b} ${s.st[b]}`); for (const u of s.units) assert.ok(u.lit >= 0, id); } }
+});

@@ -10,7 +10,7 @@ import { Fight, rng } from '../src/core/fight.js';
 import { ROUNDS, CORE_ROUND } from '../src/core/run.js';
 import { Bot } from './bot.mjs';
 
-const CLS = Object.keys(CLASSES), FIRST = { toast: 'fork', berry: 'peashooter', sushi: 'cryo', gecko: 'knife', hare: 'fork', boar: 'fork' }; // the weapon of each pilot's first sparring partner
+const CLS = Object.keys(CLASSES), FIRST = { toast: 'fork', berry: 'peashooter', sushi: 'cryo', gecko: 'knife', hare: 'fork', boar: 'fork', eel: 'peashooter' }; // the weapon of each pilot's first sparring partner
 const starter = (cls, weapon) => ({ cls, items: [
   { uid: 1, id: 'crate', x: 3, y: 2, r: 0, gl: [] }, { uid: 2, id: 'crate', x: 5, y: 2, r: 0, gl: [] },
   { uid: 3, id: weapon, x: 3, y: 2, r: 0, gl: [] }, { uid: 4, id: 'hardtack', x: 5, y: 2, r: 0, gl: [] }, { uid: 5, id: 'sprig', x: 6, y: 3, r: 0, gl: [] },

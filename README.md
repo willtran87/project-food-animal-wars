@@ -74,6 +74,8 @@ These are this game's own choices, because the wiki did not settle them:
 - Cornered starts the first time a mech falls below 50% hull and lasts 6 seconds. It only starts if the mech owns gear that uses it.
 - A Kaiten Belt serves the plates that touch it, gold and red in turn. A plate is cleared when one of the other colour follows. Plates are only offered while a belt is racked.
 - An Order Rail serves tickets in a chain: the fork of the rail points to the first ticket, the fork of each ticket to the next. Every ticket is served once per battle and looks at the ones before it. A mech can own one rail, and tickets are only offered while it has one.
+- An arc jumps from cell to cell along the way drawn on its item, 2 seconds on each. The item it stands on is under current: it gets what the arc gives, and more for each cell the arc has come. Some gear works only under current, some only without it. Turning the item turns the way. `arcs` in `src/data/items.js` lists the ways, and `~` in a shape marks cells that are put under current all at once.
+- With a Gear Drawer nothing fuses by itself. Selling a Clock Gear brings no scrap, but fuses everything on the racks at once.
 - Cooldowns vary by up to 7% each time, so identical items drift apart.
 - Rot and meltdown ignore armor.
 - Skipping tunings or frame cores is free.
@@ -95,7 +97,7 @@ Opponents are not live players. They are 432 builds drafted by bots under the sa
 | `mech.html`, `mech-battle.html` | Test pages for the mechs |
 | `tools/blender/` | Scripts that build the models and export the art |
 | `legacy/` | The previous version of the game, untouched |
-| `docs/item-parity.md` | Plan: the items that bring us to parity with Backpack Battles, and which of them are in the game |
+| `docs/item-parity.md` | The items that brought us to parity with Backpack Battles, and what each one stands in for |
 
 Tooltips are written from the same data the fight runs, so they cannot disagree with it.
 
@@ -108,7 +110,7 @@ Tooltips are written from the same data the fight runs, so they cannot disagree 
 
 ## Art
 
-Battles are live 3D (see [3D battles](#3d-battles)). The items and status icons are smooth renders of Blender models in the same style. The 10 pilots on the title, bench and end screens are still pixel art, 288 pixels to a frame, rendered from Blender models with Cycles. Everything is lit separately for each rotation, so the light always comes from the top left. The backdrop of the battle without 3D is a painting from the old game, reduced to the pixel art's palette. The shop room is a Blender model.
+Battles are live 3D (see [3D battles](#3d-battles)). The items and status icons are smooth renders of Blender models in the same style. The 11 pilots on the title, bench and end screens are still pixel art, 288 pixels to a frame, rendered from Blender models with Cycles. Everything is lit separately for each rotation, so the light always comes from the top left. The backdrop of the battle without 3D is a painting from the old game, reduced to the pixel art's palette. The shop room is a Blender model.
 
 The title screen and the end screen are a paper theatre: sheets of cut card, each a picture of its own in `assets/title/`, stacked by `theatre.css` and moved by `src/ui/theatre.js` in ten steps a second, like stop motion. `title.js` and `finale.js` are the two shows on that stage. The pilots there are their normal sprites, cut out with a cream margin by the page, so a new pilot needs no extra picture. The curtain opens once per page load on the title and at the end of every won run, and not at all with "Reduce motion" on. The words on the end screen are hung letter by letter: a new sign may need new letters in `LETTERS` of `paper_title.py`, and `tests/theatre.test.js` says which.
 
@@ -153,16 +155,14 @@ Fonts are Jersey 10 and Barlow Semi Condensed, both under the SIL Open Font Lice
 
 ## 3D battles
 
-Every battle is fought by two of six mechs: Toast, Berry, Sushi, Chili Gecko, Ration Hare and Truffle Boar. The next opponent's mech and weapons load while you pack. If the computer can't show 3D, or a model fails to load, that battle is played with the pixel-art pilots instead.
-
-One more mech is modelled and moves, but nobody pilots it yet: Citrus Eel. Its items and packs are step 7 of `docs/item-parity.md`. Until then it is only in the mech viewer.
+Every battle is fought by two of seven mechs: Toast, Berry, Sushi, Chili Gecko, Ration Hare, Truffle Boar and Citrus Eel. The next opponent's mech and weapons load while you pack. If the computer can't show 3D, or a model fails to load, that battle is played with the pixel-art pilots instead.
 
 Two test pages show the mechs without playing a run. Run `npm start`, then open:
 
 | Page | What it shows |
 | --- | --- |
 | http://localhost:8174/mech.html | The Toast mech up close; `mech.html?mech=` with `berry`, `sushi`, `gecko`, `hare`, `boar` or `eel` shows the others. Add `&light` for the lighter model that battles use |
-| http://localhost:8174/mech-battle.html | A test battle: any of the six mechs on each side, with at least four ready-made packs for each mech, in any of the places. Toast's *Cannon and three hounds* and Sushi's *three spirits* show the drones. `?place=` with hangar, canteen, docks, carnival, nursery or scar starts there |
+| http://localhost:8174/mech-battle.html | A test battle: any of the seven mechs on each side, with at least four ready-made packs for each mech, in any of the places. Toast's *Cannon and three hounds* and Sushi's *three spirits* show the drones. `?place=` with hangar, canteen, docks, carnival, nursery or scar starts there |
 
 Each mech carries the weapons and shields that touch its starting rack: up to two guns on the shoulders and two weapons, or a weapon and a shield, in the hands. All 96 weapons have a model. Cans are thrown: the mech lifts one, lets go, and the hand stays empty. The Returning Rib and Returning Shiv are thrown too, and fly back to the hand. A worn shield always looks like the mech's own, whichever shield is packed. Sushi also has rocket pods on its shoulders. They fire when an item that isn't a weapon does damage, such as wasabi, and a shoulder gun takes a pod's place.
 
@@ -200,7 +200,7 @@ The first visit after a shader changes is slower, because the computer has to bu
 | `toast.py` | The Toast mech: joints and every part |
 | `berry.py` | The Berry mech, with its rifle, thorn blade and shield |
 | `sushi.py` | The Sushi mech: four legs, rocket pods, cryo cannon, swordfish saber and shield |
-| `gecko.py`, `hare.py`, `boar.py`, `eel.py` | The Chili Gecko, the Ration Hare, the Truffle Boar, and the Citrus Eel that has no pilot yet, each with its shield. Camera views and stance are at the top of each file |
+| `gecko.py`, `hare.py`, `boar.py`, `eel.py` | The Chili Gecko, the Ration Hare, the Truffle Boar and the Citrus Eel, each with its shield. Camera views and stance are at the top of each file |
 | `chassis.py` | Mechanical parts those four share: springs, louvres, weapon sockets, shield handles |
 | `tissue.py` | Their food: chili, dried meat and pressed grain, truffle and gills, citrus |
 | `organic.py` | Berries, brambles, leaves, wing skin, salmon, rice and roe |
@@ -213,6 +213,7 @@ The first visit after a shader changes is slower, because the computer has to bu
 | `ember.py` | What the Chili Gecko sets alight: blades, drills, a lash, a ladle and a mortar |
 | `haul.py` | What the Ration Hare ties together: the long drill, shears, two that fly back, a ladle and a thorn cannon |
 | `blight.py` | What the Truffle Boar grows and hexes: a sickle and its war version, a ladle and a knife |
+| `livewire.py` | What the Citrus Eel puts under current: a wrench, a chainsaw, a ladle, and a launcher for leftovers |
 | `drones.py` | Parts that all drones share: sensor heads, legs, blade feathers, thrusters, segmented tails. It also lists the family files |
 | `spirits.py`, `dumplings.py`, `swarm.py`, `roost.py`, `hounds.py`, `flock.py`, `vermin.py`, `heavies.py`, `oddities.py` | The drones, one file for each family of the concept pictures. `roost.py` has the eggs and the cockatrices |
 | `export.py` | Bakes the materials to textures and writes the model |

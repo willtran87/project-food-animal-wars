@@ -62,6 +62,7 @@ const FX = {
   chirp: size => { const f = 1500 / Math.sqrt(size); tone('sine', f, f * 1.5, .07, .13); tone('sine', f * 1.25, f * 1.8, .08, .1, .09); },
   squeak: () => { tone('sine', 2100, 3300, .07, .13); tone('sine', 2500, 1700, .11, .11, .08); },
   nibble: () => noise(.03, 2600 + Math.random() * 900, .09, 4),
+  zap: () => { noise(.05, 4400, .12, 3); tone('sawtooth', 1900, 480, .05, .035); },
   gulp: () => { tone('sine', 300, 130, .1, .2); tone('sine', 170, 330, .07, .12, .1); },
 };
 export function sfx(name, x = 1) {

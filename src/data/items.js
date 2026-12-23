@@ -1,4 +1,5 @@
-// Every item in the game. Footprint maps: '#' cell, '*' star slot, '+' diamond slot, '.' nothing.
+// Every item in the game. Footprint maps: '#' cell, '*' star slot, '+' diamond slot, '~' cell it can put under current, '.' nothing.
+// arcs: the paths of its arcs, each from one of its cells: '0,0:n n ne' starts at column 0, row 0 of the map and walks up, up, and up to the right.
 //
 // Effects are data, read by core/fight.js (rules) and core/text.js (tooltips), so a tooltip can
 // never disagree with what the item does.
@@ -7,16 +8,18 @@
 //            {self:{maxCharge, regen, healing, hull, ...}, kit}                              buffs the pilot
 //            {aura:'worn', of, exactly:n}  buffs what the mech wears, if that is exactly n   {flavour:true}  each copy has its own flavours (def.flavours of them)
 //            {retag:<tag>, of}  changes the tags of its neighbours   {also:<tag>, of}  adds one   {lend:<id>, star, add:<effect>}  gives another item an effect
-//   shop     {shop:{scrap|gland|find|melt|pack|prize|fee|age|smash|make|burn}}  when the shop opens   read by core/run.js,
+//            {lit:true} an aura that only works while an arc is on the item, or an effect that does; {lit:false} one that does not then
+//   shop     {shop:{scrap|gland|find|melt|pack|prize|fee|age|smash|make|gift|burn}}  when the shop opens   read by core/run.js,
 //            {hatch:{sale, salvage, limit, lift, swap, racks, rackSale, ...}}  changes the offers  only while racked
 //            {stock:<class>|'all'|'none'|'gland'|'plate'|'critters'}  what else the hatch sells
-//            {buy:{open|split|get|gland|crate}}  when you buy it     {hatches:{into, after}}  after some rounds on a rack
+//            {buy:{open|split|into|get|gland|crate|shelf}}  when you buy it     {hatches:{into, after}}  after some rounds on a rack
+//            {manual:true}  gear does not fuse by itself     {winds:true}  selling it fuses everything that can be
 //            {link:true} on the rail and the tickets: the star points to the next in the chain, see chain() in core/grid.js
-//   trigger  {on:<event>, at:'+', chance, nth, use:{broth:2}, cd, above, under, once, wait, do:[[action, ...args]], consume}
+//   trigger  {on:<event>, at:'+', chance, nth, use:{broth:2, charge:1}, cd, above, under, once, most:n, wait, do:[[action, ...args]], consume}
 // Events: start every hit attack crit miss foeMiss struck below both empty at healed armored dealt gained spent reach ready meltdown inUsed
 //         star starHit starCrit starDealt starUsed starArmor starBlock (what a neighbour does)
 //         rage (the mech is cornered) fall (a hit would take it down) down (it did) slip (the attack would miss) inflicted starGained starSpent
-//         served (a ticket, if: 'first'|'even'|'odd'|'unique' by its place on the rail) ticket (one was served) inAct (gear on this rack triggers) foeBelow
+//         served (a ticket, if: 'first'|'even'|'odd'|'unique' by its place on the rail) ticket (one was served) inAct (gear on this rack triggers) foeBelow caught (an arc comes to it)
 // Conditions: rage (only while cornered), with / lack: [<what>, n] (at least / less than n of it), above, under, chancePer:{<buff>:x}
 // Amounts: a number, [from, to], or {per:<buff>|'foe:frost'|'foe:debuffs'|'free'|'stars'|'dealt'|'missing'|'own'|'acts'|'first'|'held'|'grown'|'armor', of, base, x, max} or {per:{<buff>:x}, base}. free: empty rack slots under its stars
 
@@ -75,6 +78,10 @@ bag('rootcrate', 'Rooting Crate', 'u', 6, ['##', '##'], { shop: false, cls: 'boa
   fx: [{ on: 'every', do: [['stirIn', 'weapon', { dmgPct: .08, save: .05 }, 10]] }] });
 bag('cellarvault', 'Cellar Vault', 'u', 6, ['####', '####'], { shop: false, cls: 'boar',
   fx: [{ on: 'inAct', of: 'any', chance: .4, do: [['inflict', 'rot', 1]] }] });
+bag('geardrawer', 'Gear Drawer', 'u', 6, ['####', '####'], { shop: false, cls: 'eel',
+  fx: [{ manual: true }, { shop: { gift: ['clockgear'] } }] });
+bag('chargingdock', 'Charging Dock', 'u', 6, ['###', '###'], { shop: false, cls: 'eel',
+  fx: [{ on: 'at', t: 5, do: [['resend', 1.5]] }] });
 
 // ---------------------------------------------------------------- weapons
 const wpn = (id, name, r, cost, type, map, dmg, charge, acc, cd, sockets, fx = [], extra = {}) =>
@@ -316,6 +323,7 @@ patch('patchsushi', 'Tidewalker Patch', 'sushi', [{ on: 'every', do: [['gain', '
 patch('patchgecko', 'Emberline Patch', 'gecko', [{ shop: { make: 'spark', price: 1, chance: .65 } }]);
 patch('patchhare', 'Longhaul Patch', 'hare', [{ hatch: { cord: .4 } }]);
 patch('patchboar', 'Rootbreaker Patch', 'boar', [{ on: 'every', do: [['hex', 1]] }], { cd: 3 });
+patch('patcheel', 'Livewire Patch', 'eel', [{ shop: { gift: ['clockgear', 'lemoncell'] } }]);
 patch('fleetpass', 'Fleet Pass', 'all', [{ on: 'at', t: 7, do: [['random', 6]] }]);
 patch('straytag', 'Stray Tag', 'none', [{ shop: { find: 2 } }, { on: 'every', do: [['armor', 4]] }], { cd: 3 });
 
@@ -425,7 +433,7 @@ stone('rancid', 'Rancid Crystal', 'e', 7, { weapon: [{ on: 'hit', do: [['sour', 
 stone('gus', 'Gallstone Gus', 'u', 10, { weapon: [{ on: 'hit', do: [['dmg', 5]] }], armor: [{ on: 'every', cd: 5, do: [['random', 1]] }], loose: [{ shop: { age: 1 } }] }, { tags: ['bio'] });
 
 // ---------------------------------------------------------------- Toast Tortoise
-const T = { cls: 'toast' }, B = { cls: 'berry' }, S = { cls: 'sushi' }, G = { cls: 'gecko' }, H = { cls: 'hare' }, O = { cls: 'boar' };
+const T = { cls: 'toast' }, B = { cls: 'berry' }, S = { cls: 'sushi' }, G = { cls: 'gecko' }, H = { cls: 'hare' }, O = { cls: 'boar' }, E = { cls: 'eel' };
 eat('butter', 'Butter Pat', 'c', 2, F1, 4, [{ do: [['armor', 2]] }, { chance: .35, do: [['resist', 1]] }], T);
 wpn('baguette', 'Baguette Bludgeon', 'c', 5, 'melee', ['#', '#', '#'], [3, 6], 1.4, .85, 1.7, 1, [{ on: 'hit', do: [['armor', 2]] }], T);
 acc('crouton', 'Crouton Caltrops', 'r', 5, ['##'], [{ on: 'start', do: [['gain', 'barbs', 2]] }], T);
@@ -694,6 +702,44 @@ ticket('tsambuca', 'Flaming Sambuca', 'l', 5, [{ do: [['dmg', { per: 'before', b
 ticket('tsurprise', "Chef's Surprise", 'g', 4, [{ do: [['random', 7]] }, { do: [['calm', { per: 'pairs', x: 1 }]] }]);
 ticket('trisotto', 'Black Risotto', 'g', 5, [{ do: [['gain', 'broth', { per: 'before', x: 4 }]] }, { do: [['purge', 3]] }]);
 
+// ---------------------------------------------------------------- Eel: arcs that walk through the racks, and gear that is pushed closer to triggering
+const ARC = ['arc', { speed: [.1, .05] }]; // what the plain ones do to the gear under them
+acc('lemoncell', 'Lemon Cell', 'c', 2, ['#'], [{ on: 'start', do: [ARC] }], { ...E, arcs: ['0,0:n n n n'], tags: ['tech'] });
+acc('clockgear', 'Clock Gear', 'r', 2, RING, [{ winds: true }, { on: 'start', do: [['armor', { per: 'stars', of: 'made', x: 5 }]] }], { ...E, tags: ['tech'] });
+acc('fusewire', 'Fuse Wire', 'r', 2, ['#'], [{ on: 'caught', lack: ['sizzle', 20], do: [['gain', 'sizzle', 3]] }], { ...E, tags: ['hot', 'tech'] });
+acc('coppercoil', 'Copper Coil', 'e', 3, ['#'], [{ on: 'caught', most: 10, do: [['pilfer', 2]] }, { buy: { shelf: 'lemoncell' } }], { ...E, tags: ['tech'] });
+acc('arcsplitter', 'Arc Splitter', 'e', 4, ['#'], [{ on: 'caught', once: true, do: [['arc', { twin: [.1, .05] }]] }, { on: 'at', t: 5, use: { sizzle: 3 }, do: [['gain', 'lock', 5], ['armor', 30]] }], { ...E, arcs: ['0,0:e n n e e s', '0,0:w s s w w n'], tags: ['tech'] });
+acc('pangenerator', 'Pan Generator', 'r', 6, ['#', '#'], [{ on: 'start', do: [ARC] }, { on: 'every', use: { charge: .8 }, do: [ARC] }], { ...E, cd: 4.5, arcs: ['0,0:n nw n ne e'], ...fused(['skillet', 'lemoncell']), tags: ['hot', 'tech'] });
+acc('floodlight', 'Floodlight', 'e', 11, ['*****', '.***.', '..*..', '..#..', '..#..'], [{ on: 'at', t: 5, do: [['inflict', 'ash', 8, 8]] }, { aura: '*', lit: true, of: 'any', speed: .45 }], { ...E, ...fused(['brand', 'coppercoil']), tags: ['hot', 'tech'] });
+acc('breakfast', 'Breakfast Machine', 'g', 8, ['###*'], [{ aura: '*', of: 'any', speed: -.1 }, { on: 'below', pct: .7, do: [['push', 2, 3], ['heal', 12], ['arc', { twin: [.5, .1] }]] }], { ...E, arcs: ['1,0:n n ne e e', '1,0:s s se e e'], ...fused(['thermos', 'arcsplitter']), tags: ['hot', 'tech'] });
+acc('feedingmachine', 'Feeding Machine', 'g', 6, ['##', '#*'], [{ aura: '*', of: 'food', speed: 1 }, { aura: '*', lit: true, of: 'food', speed: .5 }, { aura: 'all', lit: true, of: 'food', speed: .3 }], { ...E, ...fused(['mitts', 'fusewire']), tags: ['tech'] });
+acc('stinkbomb', 'Stink Bomb', 'l', 8, ['#'], [{ on: 'at', t: 10, do: [['inflict', 'rot', 20], ['suffer', 'rot', 12]] }, { on: 'caught', do: [['sooner', 1.5]] }], { ...E, ...fused(['fusewire', 'can', 'marinade']), tags: ['toxic', 'tech'] });
+acc('springrack', 'Spring Rack', 'l', 7, ['**', '**', '##', '##'], [{ aura: '*', of: 'any', speed: -.1 }, { on: 'at', t: 7.2, do: [['hurryStars', 2.5], ['stir', 'any', { speed: .45 }, 1]] }, { on: 'caught', do: [['sooner', 1]] }], { ...E, ...fused(['buckler', 'coppercoil']), tags: ['tech'] });
+eat('potatoslice', 'Potato Slice', 'r', 2, F1, 5, [{ lack: ['charge', 2.5], do: [['charge', .5]] }], E);
+eat('potatocrisp', 'Potato Crisp', 'e', 2, F1, 5, [{ with: ['charge', 2.5], do: [['gain', 'mend', 1]] }, { lack: ['charge', 2.5], do: [['charge', .5]] }], { ...E, ...fused(['potatoslice'], ['kiln']) });
+eat('electricpeaches', 'Electric Peaches', 'r', 3, F2, 5, [{ use: { broth: 2 }, do: [['heal', 10], ['charge', 2]] }], { ...E, ...fused(['peaches'], ['citrine']), tags: ['tech'] });
+wpn('wrench', "Plumber's Wrench", 'e', 9, 'melee', ['*', '#', '#', '+'], [4, 7], 1, .9, 1.6, 2, [{ on: 'hit', do: [['stir', 'any', { twin: .1 }, 10], ['stirEnd', 'any', { crit: .1 }, 10]] }], { ...E, ...fused(['saber', 'clockgear']), tags: ['tech'] });
+wpn('chainsaw', 'Arc Chainsaw', 'l', 10, 'melee', ['##', '##'], [3, 5], .5, .95, .85, 2, [{ on: 'hit', do: [['shred', 4]] }, { on: 'hit', lit: false, do: [['gnaw', .05]] }, { on: 'hit', lit: true, do: [['gnaw', .05, true]] }], { ...E, ...fused(['saw', 'coppercoil']), tags: ['tech'] });
+wpn('stormladle', 'Storm Ladle', 'l', 12, 'melee', ['#', '#', '#', '#'], [6, 9], 1, .9, 1.6, 2, [{ on: 'attack', use: { broth: 3 }, do: [['grow', 2]] }, { on: 'attack', nth: 3, do: [['arc', { dmg: [3, 1] }, { of: 'weapon', every: 1.5 }]] }], { ...E, arcs: ['0,0:e se ne se s sw'], ...fused(['ladle', 'lemoncell']), tags: ['tech'] });
+wpn('leftovers', 'Leftover Launcher', 'g', 11, 'ranged', ['###', '###'], [3, 27], 1.2, .7, 2.5, 2, [{ on: 'hit', most: 5, use: { sizzle: 1 }, do: [['gain', 'lock', 2], ['armor', 25], ['stun', .6], ['daze', .3]] }], { ...E, ...fused(['brass', 'arcsplitter']), tags: ['tech'] });
+const CRYSTAL = { hatch: { crystals: .12 } };
+acc('poweredshell', 'Powered Carapace', 'g', 14, ['.**.', '*##*', '*##*', '*##*', '.**.'], [{ on: 'start', do: [['armor', 65]] }, { on: 'every', use: { broth: 4 }, do: [['cleanse', 2], ['armor', 25]] }, { per: '*', of: 'brew', speed: .1 }, CRYSTAL], { ...E, type: 'armor', cd: 2.2, sockets: 3, ...fused(['carapace', 'citrine']), tags: ['bio', 'tech'] });
+acc('wiredcolander', 'Wired Colander', 'l', 8, ALONG, [{ on: 'start', do: [['guard', .25, 4], ['gain', 'broth', 2]] }, { on: 'caught', do: [['gain', 'broth', 1]] }, { aura: '*', of: 'brew', twin: .15 }, { self: { calmChance: .2, stunResist: .2 } }, CRYSTAL], { ...E, type: 'helmet', sockets: 1, ...fused(['colander', 'citrine']), tags: ['tech'] });
+acc('arcboots', 'Arc Boots', 'l', 8, ['.**.', '****', '.##.'], [{ on: 'below', pct: .7, use: { broth: 2 }, do: [['gain', 'lock', 3], ['gain', 'spice', 2], ['armor', 30], ['rushStars', .3, 3]] }, CRYSTAL], { ...E, type: 'boots', sockets: 1, ...fused(['boots', 'citrine']), tags: ['tech'] });
+dumpling('potatodumpling', 'Potato Dumpling', 'l', 9, 6, [], ['potatocrisp'], { ...E, fx: [{ on: 'star', of: 'any', nth: 6, with: ['charge', 2.5], do: [['gain', 'mend', 2]] }, { on: 'star', of: 'any', nth: 6, lack: ['charge', 2.5], do: [['charge', 1.7]] }] });
+dimsum('sparkling', 'Sparkling Dim Sum', 54, [['heal', 40], ['charge', 2], ['gain', 'mend', 1]], 'potatodumpling', { ...E, tags: ['bio', 'tech'] });
+acc('clockmoth', 'Clockwork Moth', 'l', 8, ['*##*', '.**.'], [{ on: 'every', use: { charge: 1.5 }, do: [['gain', 'leech', 3]] }, { on: 'every', with: ['lock', 10], use: { lock: 1 }, do: [['gain', 'leech', 3]] }, { aura: '*', lit: true, of: 'weapon', sap: .2 }], { ...E, type: 'critter', cd: 3, ...fused(['pump'], ['clockgear']), tags: ['tech'] });
+acc('scrounger', 'Scrounger Bot', 'l', 6, ['##', '##'], [{ shop: { find: 7 } }, { on: 'every', do: [['gain', 'lock', 1], ['gain', 'sizzle', 1], ['tire', .5]] }, { on: 'caught', do: [['rest']] }], { ...E, type: 'critter', cd: 1.9, ...fused(['magnet'], ['fusewire']), tags: ['hot', 'tech'] });
+cockatrice('thundercock', 'Thunder Cockatrice', 12, 1.9, [{ on: 'every', do: [['dmg', [8, 12]]] }, { on: 'every', nth: 3, do: [['flash', 2, .2]] }], ['lemoncell'], { ...E, map: ['....~~', '###~~~', '###~~~', '....~~'], tags: ['bio', 'hot', 'tech'] });
+acc('autochef', 'Auto-Chef', 'g', 45, ['.***.', '*###*', '*###*', '*###*', '.***.'], [{ on: 'every', do: [['dmg', [16, 22]]] }, { on: 'every', use: { broth: 3 }, do: [['inflict', 'ash', 5, 2], ['cleanse', 4]] }, { on: 'every', chance: .45, use: { broth: 1 }, do: [['stun', .5]] }, { on: 'below', pct: .7, do: [['armor', 120], ['guard', .25, 6], ['rushStars', .3, 6]] }],
+  { ...E, type: 'critter', cd: 2.2, sockets: 4, ...fused(['poweredshell', 'wiredcolander', 'arcboots', 'thunder']), tags: ['hot', 'tech'] });
+// the four parts of the Stock Cube Block. What one of them has pushed takes far less from the others
+const cube = (id, name, fx) => acc(id, name, 'u', 2, ['*', '#'], [fx], { ...E, shop: false });
+cube('beefcube', 'Beef Stock Cube', { on: 'gained', of: 'buffs', nth: 7, most: 10, do: [['push', .2], ['random', 1]] });
+cube('fishcube', 'Fish Stock Cube', { on: 'foeBelow', pct: .5, do: [['push', 1.5], ['cloy', .35]] });
+cube('goldcube', 'Golden Stock Cube', { on: 'below', pct: .5, do: [['push', 2], ['heal', { per: { mend: 4 }, base: 30 }]] });
+cube('vegcube', 'Vegetable Stock Cube', { on: 'at', t: 8, do: [['pushPart', .75], ['gain', 'barbs', 10]] });
+
 // ---------------------------------------------------------------- neutral godly
 wpn('siege', 'Siege Breaker', 'g', 15, 'ranged', ['####', '.##.'], [28, 36], 2.8, .9, 2.8, 4, [{ on: 'hit', chance: .3, do: [['stun', .6]] }], { pierce: .5, tags: ['tech'] });
 add('bulkhead', 'Bulkhead Door', 'g', 11, 'shield', ['##', '##', '##'], { sockets: 3, tags: ['tech'],
@@ -737,6 +783,14 @@ acc('grinjar', 'Grinning Jar', 'u', 10, ['#', '#'], [{ on: 'every', do: [['melt'
 acc('midnightsnack', 'Midnight Snack', 'u', 10, RING, [{ on: 'start', do: [['gain', 'leech', 5]] }, { aura: '*', of: 'weapon', sap: .3, plus: { of: 'blood', sap: .1 } }], { ...core('boar', 'Midnight'), tags: ['bio'] });
 acc('trufflesnake', 'Truffle Snake', 'u', 10, ['##', '##'], [{ self: { stickRot: .04 } }, { on: 'start', do: [['inflict', 'rot', 4]] }, { on: 'every', do: [['inflict', 'rot', 1]] }], { ...core('boar', 'Serpent'), type: 'critter', cd: 1.7, tags: ['bio', 'toxic'] });
 wpn('hexknife', 'Hexed Paring Knife', 'u', 10, 'melee', ['.*.', '*#*', '*#*', '.*.'], [5, 8], .5, .95, 1.3, 2, [{ on: 'hit', do: [['hex', 2]] }, { boost: { critPer: { 'foe:debuffs': .01 } } }, { aura: '*', of: 'weapon', critPer: { 'foe:debuffs': .01 } }], { ...core('boar', 'Hex'), tags: ['bio'] });
+
+acc('cubeblock', 'Stock Cube Block', 'u', 10, ['##', '##'], [{ buy: { into: ['beefcube', 'fishcube', 'goldcube', 'vegcube'] } }], core('eel', 'Stockpot'));
+acc('testkitchen', 'Test Kitchen', 'u', 10, ['.***.', '*###*', '.***.'], [['sizzle', 4, 'hot'], ['barbs', 7, 'bio', 'sizzle', 4], ['mend', 8, 'fresh', 'barbs', 6], ['leech', 10, 'blood', 'mend', 8], ['spice', 11, 'tech', 'leech', 10]]
+  .map(([k, base, of, from, n], i) => ({ on: 'at', t: [2, 4, 6, 8, 12][i], ...(from && { use: { [from]: n } }), do: [['gain', k, { per: 'stars', of, base, x: 1 }]] })), { ...core('eel', 'Chemist'), tags: ['hot', 'tech'] });
+acc('citrine', 'Citrine Crystal', 'u', 10, ['#'], [{ on: 'start', do: [['arc', {}, { reach: ['broth', 2, 'brew', 3] }]] }, { on: 'every', do: [['arc', {}, { reach: ['broth', 2, 'brew', 3] }]] }, { on: 'every', use: { broth: 4 }, do: [['dmg', [15, 20]]] }, CRYSTAL], { ...core('eel', 'Citrine'), cd: 3, arcs: ['0,0:n n', '0,0:e e e', '0,0:s s', '0,0:w w w'], tags: ['tech'] });
+acc('arctower', 'Arc Tower', 'u', 10, ['.*.', '*#*', '*#*', '*#*', '.*.'], [{ on: 'every', do: [['dmg', [9, 13]], ['store', 3]] }, { on: 'caught', do: [['store', 3]] }, { on: 'at', t: 4, do: [['unleash', 3]] }, { hatch: { saleOf: { tech: .4 } } }], { ...core('eel', 'Stormcaller'), cd: 2, tags: ['tech'] });
+acc('juicersuit', 'Juicer Suit', 'u', 10, ['##', '##', '##'], [{ self: { regen: -1 } }, { on: 'start', do: [['armor', 160]] }, { on: 'healed', nth: 10, do: [['charge', 1]] }, { on: 'armored', nth: 10, do: [['charge', .7]] }, { on: 'caught', do: [['armor', 5]] }, { on: 'every', with: ['charge', 4], use: { charge: 1 }, do: [['gain', 'spice', 2]] }, { on: 'every', lack: ['charge', 4], do: [['armor', 40]] }],
+  { ...core('eel', 'Juicer'), type: 'armor', cd: 3, sockets: 6, tags: ['tech'] });
 
 // ---------------------------------------------------------------- tunings (sold in rounds 3 and 10, one each time)
 const tuning = (id, name, rounds, fx, extra = {}) => add(id, name, 'u', extra.cost || 5, 'tuning', ['#'], { shop: false, rounds, fx, ...extra }); // extra.map: with stars
@@ -801,14 +855,19 @@ tuning('mushcellar', 'Mushroom Cellar', [3, 10], [{ shop: { sprout: { of: 'toxic
 tuning('toxicprecision', 'Toxic Precision', [3, 10], [{ self: { rotCrit: .05 } }, { on: 'starDealt', of: 'weapon', nth: 5, chance: .25, do: [['inflict', 'rot', 1]] }], { ...B, also: 'boar', map: RING, tags: ['toxic'] });
 tuning('badbroth', 'Bad Broth', [3, 10], [{ on: 'every', use: { broth: 1 }, do: [['worst', 4]] }], { ...S, also: 'boar', cd: 2.5 });
 
+tuning('highvoltage', 'High Voltage', [3, 10], [{ on: 'every', do: [['dmg', { per: 'acts', base: 10, x: 7 }], ['inflict', 'ash', 3]] }, { on: 'caught', most: 10, do: [['haste', .15]] }], { ...E, cd: 7.5, tags: ['tech'] });
+tuning('freeenergy', 'Free Energy', [3, 10], [{ self: { spare: 2 } }, { on: 'every', do: [['recoup', .3]] }, { per: '*', of: 'tech', speed: .3 }], { ...E, cd: 8, map: CROSS, tags: ['tech'] });
+tuning('heatexchange', 'Heat Exchange', [3, 10], [{ on: 'every', with: ['sizzle', 20], use: { charge: .7 }, do: [['random', 5]] }, { on: 'every', lack: ['sizzle', 20], use: { charge: .7 }, do: [['gain', 'sizzle', 4]] }, { per: '*', of: 'food', speed: .25 }], { ...G, also: 'eel', cd: 4.7, map: ['***#***'], tags: ['hot'] });
+tuning('spinwheel', 'Spin the Wheel', [3, 10], [{ on: 'every', do: [['spin', [['sizzle', 2], ['lock', 3], ['mend', 2], ['broth', 4]]]] }], { ...H, also: 'eel', cd: 3.8 });
+
 // ---------------------------------------------------------------- more tags, by what the food or the graft is
 const TAGGED = {
-  fresh: 'consomme2 greens giantgreens greensling beet beetling wildberry orchardcock firefly luckyjar bookseaweed sachetstock lanternfish lotus sprig peaches honey coral kelp cobbler mender stock consomme conch crownroast sugar arccutter cathedral pricklypear',
-  brew: 'illladle covenkettle inklotus trisotto brothflask2 consomme2 badbroth magpieladle brineegg brinecock teaegg teacock fireladle backdraft spikedladle brambleladle mochiladle booksoup sachetstock blueberrysight deepsea lanternfish paste roe miso cistern ironbroth marrowbroth thermos stock hotroe wasabi phase phoenix boil slop stew swordfish brothcore ladle venomladle ghostshiv brothdrinker everflame samovar stockpot brothflask consomme popimp blackout moonlit',
-  blood: 'warsickle tonic2 ttable tsteak midnightsnack thorncannon sausagechain sharkbrand pearl goldencrust leechpod siphon pump tonic bloodling bloodplate carrion bramble splicer bloodletter freezerfang brothdrinker blackthorn blood1 blood2 blood3 blood4 blood5',
-  spoiled: 'deathcap hexflask hexflask2 marinade2 illladle shroomling blacktruffle crow weepjar grinjar tsentback trufflesnake centuryegg centurycock nightshadebow sachetgarlic bookink crossedsticks spore fermenter kimchi scrambler messrat ratking sporelob nightshade rotbore marinade shade blackout rancid spoiledheart spoiledshell expired pressurehelm thing',
-  loud: 'banjo bell timer shriek whistle brass',
-  dumpling: 'shroomling blacktruffle greensling travellersum chililing firecracker beetling goldencrust wildberry deepsea dumplet dumpling bloodling ironling mochi fondue steamling kingling',
+  fresh: 'lemoncell electricpeaches juicersuit consomme2 greens giantgreens greensling beet beetling wildberry orchardcock firefly luckyjar bookseaweed sachetstock lanternfish lotus sprig peaches honey coral kelp cobbler mender stock consomme conch crownroast sugar arccutter cathedral pricklypear',
+  brew: 'stormladle citrine electricpeaches cubeblock beefcube fishcube goldcube vegcube illladle covenkettle inklotus trisotto brothflask2 consomme2 badbroth magpieladle brineegg brinecock teaegg teacock fireladle backdraft spikedladle brambleladle mochiladle booksoup sachetstock blueberrysight deepsea lanternfish paste roe miso cistern ironbroth marrowbroth thermos stock hotroe wasabi phase phoenix boil slop stew swordfish brothcore ladle venomladle ghostshiv brothdrinker everflame samovar stockpot brothflask consomme popimp blackout moonlit',
+  blood: 'clockmoth sparkling warsickle tonic2 ttable tsteak midnightsnack thorncannon sausagechain sharkbrand pearl goldencrust leechpod siphon pump tonic bloodling bloodplate carrion bramble splicer bloodletter freezerfang brothdrinker blackthorn blood1 blood2 blood3 blood4 blood5',
+  spoiled: 'stinkbomb deathcap hexflask hexflask2 marinade2 illladle shroomling blacktruffle crow weepjar grinjar tsentback trufflesnake centuryegg centurycock nightshadebow sachetgarlic bookink crossedsticks spore fermenter kimchi scrambler messrat ratking sporelob nightshade rotbore marinade shade blackout rancid spoiledheart spoiledshell expired pressurehelm thing',
+  loud: 'leftovers banjo bell timer shriek whistle brass',
+  dumpling: 'potatodumpling sparkling shroomling blacktruffle greensling travellersum chililing firecracker beetling goldencrust wildberry deepsea dumplet dumpling bloodling ironling mochi fondue steamling kingling',
 };
 for (const tag in TAGGED) for (const id of TAGGED[tag].split(' ')) ITEMS[id].tags = [...ITEMS[id].tags, tag];
 
@@ -856,6 +915,13 @@ export const CLASSES = {
       [['mysterydrop', 3, 2, 0]],
     ],
     blurb: 'Rots its opponent from within, doubles its flasks, and serves tickets one after another.' },
+  eel: { name: 'Citrus Eel', frame: 'Livewire', cores: ['cubeblock', 'testkitchen', 'citrine', 'arctower', 'juicersuit'],
+    packs: [
+      [['geardrawer', 3, 2, 0], ['crate', 1, 2, 0], ['fork', 3, 2, 0], ['lemoncell', 5, 3, 3], ['clockgear', 4, 2, 0], ['sprig', 2, 2, 0], ['hardtack', 5, 2, 0]],
+      [['chargingdock', 3, 2, 0], ['crate', 1, 2, 0], ['crate', 6, 2, 0], ['peashooter', 3, 3, 0], ['lemoncell', 5, 3, 3], ['potatoslice', 2, 3, 0], ['sprig', 6, 2, 0]],
+      [['mysterydrop', 3, 2, 0]],
+    ],
+    blurb: 'Sends arcs through its racks that speed up whatever they pass. Turn a cell, and the power goes elsewhere.' },
 };
 
 /** parts are used up, keep only has to touch, all is both. */

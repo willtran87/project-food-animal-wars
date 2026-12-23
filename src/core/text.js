@@ -73,11 +73,28 @@ function each(v, unit) {
   return `${amount(v)} ${unit}`;
 }
 
+/** What an arc does to the gear under it: {speed: [.1, .05]} is 10%, and 5% more for each further cell. */
+const ride = gives => list(Object.entries(gives).map(([k, [now, more]]) => `${mods({ [k]: now })}, and ${k === 'dmg' ? more : pct(more)} more for each further cell`));
 const during = secs => secs === 'rage' ? ' until it ends' : ` for ${secs}s`;
 const BUFF = n => `buff${n > 1 ? 's' : ''}`;
 const either = parts => parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join('; ')}; or ${parts.at(-1)}`;
 function action([k, x, y, z]) {
   switch (k) {
+    case 'arc': return `send ${y?.reach ? 'an arc down each path' : 'an arc'}${y?.every ? `, a cell every ${y.every}s` : ''}${Object.keys(x || {}).length ? `. ${cap(who(y?.of, 1))} under it: ${ride(x)}` : ''}${y?.reach ? `. Each item it comes to gives ${y.reach[1]} {${y.reach[0]}}, or ${y.reach[3]} if it is ${TAGS[y.reach[2]]}` : ''}`;
+    case 'resend': return `everything inside that sends arcs sends them once more, ${pct(x - 1)} faster`;
+    case 'flash': return `put the cells in front of it under current for ${x}s. Items there trigger ${pct(y)} faster for each of their cells`;
+    case 'store': return 'store an arc';
+    case 'unleash': return `each stored arc moves one item ${x}s closer to triggering, {star} items first, every item only once. Later arcs do so at once`;
+    case 'sooner': return `this goes off ${x}s sooner`;
+    case 'push': return `the {star} item moves ${x}s${y ? `, or ${x + y}s if it is not a weapon,` : ''} closer to triggering${y ? '' : ' (a fifth of that if other gear has pushed it)'}`;
+    case 'pushPart': return `the {star} item moves ${pct(x)} of its cooldown closer to triggering (a fifth of that if other gear has pushed it)`;
+    case 'stirEnd': return `the {dia} ${who(x, 1)} gets ${mods(y)}${z > 1 ? ` (up to ${z} times)` : ''}`;
+    case 'gnaw': return y ? `take ${pct(x)} of your opponent’s buffs` : `strip ${pct(x)} of your opponent’s buffs`;
+    case 'tire': return `this takes ${x}s longer from then on`;
+    case 'rest': return 'this is as quick as at the start again';
+    case 'spin': return `gain ${either(x.map(([b, n]) => `${n} {${b}}`)).replaceAll(';', ',')}, by chance. Twice as much if it is the same as the last time`;
+    case 'daze': return `{stun} yourself for ${x}s`;
+    case 'recoup': return `get back ${pct(x)} of the buffs and {charge} you spent since the last time`;
     case 'gain': return `gain ${each(y, `{${x}}`)}${z ? ` for ${z}s` : ''}`;
     case 'each': return `gain ${x} of every buff`;
     case 'suffer': return `take ${y} {${x}}${z ? ` for ${z}s` : ''}`;
@@ -207,7 +224,8 @@ function mods(f) {
 }
 
 const SELF = {
-  maxCharge: v => `+${v} maximum {charge}`, regen: v => `{charge} refills ${pct(v)} faster`, healing: v => `All healing +${pct(v)}`,
+  maxCharge: v => `+${v} maximum {charge}`, regen: v => v <= -1 ? 'Your {charge} no longer refills by itself' : `{charge} refills ${pct(v)} faster`,
+  spare: v => `+${v} maximum {charge}, empty at battle start`, calmChance: v => `${pct(v)} chance to resist a crit`, healing: v => `All healing +${pct(v)}`,
   hull: v => `+${pct(v)} {hull}`, stunResist: v => `Stuns are ${pct(v)} shorter`, overAim: () => 'Accuracy above 100% becomes crit chance',
   plusHull: v => `+${v} {hull}`, bulkPct: v => `Gear gives ${pct(v)} more {hull}`, overheal: () => 'Healing above full raises your maximum {hull}',
   healHurt: v => `${pct(v)} of your healing also hits your opponent`, regenPer: v => `{charge} refills ${pct(v)} faster for each buff you have`,
@@ -230,9 +248,10 @@ function when(f, def) {
   const nth = f.nth;
   switch (f.on) {
     case 'start': return 'Battle start';
-    case 'every': return `Every ${f.cd || def.cd}s`;
+    case 'caught': return 'An arc comes to this';
+    case 'every': return nth ? `Every ${nth}${nth === 3 ? 'rd' : 'th'} time this triggers` : `Every ${f.cd || def.cd}s`;
     case 'hit': return nth ? `Every ${nth} hits` : 'On hit';
-    case 'attack': return 'On attack';
+    case 'attack': return nth ? `Every ${nth} attacks` : 'On attack';
     case 'crit': return 'On crit';
     case 'miss': return 'On miss';
     case 'foeMiss': return 'Your opponent misses';
@@ -256,7 +275,7 @@ function when(f, def) {
     case 'healed': return `Every ${nth} {hull} healed`;
     case 'armored': return `Every ${nth} {armor} gained`;
     case 'dealt': return `Every ${nth} damage from items`;
-    case 'gained': return nth === 1 ? `Each {${f.of}} gained` : `Every ${nth} {${f.of}} gained`;
+    case 'gained': return f.of === 'buffs' ? `Every ${nth} buffs gained` : nth === 1 ? `Each {${f.of}} gained` : `Every ${nth} {${f.of}} gained`;
     case 'inflicted': return `Every ${nth} {${f.of}} inflicted`;
     case 'spent': return nth === 1 ? `You spend {${f.of}}` : `After ${nth} {${f.of}} spent`;
     case 'reach': return f.all ? `At ${list(Object.entries(f.all).map(([b, n]) => `${n} {${b}}`))}` : f.of === 'debuffs' ? `You carry ${f.min} debuffs` : `At ${f.min} ${pile(f.of)}`;
@@ -277,6 +296,7 @@ const OPENS = {
   melt: v => `melt ${v === 'all' ? 'this and the' : 'the'} {star} items into different gear of the same total value`,
   pack: v => `get gear worth ${pct(v - 1)} more, instead of scrap`,
   prize: n => `grow a budding gland if ${n} Godly or Unique items stand on this`, fee: n => `pay ${n} scrap`, age: n => `it sells for ${n} scrap more`,
+  gift: ids => `find a ${list(ids.map(id => ITEMS[id].name)).replace(' and ', ' or a ')}`,
   make: (id, f) => `${f.chance ? `${pct(f.chance)} chance to ` : ''}pay ${f.price} scrap for a ${ITEMS[id]?.name || 'random Common item'}`,
   burn: n => `everything that stands wholly on this burns into one item worth up to ${n} scrap more. Weapons, shields and gear with fusing off stay`,
   sprout: ({ of, n, id }) => `grow a ${ITEMS[id].name} if ${n} ${who(of, n)} are on your racks`,
@@ -284,6 +304,7 @@ const OPENS = {
 };
 const BUY = {
   open: () => 'it opens and becomes a random fortune', gland: () => 'comes with a budding gland', get: ids => `comes with ${list([ids].flat().map(id => `a ${ITEMS[id].name}`))}`,
+  into: ids => `comes apart into ${list(ids.map(id => `a ${ITEMS[id].name}`))}`, shelf: id => `a ${ITEMS[id].name} takes its place in the hatch`,
   crate: n => `it opens and leaves gear worth ${n} scrap, now and then with a piece of salvage`,
   split: (tags, f) => `splits into two random ${tags.map(t => TAGS[t]).join(' or ')} items worth ${f.from} to ${f.to} scrap each`,
 };
@@ -294,7 +315,7 @@ const HATCH = {
   saleOf: v => list(Object.entries(v).map(([of, n]) => `+${pct(n)} chance that ${`a ${who(of, 1)}`} is half price`)),
   dig: n => `Scrap Magnets find gear worth up to ${n} scrap more`, forged: () => 'fused gear is offered too', refill: () => 'when you buy food, another food takes its place',
   donor: v => `when you buy a gadget, ${pct(v)} chance that a fortune takes its place`, swapUp: n => `swaps give up to ${n} scrap more`, dumplets: v => `${pct(v)} of offers become Dumplets`,
-  eggs: v => `${pct(v)} of offers become eggs`, sooner: () => 'eggs hatch a round sooner', cord: v => `when you buy a ${ITEMS.cord.name}, ${pct(v)} chance that another takes its place`,
+  eggs: v => `${pct(v)} of offers become eggs`, crystals: v => `${pct(v)} of offers become Citrine Crystals`, sooner: () => 'eggs hatch a round sooner', cord: v => `when you buy a ${ITEMS.cord.name}, ${pct(v)} chance that another takes its place`,
 };
 const STOCK = { gland: 'Glands are', egg: 'All eggs are', ticket: 'Tickets are', all: 'Every pilot’s gear is', plate: 'Plates are', none: 'Your own pilot’s gear is no longer', critters: 'Every pilot’s critters are' };
 const cap = t => t.replace(/^[a-z]/, c => c.toUpperCase());
@@ -302,6 +323,8 @@ const cap = t => t.replace(/^[a-z]/, c => c.toUpperCase());
 export function line(f, def) {
   if (f.flavour) return def.flavours > 1 ? `Tastes of ${def.flavours} things at once, and of the first one twice. Keeps the flavours of the rings it is made from.` : `Comes in one of ${Object.keys(FLAVOURS).length} flavours, and you see which after you buy it. Battle start: gain ${list(Object.entries(FLAVOURS).map(([k, [, n]]) => `${n} {${k}}`)).replace(/ and (?=[^,]*$)/, ' or ')}.`;
   if (f.doubles) return `${cap(list(Object.values(ITEMS).filter(d => d.keep?.includes(def.id)).map(d => `a ${ITEMS[d.recipe[0]].name}`)).replace(' and ', ' or '))} that touches this becomes a Double one after the next battle.`;
+  if (f.manual) return 'Your gear does not fuse after battle. Sell a Clock Gear to fuse everything that can be, right away.';
+  if (f.winds) return 'Sell it: everything that can fuse does so right away. Brings no scrap.';
   if (f.idle) return 'Does nothing in battle. Sells for its full price.';
   if (f.drop) return 'A starting pack. It swaps itself for random racks and gear before the first shop.';
   if (f.award) return 'Your reward for starting a run after ten wins.';
@@ -323,7 +346,7 @@ export function line(f, def) {
   if (f.aura === 'worn') return `With exactly ${f.exactly} ${who(f.of)} on the mech: ${mods(f)}.`;
   if (f.aura) {
     const t = { '*': `{star} ${who(f.of)}`, '+': `The {dia} ${who(f.of, 1)}`, in: f.of === 'any' ? 'Items inside' : `${who(f.of)} inside`, all: `All your ${who(f.of)}` }[f.aura];
-    return `${t[0].toUpperCase() + t.slice(1)}: ${mods(f)}${f.plus ? `, and ${pct(f.plus.sap)} more for each {star} ${who(f.plus.of, 1)}` : ''}.`;
+    return `${f.lit ? 'While an arc is on this, ' + t.replace(/^(All|The|Items)/, w => w.toLowerCase()) : t[0].toUpperCase() + t.slice(1)}: ${mods(f)}${f.plus ? `, and ${pct(f.plus.sap)} more for each {star} ${who(f.plus.of, 1)}` : ''}.`;
   }
   if (f.per) return f.other ? `10% faster for each {star} food of another kind.` : `${cap(mods(f))} for each ${f.distinct ? 'different ' : ''}${slot(f)} ${who(f.of, 1)}.`;
   const bits = [];
@@ -333,7 +356,8 @@ export function line(f, def) {
   const [need, limit] = f.with || f.lack || [], state = !need ? '' : need === 'debuffs' ? `, if you have ${f.with ? 'any' : 'no'} debuffs` : `, ${f.with ? 'with at least' : 'below'} ${limit} ${pile(need)}`;
   const chance = f.chancePer ? `${list(Object.entries(f.chancePer).map(([k, v]) => `${pct(v)} chance per ${pile(k)}`))} to ` : f.chance ? `${pct(f.chance)} chance ${f.do?.[0]?.[0] === 'repour' ? 'that ' : 'to '}` : '';
   const only = f.above ? `, above ${pct(f.above)} {hull}` : f.under ? `, below ${pct(f.under)} {hull}` : '';
-  return `${f.rage ? `While Cornered, ${when(f, def).replace(/^[A-Z]/, c => c.toLowerCase())}` : when(f, def)}${only}${state}: ${chance}${cost}${list(bits)}.${f.consume ? ' Used once.' : f.on === 'below' || f.on === 'reach' || f.once ? ' Once per battle.' : ''}`;
+  const lit = f.lit === undefined ? '' : f.lit ? ', while an arc is on this' : ', without an arc on this', most = f.most && !f.consume ? ` Up to ${f.most} times per battle.` : '';
+  return `${f.rage ? `While Cornered, ${when(f, def).replace(/^[A-Z]/, c => c.toLowerCase())}` : when(f, def)}${only}${state}${lit}: ${chance}${cost}${list(bits)}.${f.consume ? ' Used once.' : f.on === 'below' || f.on === 'reach' || f.once ? ' Once per battle.' : ''}${most}`;
 }
 
 /** it: the copy to describe, for gear that comes in flavours. */

@@ -1,11 +1,12 @@
 // Plays a Fight in real time and reports what each item did.
 import { ITEMS } from '../data/items.js';
 import { Fight, DT, BUFFS, DEBUFFS } from '../core/fight.js';
-import { shape, isBag, relations } from '../core/grid.js';
+import { COLS, ROWS, shape, isBag, relations } from '../core/grid.js';
 import { STATUS } from '../core/text.js';
 import { h, icon, stage, card, tastes, note, showTip, hideTip, hint, boxOf } from './dom.js';
 import { itemImg, itemUrl, tiled, socketSpot, PilotView } from './art.js';
 import { outline, pulse, wires } from './links.js';
+import { spark, strike } from './arcs.js';
 import { sfx } from './sound.js';
 
 const SPOT = [{ x: 568, y: 590 }, { x: 1032, y: 590 }], SIZE = 460; // pilot centres and drawn size
@@ -82,10 +83,10 @@ export class Battle {
 
   sideUi(i, who) {
     const s = this.fight.sides[i], { cell: C, x: BX, y: BY } = this.board;
-    const u = { hpFill: h('i.fill'), hpLag: h('i.lag'), hpText: h('b'), armor: h('div.plate', icon('armor'), h('b')), chFill: h('i.fill'), chText: h('b'), chips: h('div.chips'), units: new Map() };
+    const u = { hpFill: h('i.fill'), hpLag: h('i.lag'), hpText: h('b'), armor: h('div.plate', icon('armor'), h('b')), chFill: h('i.fill'), chText: h('b'), chips: h('div.chips'), units: new Map(), sparks: new Map() };
     u.board = h('div.mini', h('div.cells'));
     const rel = relations(s.units.map(x => x.it)), hoses = h('div.layer'), els = new Map(), still = this.app.settings.still;
-    const focus = it => { hoses.replaceChildren(wires(rel, C, { it, still })); outline(u.board, els, rel, it); };
+    const focus = it => { hoses.replaceChildren(wires(rel, C, { it, still, gear: s.units.map(x => x.it) })); outline(u.board, els, rel, it); };
     for (const bags of [true, false]) for (const unit of s.units) if (isBag(unit.it) === bags) {
       const it = unit.it, sh = shape(it.id, it.r);
       const el = h(`div.it${bags ? '' : '.gear'}`, { style: `left:${it.x * C}px;top:${it.y * C}px;width:${sh.w * C}px;height:${sh.h * C}px` }, ...tiled(it.id, it.r, C));
@@ -140,6 +141,7 @@ export class Battle {
       u.board.classList.toggle('stunned', s.stun > 0);
       const heat = f.cornered(s) ? Math.ceil(s.rage - f.t) : 0;
       u.board.classList.toggle('cornered', heat > 0);
+      for (const q of u.units.values()) if (q.lit !== q.unit.lit > 0) q.el.classList.toggle('live', q.lit = q.unit.lit > 0);
       for (const q of u.units.values()) if (q.bar) q.bar.style.transform = `translateY(${q.unit.used || q.unit.gone ? -101 : -100 * Math.min(1, q.unit.p)}%)`;
       const sig = [...BUFFS, ...DEBUFFS].map(k => s.st[k]).join() + heat;
       if (sig !== u.sig) {
@@ -200,6 +202,9 @@ export class Battle {
       case 'charge': if (src) this.float(src, `+${e.n}`, '#ffcb5c', 24, 'charge'); break;
       case 'empty': if (src) { this.float(src, 'no charge', '#f0774a', 22, 'charge'); src.el.animate?.([{ filter: 'grayscale(1)' }, { filter: 'none' }], 400); } break;
       case 'act': pop(); break;
+      case 'arc': this.spark(e); break;
+      case 'flash': this.flash(e, src); break;
+      case 'bolt': this.strike(e); break;
       case 'use': if (src) { pop(); src.el.classList.add('spent'); } break;
       case 'fresh': if (src) { pop(); src.el.classList.remove('spent'); } break;
       case 'rage': this.float({ x: p.x, y: p.y - 110 }, 'cornered', '#ff9a52', 42, 'sizzle', 1.3); sfx('stun'); break;
@@ -213,6 +218,31 @@ export class Battle {
       case 'over': for (const i of e.winner === 'draw' ? [0, 1] : [1 - e.winner]) this.fallen(i); break;
       default:
     }
+  }
+
+  /** An arc on its way: it jumps from cell to cell, grows, and fades where it ends. */
+  spark(e) {
+    const u = this.ui[e.side], C = this.board.cell, old = u.sparks.get(e.arc), gone = e.x === undefined || e.x < 0 || e.y < 0 || e.x >= COLS || e.y >= ROWS;
+    if (gone) { u.sparks.delete(e.arc); if (old) { old.classList.add('out'); setTimeout(() => old.remove(), 220); } return; }
+    const el = old || spark(), at = `translate(${(e.x + .5) * C}px,${(e.y + .5) * C}px) scale(${(.8 + e.n * .09).toFixed(2)})`;
+    el.style.transform = at;
+    if (!old) { u.sparks.set(e.arc, el); u.board.append(el); }
+    if (e.to && !this.app.settings.still) sfx('zap');
+  }
+  /** Everything in a zone comes under current at once. */
+  flash(e, src) {
+    if (!src) return;
+    const { it } = src.unit, C = this.board.cell, el = h('div.layer.flash', ...shape(it.id, it.r).zone.map(c => h('i', { style: `left:${(it.x + c.x) * C}px;top:${(it.y + c.y) * C}px;width:${C}px;height:${C}px` })));
+    this.ui[e.side].board.append(el);
+    sfx('zap'); setTimeout(() => el.remove(), 500 / Math.min(2, this.speed));
+  }
+  /** A tower reaches out to one item, wherever it stands. */
+  strike(e) {
+    const u = this.ui[e.side], C = this.board.cell, [a, b] = [e.uid, e.to].map(id => u.units.get(id)?.unit.it);
+    if (!a || !b) return;
+    const el = strike(a, b, C);
+    u.board.append(el);
+    sfx('zap'); setTimeout(() => el.remove(), 260);
   }
 
   lunge(i) {

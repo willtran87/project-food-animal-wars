@@ -36,11 +36,17 @@ MATS = {
     'cap': ('gloss', '9a3a2c', dict(sss=.25, rough=.22, speck=.1)), 'capB': ('gloss', '8a5a34', dict(sss=.25, rough=.4, speck=.3)), 'gill': ('gloss', 'f0dcb8', dict(sss=.4, rough=.6, speck=0)), 'capP': ('gloss', '6f7a3a', dict(sss=.3, rough=.3, speck=.3)),
     'toad': ('leather', '6f6a3c', dict(crease='3a3a22', worn='a8a05c')), 'toadL': ('leather', 'd9cd94', dict(crease='a08c58', worn='f0e8ba')), 'scale': ('leather', '40303a', dict(crease='1e161c', worn='8a6a6e')), 'scaleL': ('leather', 'c8a878', dict(crease='8a6a48', worn='ecd8ac')),
     'risotto': ('rice', '3a3444', {}), 'ferment': ('gloss', '6d8a2c', dict(sss=.35, rough=.05, speck=.3, core='c6e24a')), 'hex': ('gloss', '7a3fb0', dict(sss=.4, rough=.05, speck=.2, core='d08cff')),
+    # the Eel's kitchen battery
+    'zest': ('gloss', 'f0a800', dict(sss=.2, rough=.3, speck=.3)), 'pith': ('gloss', 'fbf2d2', dict(sss=.4, rough=.6, speck=0)), 'pulp': ('gloss', 'ffae00', dict(sss=.3, rough=.05, speck=.15, core='ffc800')), 'limeZ': ('gloss', '5f9e2c', dict(sss=.25, rough=.3, speck=.35)),
+    'citrine': ('gloss', 'ff8a00', dict(sss=.3, rough=.03, speck=0, core='ffb400')), 'gVolt': ('glow', 'ffc400', dict(hot='ffe636')), 'porc': ('enamel', 'eef1ea', {}), 'navyE': ('paint', '223a66', dict(chip='8fa3b8')), 'lemonE': ('paint', 'f0bd1a', dict(chip='4b5a5c')),
+    'spud': ('leather', 'bd8d4c', dict(crease='7a5226', worn='dcb877')), 'potato': ('gloss', 'f4dfa0', dict(sss=.45, rough=.45, speck=.15)), 'crisp': ('gloss', 'eda21c', dict(sss=.25, rough=.35, speck=.35)), 'crispD': ('gloss', 'c4701a', dict(sss=.2, rough=.4, speck=.4)),
+    'cubeB': ('crust', '7c3a1e', {}), 'cubeF': ('crust', 'd8c094', {}), 'cubeG': ('crust', 'f0b42e', {}), 'cubeV': ('crust', '7f9a38', {}),
     # food
     'cookie': ('crust', 'd79a4e', {}),   'clay': ('bone', 'b9683c', {}), 'smoke': ('gloss', '6f6a68', dict(sss=.5, rough=.85, speck=0)),
     'roast': ('gloss', 'b85a1c', dict(sss=.3, rough=.12, speck=.3, core='f2a23c')),
     'crust':  ('crust', '8f5226', {}),   'crustD': ('crust', '5c3119', {}), 'bread': ('bread', 'e2ab5c', {}), 'crumb': ('bread', 'f5d692', {}),
     'skinG':  ('leather', '78a94a', dict(crease='3a6a2e', worn='b9d878')), 'skinGL': ('leather', 'b3cd6e', dict(crease='78994a', worn='dcebA0')),
+    'eelS':   ('leather', '3a5288', dict(crease='1a2746', worn='86a4dc')), 'eelY':   ('leather', 'f2bd2a', dict(crease='b0761a', worn='ffe68a')),
     'skinO':  ('leather', 'e8862c', dict(crease='a8481a', worn='ffc468')), 'skinOL': ('leather', 'f7d28e', dict(crease='d08a4a', worn='fff0c4')),
     'furBrown': ('fur', '9a6232', dict(root='54301a')), 'furAsh': ('fur', 'a59a8a', dict(root='5c5450')), 'furCream': ('fur', 'f0e2c4', dict(root='b79c78')),
     'forkY': ('glow', 'f2a013', dict(hot='ffc93a')), 'spoonC': ('glow', '1fa9bd', dict(hot='6fe6f0')), 'spoonD': ('gloss', '17707e', dict(sss=.1, rough=.3, speck=0)),  # the marks of linked slots

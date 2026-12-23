@@ -15,7 +15,7 @@ sys.path.insert(0, HERE)
 import bpy  # noqa: E402
 import kit  # noqa: E402
 import models_armour, models_food, models_fused, models_gadgets, models_pilots_gear, models_racks, models_shop, models_weapons  # noqa: E402,E401,F401
-import models_cores, models_counter, models_critters, models_ember, models_galley, models_haul, models_orchard, models_smithy, models_table, models_truffle  # noqa: E402,E401,F401
+import models_citrus, models_cores, models_counter, models_critters, models_ember, models_galley, models_haul, models_orchard, models_smithy, models_table, models_truffle  # noqa: E402,E401,F401
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 FOOT = json.load(open(os.path.join(ROOT, 'art', 'footprints.json'), encoding='utf8'))

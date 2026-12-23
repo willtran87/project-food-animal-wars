@@ -531,3 +531,14 @@ test('a Mushroom Cellar grows a kimchi for two toxic foods', () => {
   const run = bare('boar'); run.stash = []; run.round = 2; rack(run, 'mushcellar', 2, 2); rack(run, 'kimchi', 4, 2); R.enterShop(run); assert.equal(run.stash.length, 0);
   rack(run, 'kimchi', 5, 2); R.enterShop(run); assert.deepEqual(run.stash.map(i => i.id), ['kimchi']);
 });
+
+test('a Gear Drawer brings a Clock Gear, and nothing fuses until you sell one', () => {
+  const run = bare('eel', 3); run.stash = []; assert.ok(run.items.some(i => i.id === 'geardrawer')); run.round = 2; R.enterShop(run); assert.deepEqual(run.stash.map(i => i.id), ['clockgear']);
+  rack(run, 'saw', 3, 2); rack(run, 'coppercoil', 5, 2); R.nextRound(run); assert.equal(run.fused.length, 0); assert.ok(run.items.some(i => i.id === 'saw'));
+  const scrap = run.scrap, gear = run.stash.find(i => i.id === 'clockgear'); assert.equal(R.sellValue(gear), 0); R.sell(run, gear.uid); assert.equal(run.scrap, scrap); assert.ok(run.items.some(i => i.id === 'chainsaw') && !run.items.some(i => i.id === 'coppercoil'));
+});
+
+test('a Stock Cube Block comes apart, and a Copper Coil leaves a Lemon Cell behind', () => {
+  const run = bare('eel', 3); run.stash = []; run.menu = null; run.scrap = 60; run.shop = [{ id: 'coppercoil', sale: false, held: false }]; assert.equal(R.buy(run, 0).id, 'coppercoil'); assert.equal(run.shop[0].id, 'lemoncell');
+  run.stash = []; run.shop = [{ id: 'cubeblock', sale: false, held: false }]; R.buy(run, 0); assert.deepEqual(run.stash.map(i => i.id).sort(), ['beefcube', 'fishcube', 'goldcube', 'vegcube']);
+});

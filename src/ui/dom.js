@@ -1,8 +1,9 @@
 import { ITEMS, CLASSES, RARITY, RECIPES } from '../data/items.js';
 import { describe, describeSocket, tagsOf, STATUS, TYPES, PLACES } from '../core/text.js';
 import { placeOf } from '../core/arms.js';
-import { keeps, sellValue } from '../core/run.js';
+import { keeps, sellValue, winds } from '../core/run.js';
 import { itemImg, tiled, socketSpot } from './art.js';
+import { drawn } from './arcs.js';
 import { shape } from '../core/grid.js';
 
 /** h('button.big', {onclick}, 'text', child...) */
@@ -85,7 +86,7 @@ export function card(it, opt = {}) {
     !opt.brief && recipesWith(it.id, opt.have),
     egg && h('div.note', `Hatches ${left > 1 ? `in ${left} rounds` : 'after this battle'} if it stays racked.`),
     opt.note && h('div.note', opt.note),
-    !keeps(it) && !opt.brief && h('footer', icon('scrap'), `Sells for ${sellValue(it)}`));
+    !keeps(it) && !opt.brief && h('footer', icon('scrap'), winds(it.id) ? 'Sells for nothing, but fuses what is ready' : `Sells for ${sellValue(it)}`));
 }
 
 /** What an item can become, and what it still needs. Parts you own come first and are marked. */
@@ -104,14 +105,15 @@ function recipesWith(id, have = []) {
 
 /** Large picture for a card: the item on the slots it takes, with its fork and spoon slots around it. Long weapons lie on their side. */
 function portrait(id) {
-  const size = r => { // with its stars
-    const s = shape(id, r), at = [...s.cells, ...s.stars], x = Math.min(...at.map(c => c.x)), y = Math.min(...at.map(c => c.y));
+  const size = r => { // with its stars and arcs
+    const s = shape(id, r), at = [...s.cells, ...s.stars, ...s.zone, ...s.arcs.flat()], x = Math.min(...at.map(c => c.x)), y = Math.min(...at.map(c => c.y));
     return { s, x, y, w: Math.max(...at.map(c => c.x)) + 1 - x, h: Math.max(...at.map(c => c.y)) + 1 - y };
   };
   const up = size(0), turn = ITEMS[id].weapon && up.h > up.w ? 1 : 0, { s, x, y, w, h: ht } = turn ? size(1) : up;
   const cell = Math.floor(Math.min(80, 280 / w, 156 / ht));
   return h('div.shot', h('div.fit', { style: `width:${w * cell}px;height:${ht * cell}px` },
     ...s.stars.map(c => h('i', { style: `left:${(c.x - x) * cell}px;top:${(c.y - y) * cell}px;width:${cell}px;height:${cell}px` }, icon(c.c === '+' ? 'dia' : 'star'))),
+    (s.arcs.length || s.zone.length) > 0 && drawn(id, turn, -x, -y, w, ht, cell),
     h('div.own', { style: `left:${-x * cell}px;top:${-y * cell}px` }, ...tiled(id, turn, cell))));
 }
 

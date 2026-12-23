@@ -15,7 +15,7 @@ const DEMO = { // what the hands hold, and what they hold beside a shield; Toast
   gecko: { hue: 'hot', gear: true, open: { handR: 'brand', shoulderL: 'cannon' }, closed: { handR: 'brand', shoulderL: 'cannon' } },
   hare: { hue: 'hot', gear: true, open: { handR: 'peashooter', handL: 'knife' }, closed: { handR: 'peashooter' } },
   boar: { hue: 'hot', gear: true, open: { handR: 'drill', shoulderL: 'mortar' }, closed: { handR: 'drill', shoulderL: 'mortar' } },
-  eel: { hue: 'cold', gear: true, open: { handR: 'shockrail', shoulderL: 'gatling' }, closed: { handR: 'shockrail' } },
+  eel: { hue: 'cold', gear: true, open: { handR: 'wrench', shoulderL: 'leftovers' }, closed: { handR: 'chainsaw', shoulderL: 'leftovers' } },
 }[who]; // gear: these come from the armoury instead of the mech's own file, as all weapons do for the light models
 if (DEMO && light) DEMO.gear = true;
 const model = loadMech(`assets/mechs/${light ? FRAMES[who].file : who}.glb`); // downloads and unpacks while the hangar is built

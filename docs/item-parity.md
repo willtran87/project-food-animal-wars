@@ -2,7 +2,7 @@
 
 Backpack Battles has 492 items on its wiki. 128 of them had a counterpart in our game when this list was made. This list has the 364 new items that give every other one a counterpart too, with our own names and theme. Four new pilots are part of it, because they have seven classes and we had three.
 
-Steps 1 to 6 are done: their 321 items are in the game, marked "In the game" below, with the numbers they really have. The other 43 items are a plan. Their numbers are first guesses, close to the original's prices and strength, and still need balancing with bot matches.
+All seven steps are done: every one of these 364 items is in the game, with the numbers it really has below.
 
 | Group | Theirs | We have a match | New in this list |
 | --- | ---: | ---: | ---: |
@@ -17,7 +17,7 @@ Steps 1 to 6 are done: their 321 items are in the game, marked "In the game" bel
 | Shared by two pilots | 9 | 0 | 9 |
 | **Total** | **492** | **128** | **364** |
 
-Another 46 of our items have no counterpart there, such as most of our guns, the charge cells and the bigger meals. They stay. Items that can be made by fusing went from 37 to 161 with steps 1 to 6 and will reach 195; they have 196.
+Another 46 of our items have no counterpart there, such as most of our guns, the charge cells and the bigger meals. They stay. Items that can be made by fusing went from 37 to 182 with these steps. Another 21 are bigger glands, made from two smaller ones. They have 196.
 
 ## Suggested order
 
@@ -29,19 +29,13 @@ Another 46 of our items have no counterpart there, such as most of our guns, the
 | 4, done | Chili Gecko | 37 | First new pilot: Pilot Sparks, hatching eggs, and gear that brings a mech back up. |
 | 5, done | Ration Hare | 31 | Trussing Cord that ties two weapons into one, offers from every pilot, and more swaps and salvage. |
 | 6, done | Truffle Boar | 42 | The Order Rail with its chain of tickets, doubled flasks, and rot that feeds sickles. |
-| 7 | Citrus Eel | 43 | Needs the arc rule, the largest one. |
+| 7, done | Citrus Eel | 43 | Arcs that walk from cell to cell, Clock Gears that fuse on command, and stock cubes. |
 
-## What the work involves
-
-- **Pictures:** the 43 items that are left need a Blender model and a picture for each of the four rotations.
-- **Mech weapons:** 3 of them are weapons, which also need a 3D model that the mech can hold or carry.
-- **Pilots:** the mech of the last one (Citrus Eel) is modelled. It still needs a portrait, two starting packs, five frame cores and packs for the test battle.
-- **Opponents and balance:** the opponents have to be drafted again after every step.
-- **Changes to gear we have:** done with step 2. The Slime Dumpling is a fusion of two Dumplets, glands have five sizes instead of three, and our items have the new tags.
+After each step the opponents were drafted again and the new items balanced with bot matches.
 
 ## New rules
 
-133 of the items need no new rule, at most a small new effect. The others are marked with the main one they need:
+133 of the items needed no new rule, at most a small new effect. The others are marked with the main one they needed:
 
 | Rule | What it adds | Items |
 | --- | --- | ---: |
@@ -59,7 +53,7 @@ Another 46 of our items have no counterpart there, such as most of our guns, the
 | Revive | Do something at the moment your mech would go down. | 4 |
 | Pilots | Only needs the new pilot to exist. | 4 |
 
-Everything but Tickets (step 6) and Arc (step 7) is in the game since step 4.
+All of these rules are in the game.
 
 ## How to read the lists
 
@@ -214,7 +208,7 @@ Everything but Tickets (step 6) and Arc (step 7) is in the game since step 4.
 | **Rootbreaker Patch** | Unique, 5 | 1x1 | Truffle Boar gear is offered in the hatch. Every 3s: inflict 1 random debuff. |  | In the game | Pilots | Skull Badge |
 | **Emberline Patch** | Unique, 5 | 1x1 | Chili Gecko gear is offered in the hatch. When the hatch opens: 65% chance to pay 1 scrap for a Pilot Spark. |  | In the game | Pilots | Flame Badge |
 | **Longhaul Patch** | Unique, 5 | 1x1 | Ration Hare gear is offered in the hatch. When you buy a Trussing Cord, 40% chance that another takes its place. |  | In the game | Pilots | Twine Badge |
-| **Livewire Patch** | Unique, 5 | 1x1 | Citrus Eel gear is offered in the shop. When it opens: find a Clock Gear or a Lemon Cell. |  | 7 | Pilots | Cog Badge |
+| **Livewire Patch** | Unique, 5 | 1x1 | Citrus Eel gear is offered in the hatch. When the hatch opens: find a Clock Gear or a Lemon Cell. |  | In the game | Pilots | Cog Badge |
 
 ### Food
 
@@ -740,96 +734,96 @@ Everything but Tickets (step 6) and Arc (step 7) is in the game since step 4.
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Gear Drawer** | Unique, 18 | 4x2 | Starting rack, 8 slots. Your items do not fuse on their own: you choose when. When the shop opens: find a Clock Gear. |  | 7 | Shop | Box of Cogs |
-| **Charging Dock** | Unique, 16 | 3x2 | Starting rack, 6 slots. After 5s: everything inside that sends arcs sends them again. |  | 7 | Arc | Port-O-Charger |
+| **Gear Drawer** | Unique, 6 | 4x2 | Adds 8 rack slots. A starting rack. Your gear does not fuse after battle. Sell a Clock Gear to fuse everything that can be, right away. When the hatch opens: find a Clock Gear. |  | In the game | Shop | Box of Cogs |
+| **Charging Dock** | Unique, 6 | 3x2 | Adds 6 rack slots. A starting rack. After 5s: everything inside that sends arcs sends them once more, 50% faster. |  | In the game | Arc | Port-O-Charger |
 
 ### Frame cores (round 8)
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Stock Cube Block** | Unique, 10 | 2x2 | When bought: splits into the four stock cubes below. |  | 7 | Shop | Hypercube |
-| **Test Kitchen** | Unique, 10 | 3x1 | After 2s: 4 Sizzle. After 4s: 6 Lock-On. After 6s: 8 Broth. More for each ★ item with the matching tag. |  | 7 | Tags | Laboratory |
-| **Citrine Crystal** | Unique, 10 | 1x1 | Every 5.5s: sends 4 arcs. Each item they reach gives 1 Broth. Goes into six recipes. |  | 7 | Arc | Mana Crystal |
-| **Arc Tower** | Unique, 10 | 1x3 | After 5s: every arc it caught moves a random item 0.5s closer to triggering. |  | 7 | Arc | Tesla Coil |
-| **Juicer Suit** | Unique, 10 | 2x3 | Charge no longer refills by itself. Battle start: 100 armor. Every 10 hull healed: 1 charge. Arcs: 5 armor. |  | 7 | Arc | Mecha Armor |
+| **Stock Cube Block** | Unique, 10 | 2x2 | When bought: comes apart into a Beef Stock Cube, a Fish Stock Cube, a Golden Stock Cube and a Vegetable Stock Cube. |  | In the game | Shop | Hypercube |
+| **Test Kitchen** | Unique, 10 | 3x1 | After 2s: gain 4 Sizzle, and 1 more for each ★ Hot item. After 4s: spend 4 Sizzle to gain 7 Barbs, and 1 more for each ★ Bio item. After 6s: spend 6 Barbs to gain 8 Regrowth, and 1 more for each ★ Fresh item. After 8s: spend 8 Regrowth to gain 10 Siphon, and 1 more for each ★ Blood item. After 12s: spend 10 Siphon to gain 11 Spice, and 1 more for each ★ Tech item. |  | In the game | Tags | Laboratory |
+| **Citrine Crystal** | Unique, 10 | 1x1 | Battle start: send an arc down each path. Each item it comes to gives 2 Broth, or 3 if it is Brew. Every 3s: send an arc down each path. Each item it comes to gives 2 Broth, or 3 if it is Brew. Every 3s: spend 4 Broth to deal 15–20 damage. 12% of offers become Citrine Crystals. |  | In the game | Arc | Mana Crystal |
+| **Arc Tower** | Unique, 10 | 1x3 | Every 2s: deal 9–13 damage and store an arc. An arc comes to this: store an arc. After 4s: each stored arc moves one item 3s closer to triggering, ★ items first, every item only once. Later arcs do so at once. +40% chance that a Tech item is half price. |  | In the game | Arc | Tesla Coil |
+| **Juicer Suit** | Unique, 10 | 2x3 | Your charge no longer refills by itself. Battle start: gain 160 armor. Every 10 hull healed: restore 1 charge. Every 10 armor gained: restore 0.7 charge. An arc comes to this: gain 5 armor. Every 3s, with at least 4 charge: spend 1 charge to gain 2 Spice. Every 3s, below 4 charge: gain 40 armor. |  | In the game | Arc | Mecha Armor |
 
 ### Melee weapons
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Plumber's Wrench** | Epic, 9 | 1x2 | 4–7 / 1.5s. On hit: one ★ item gets 10% likelier to double buffs, another 10% likelier to double debuffs. | Quartermaster Saber + Clock Gear | 7 | Keep | Wrench |
-| **Arc Chainsaw** | Legendary, 10 | 2x2 | 3–5 / 0.7s. On hit: strip 5% of all buffs. While an arc is on it: take them instead. | Arc Saw + Copper Coil | 7 | Arc | Chainsaw |
-| **Storm Ladle** | Legendary, 12 | 1x4 | 6–8 / 1.5s. On attack: spend 3 Broth for +2 damage. Every 3 attacks: sends an arc. | Soup Ladle + Lemon Cell | 7 | Arc | Lightning Staff |
+| **Plumber's Wrench** | Epic, 9 | 1x2 | 4–7 / 1.6s. On hit: ★ items get 10% chance to double a buff (up to 10 times) and the ◆ item gets +10% crit chance (up to 10 times). | Quartermaster Saber + Clock Gear | In the game | Keep | Wrench |
+| **Arc Chainsaw** | Legendary, 10 | 2x2 | 3–5 / 0.85s. On hit: destroy 4 armor. On hit, without an arc on this: strip 5% of your opponent’s buffs. On hit, while an arc is on this: take 5% of your opponent’s buffs. | Arc Saw + Copper Coil | In the game | Arc | Chainsaw |
+| **Storm Ladle** | Legendary, 12 | 1x4 | 6–9 / 1.6s. On attack: spend 3 Broth to add 2 damage to this. Every 3 attacks: send an arc, a cell every 1.5s. Weapon under it: +3 damage, and 1 more for each further cell. | Soup Ladle + Lemon Cell | In the game | Arc | Lightning Staff |
 
 ### Ranged weapons
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Leftover Launcher** | Godly, 11 | 3x2 | 8–14 / 2.0s. On hit: spend 1 Sizzle for 2 Lock-On and 25 armor, and stun for 0.6s. | Mess Hall Brass + Arc Splitter | 7 |  | Stuff-Throwinator |
+| **Leftover Launcher** | Godly, 11 | 3x2 | 3–27 / 2.5s. On hit: spend 1 Sizzle to gain 2 Lock-On, gain 25 armor, Stun for 0.6s and Stun yourself for 0.3s. Up to 5 times per battle. | Mess Hall Brass + Arc Splitter | In the game |  | Stuff-Throwinator |
 
 ### Armor
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Powered Carapace** | Godly, 14 | 2x3 | Battle start: 65 armor. Every 2.2s: spend 4 Broth to cleanse 2 debuffs and gain 15 armor. | Crab Carapace + Citrine Crystal | 7 |  | Magitecc Armor |
+| **Powered Carapace** | Godly, 14 | 2x3 | Battle start: gain 65 armor. Every 2.2s: spend 4 Broth to cleanse 2 debuffs and gain 25 armor. 10% faster for each ★ Brew item. 12% of offers become Citrine Crystals. | Crab Carapace + Citrine Crystal | In the game |  | Magitecc Armor |
 
 ### Helmets
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Wired Colander** | Legendary, 8 | 2x1 | Battle start: take 25% less damage for 4s, and 2 Broth. 20% to resist crits. Arcs: 1 Broth. | Riot Colander + Citrine Crystal | 7 | Arc | Cap of Brilliance |
+| **Wired Colander** | Legendary, 8 | 2x1 | Battle start: take 25% less damage for 4s and gain 2 Broth. An arc comes to this: gain 1 Broth. ★ Brew items: 15% chance to double a buff. 20% chance to resist a crit. Stuns are 20% shorter. 12% of offers become Citrine Crystals. | Riot Colander + Citrine Crystal | In the game | Arc | Cap of Brilliance |
 
 ### Boots
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Arc Boots** | Legendary, 8 | 2x1 | Hull drops below 70%: spend 2 Broth for 3 Lock-On, 2 Spice and 30 armor, and ★ items move 1s closer. Once per battle. | Magboots + Citrine Crystal | 7 | Tempo | Arcane Boots |
+| **Arc Boots** | Legendary, 8 | 2x1 | Hull drops below 70%: spend 2 Broth to gain 3 Lock-On, gain 2 Spice, gain 30 armor and ★ items trigger 30% faster for 3s. Once per battle. 12% of offers become Citrine Crystals. | Magboots + Citrine Crystal | In the game | Tempo | Arcane Boots |
 
 ### Critters
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Potato Dumpling** | Legendary, 9 | 2x2 | ★ items trigger 6 times: 1.7 charge if you have less than 2.5, otherwise 2 Regrowth. | Slime Dumpling + Potato Crisp | 7 | Count | Toast Goobert |
-| **Sparkling Dim Sum** | Godly, 54 | 2x2 | ★ items trigger 9 times: heal 40, 2 charge, 20 armor, 2 Siphon, 1 Regrowth, 3 Ashblind, and ★ weapons +2 damage. | Blood Dumpling + Steam Dumpling + Cast-Iron Dumpling + Potato Dumpling | 7 |  | Rainbow Goobert Fluffyloaf Prismacrust |
-| **Clockwork Moth** | Legendary, 8 | 2x1 | Every 3s: spend 1.5 charge for 3 Siphon. At 10 Lock-On: spend 1 for 1 Spice as well. | Blood Pump (keeps Clock Gear) | 7 | Count | Mecha Bat |
-| **Scrounger Bot** | Legendary, 6 | 2x2 | When the shop opens: finds a random item. Every 1.9s: 1 Lock-On and 1 Sizzle, and charge refills 1% faster. | Scrap Magnet (keeps Fuse Wire) | 7 |  | Shovel-B01 3000 |
-| **Thunder Cockatrice** | Godly, 12 | 3x2 | Attacks for 8–12 every 1.9s. Every 3 hits: ★ items are charged for 2s, and 20% faster. | Devil Cockatrice + Lemon Cell | 7 | Arc | Thunder Drake |
-| **Auto-Chef** | Godly, 45 | 3x3 | Attacks for 16–22 every 2.2s. On hit: spend 4 Broth for 5 Ashblind for 2s, 45% to stun for 0.5s, and 20 armor. | Powered Carapace + Wired Colander + Arc Boots + Thunder Cleaver | 7 | Tempo | Automanaton |
+| **Potato Dumpling** | Legendary, 9 | 2x2 | ★ items trigger 6 times, with at least 2.5 charge: gain 2 Regrowth. ★ items trigger 6 times, below 2.5 charge: restore 1.7 charge. | Slime Dumpling + Potato Crisp | In the game | Count | Toast Goobert |
+| **Sparkling Dim Sum** | Godly, 54 | 2x2 | ★ items trigger 7 times: heal 40 hull, restore 2 charge, gain 1 Regrowth, gain 25 armor, gain 2 Siphon, inflict 3 Ashblind and add 3 damage to ★ weapons. | Blood Dumpling + Steam Dumpling + Cast-Iron Dumpling + Potato Dumpling | In the game |  | Rainbow Goobert Fluffyloaf Prismacrust |
+| **Clockwork Moth** | Legendary, 8 | 2x1 | Every 3s: spend 1.5 charge to gain 3 Siphon. Every 3s, with at least 10 Lock-On: spend 1 Lock-On to gain 3 Siphon. While an arc is on this, ★ weapons: heals 20% of its damage. | Blood Pump (keeps Clock Gear) | In the game | Count | Mecha Bat |
+| **Scrounger Bot** | Legendary, 6 | 2x2 | When the hatch opens: find a random item worth up to 7 scrap. Every 1.9s: gain 1 Lock-On, gain 1 Sizzle and this takes 0.5s longer from then on. An arc comes to this: this is as quick as at the start again. | Scrap Magnet (keeps Fuse Wire) | In the game |  | Shovel-B01 3000 |
+| **Thunder Cockatrice** | Godly, 12 | 3x2 | Every 1.9s: deal 8–12 damage. Every 3rd time this triggers: put the cells in front of it under current for 2s. Items there trigger 20% faster for each of their cells. | Devil Cockatrice + Lemon Cell | In the game | Arc | Thunder Drake |
+| **Auto-Chef** | Godly, 45 | 3x3 | Every 2.2s: deal 16–22 damage. Every 2.2s: spend 3 Broth to inflict 5 Ashblind for 2s and cleanse 4 debuffs. Every 2.2s: 45% chance to spend 1 Broth to Stun for 0.5s. Hull drops below 70%: gain 120 armor, take 25% less damage for 6s and ★ items trigger 30% faster for 6s. Once per battle. | Powered Carapace + Wired Colander + Arc Boots + Thunder Cleaver | In the game | Tempo | Automanaton |
 
 ### Gadgets
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Beef Stock Cube** | Unique, 2 | 1x1 | Every 7 buffs gained: the ★ item moves 0.2s closer, and 1 random buff. |  | 7 | Tempo | Bismuth Cube |
-| **Fish Stock Cube** | Unique, 2 | 1x1 | Your opponent drops below 50%: the ★ item moves 1.5s closer, and 1s of stun. |  | 7 | Tempo | Chromium Cube |
-| **Golden Stock Cube** | Unique, 2 | 1x1 | You drop below 50%: the ★ item moves 2s closer, and heal 30. |  | 7 | Tempo | Gold Cube |
-| **Vegetable Stock Cube** | Unique, 2 | 1x1 | After 8s: the ★ item is 75% ready at once, and 10 Barbs. |  | 7 | Tempo | Plastic Cube |
-| **Lemon Cell** | Common, 2 | 1x1 | Battle start: sends an arc that moves one cell every 2s. The item under it is 20% faster. |  | 7 | Arc | Battery |
-| **Clock Gear** | Rare, 2 | 1x1 | Battle start: 5 armor for each ★ fused item. Sell it to fuse everything at once. |  | 7 |  | Cog |
-| **Fuse Wire** | Rare, 2 | 1x1 | Caught an arc: 3 Sizzle, if you have less than 20. |  | 7 | Arc | Resistor |
-| **Copper Coil** | Epic, 3 | 1x1 | Caught an arc: take 2 buffs (up to 10 times). When bought: a Lemon Cell takes its place on the shelf. |  | 7 | Arc | Coil |
-| **Arc Splitter** | Epic, 4 | 1x1 | Caught an arc: sends 2, left and right. After 5s: spend 3 Sizzle for 5 Lock-On and 30 armor. |  | 7 | Arc | Charge Splitter |
-| **Pan Generator** | Rare, 6 | 2x1 | Battle start: sends an arc. Every 4.5s: spend 0.8 charge to send another. | Slag Skillet + Lemon Cell | 7 | Arc | Generator |
-| **Floodlight** | Epic, 11 | 1x2 | After 5s: 8 Ashblind for 8s. While an arc is on it: ★ items 45% faster. | Kiln Brand + Copper Coil | 7 | Arc | Electric Torch |
-| **Breakfast Machine** | Godly, 8 | 3x1 | ★ item: 10% slower. Hull drops below 70%: it moves 3s closer, heal 12, and sends 2 arcs. | Soup Thermos + Arc Splitter | 7 | Arc | Con-Trap-Tron |
-| **Feeding Machine** | Godly, 6 | 3x1 | ★ food: twice as fast, and 150% faster while an arc is on it. | Welder's Mitts + Fuse Wire | 7 | Arc | Eat-o-matic |
-| **Stink Bomb** | Legendary, 8 | 1x1 | After 10s: 20 Rot, and 12 to yourself. Each arc brings it 1.5s closer. | Fuse Wire + Dented Can + Marinade Bomb | 7 | Arc | Poison Grenade |
-| **Spring Rack** | Legendary, 7 | 2x2 | ★ items: 10% slower. After 7.2s: they all move 2.5s closer. Arcs load it faster. | Pot-Lid Buckler + Copper Coil | 7 | Arc | Spring Loader |
+| **Beef Stock Cube** | Unique, 2 | 1x1 | Every 7 buffs gained: the ★ item moves 0.2s closer to triggering (a fifth of that if other gear has pushed it) and gain 1 random buff. Up to 10 times per battle. |  | In the game | Tempo | Bismuth Cube |
+| **Fish Stock Cube** | Unique, 2 | 1x1 | Your opponent drops below 50% hull: the ★ item moves 1.5s closer to triggering (a fifth of that if other gear has pushed it) and your opponent’s healing -35%. |  | In the game | Tempo | Chromium Cube |
+| **Golden Stock Cube** | Unique, 2 | 1x1 | Hull drops below 50%: the ★ item moves 2s closer to triggering (a fifth of that if other gear has pushed it) and heal 30 hull (+4 per Regrowth). Once per battle. |  | In the game | Tempo | Gold Cube |
+| **Vegetable Stock Cube** | Unique, 2 | 1x1 | After 8s: the ★ item moves 75% of its cooldown closer to triggering (a fifth of that if other gear has pushed it) and gain 10 Barbs. |  | In the game | Tempo | Plastic Cube |
+| **Lemon Cell** | Common, 2 | 1x1 | Battle start: send an arc. Item under it: 10% faster, and 5% more for each further cell. |  | In the game | Arc | Battery |
+| **Clock Gear** | Rare, 2 | 1x1 | Sell it: everything that can fuse does so right away. Brings no scrap. Battle start: gain 5 armor for each ★ fused item. |  | In the game |  | Cog |
+| **Fuse Wire** | Rare, 2 | 1x1 | An arc comes to this, below 20 Sizzle: gain 3 Sizzle. |  | In the game | Arc | Resistor |
+| **Copper Coil** | Epic, 3 | 1x1 | An arc comes to this: take 2 random buffs from your opponent. Up to 10 times per battle. When bought: a Lemon Cell takes its place in the hatch. |  | In the game | Arc | Coil |
+| **Arc Splitter** | Epic, 4 | 1x1 | An arc comes to this: send an arc. Item under it: 10% chance to double a buff, and 5% more for each further cell. Once per battle. After 5s: spend 3 Sizzle to gain 5 Lock-On and gain 30 armor. |  | In the game | Arc | Charge Splitter |
+| **Pan Generator** | Rare, 6 | 2x1 | Battle start: send an arc. Item under it: 10% faster, and 5% more for each further cell. Every 4.5s: spend 0.8 charge to send an arc. Item under it: 10% faster, and 5% more for each further cell. | Slag Skillet + Lemon Cell | In the game | Arc | Generator |
+| **Floodlight** | Epic, 11 | 1x2 | After 5s: inflict 8 Ashblind for 8s. While an arc is on this, ★ items: 45% faster. | Kiln Brand + Copper Coil | In the game | Arc | Electric Torch |
+| **Breakfast Machine** | Godly, 8 | 3x1 | ★ items: 10% slower. Hull drops below 70%: the ★ item moves 2s, or 5s if it is not a weapon, closer to triggering, heal 12 hull and send an arc. Item under it: 50% chance to double a buff, and 10% more for each further cell. Once per battle. | Soup Thermos + Arc Splitter | In the game | Arc | Con-Trap-Tron |
+| **Feeding Machine** | Godly, 6 | 3x1 | ★ food: 100% faster. While an arc is on this, ★ food: 50% faster. While an arc is on this, all your food: 30% faster. | Welder's Mitts + Fuse Wire | In the game | Arc | Eat-o-matic |
+| **Stink Bomb** | Legendary, 8 | 1x1 | After 10s: inflict 20 Rot and take 12 Rot. An arc comes to this: this goes off 1.5s sooner. | Fuse Wire + Dented Can + Marinade Bomb | In the game | Arc | Poison Grenade |
+| **Spring Rack** | Legendary, 7 | 2x2 | ★ items: 10% slower. After 7.2s: ★ items move 2.5s closer to triggering and ★ items get 45% faster. An arc comes to this: this goes off 1s sooner. | Pot-Lid Buckler + Copper Coil | In the game | Arc | Spring Loader |
 
 ### Food
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Potato Slice** | Rare, 2 | 1x1 | Every 5s: 0.5 charge, if you have less than 2.5. |  | 7 | Count | Slice of Bread |
-| **Potato Crisp** | Epic, 2 | 1x1 | Every 5s: 0.5 charge, if you have less than 2.5. Otherwise 1 Regrowth. | Potato Slice (keeps Kiln Core) | 7 | Count | Slice of Toast |
-| **Electric Peaches** | Rare, 3 | 1x2 | Every 5s: spend 2 Broth to heal 10 and restore 2 charge. | Canned Peaches (keeps Citrine Crystal) | 7 |  | Mananana |
+| **Potato Slice** | Rare, 2 | 1x1 | Every 5s, below 2.5 charge: restore 0.5 charge. 10% faster for each ★ food of another kind. |  | In the game | Count | Slice of Bread |
+| **Potato Crisp** | Epic, 2 | 1x1 | Every 5s, with at least 2.5 charge: gain 1 Regrowth. Every 5s, below 2.5 charge: restore 0.5 charge. 10% faster for each ★ food of another kind. | Potato Slice (keeps Kiln Core) | In the game | Count | Slice of Toast |
+| **Electric Peaches** | Rare, 3 | 1x2 | Every 5s: spend 2 Broth to heal 10 hull and restore 2 charge. 10% faster for each ★ food of another kind. | Canned Peaches (keeps Citrine Crystal) | In the game |  | Mananana |
 
 ### Tunings
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **High Voltage** | Unique, 5 | 1x1 | Every 7.5s: 10 damage and 3 Ashblind, and 7 more damage each time. Arcs bring it 0.5s closer. |  | 7 | Arc | Gigawatz |
-| **Free Energy** | Unique, 5 | 1x1 | +2 maximum charge, empty at the start. Every 8s: get back 30% of the buffs and charge you spent. |  | 7 | Tempo | Perpetuum Mobile |
+| **High Voltage** | Unique, 5 | 1x1 | Every 7.5s: deal 10 damage (+7 each time) and inflict 3 Ashblind. An arc comes to this: make this 15% faster. Up to 10 times per battle. |  | In the game | Arc | Gigawatz |
+| **Free Energy** | Unique, 5 | 1x1 | +2 maximum charge, empty at battle start. Every 8s: get back 30% of the buffs and charge you spent since the last time. 30% faster for each ★ Tech item. |  | In the game | Tempo | Perpetuum Mobile |
 
 ## Shared by two pilots
 
@@ -856,8 +850,8 @@ Everything but Tickets (step 6) and Arc (step 7) is in the game since step 4.
 | **Toxic Precision** | Unique, 5 | 1x1 | Berry and Boar. Your opponent’s Rot can crit: 5% chance per Lock-On. Every 5 damage from ★ weapons: 25% chance to inflict 1 Rot. |  | In the game | Keep | Critical Poison |
 | **Bad Broth** | Unique, 5 | 1x1 | Sushi and Boar. Every 2.5s: spend 1 Broth to inflict 4 of the debuff your opponent has least of. |  | In the game |  | Bewitchment |
 | **Sleight of Hand** | Unique, 5 | 1x1 | After 3s: spend up to 5 charge and gain 2 random buffs for each. After 6s: take 4 random buffs from your opponent. |  | In the game |  | Hogus Bogus |
-| **Heat Exchange** | Unique, 5 | 1x1 | Gecko and Eel. Every 4.7s: spend 0.7 charge for 4 Sizzle. At 20 Sizzle: 5 other random buffs instead. |  | 7 | Count | Energy Conversion |
-| **Spin the Wheel** | Unique, 5 | 1x1 | Hare and Eel. Every 3.8s, one of: 2 Sizzle, 3 Lock-On, 2 Regrowth or 4 Broth. The same one twice in a row counts double. |  | 7 |  | Spin to Win |
+| **Heat Exchange** | Unique, 5 | 1x1 | Gecko and Eel. Every 4.7s, with at least 20 Sizzle: spend 0.7 charge to gain 5 random buffs. Every 4.7s, below 20 Sizzle: spend 0.7 charge to gain 4 Sizzle. 25% faster for each ★ food. |  | In the game | Count | Energy Conversion |
+| **Spin the Wheel** | Unique, 5 | 1x1 | Hare and Eel. Every 3.8s: gain 2 Sizzle, 3 Lock-On, 2 Regrowth, or 4 Broth, by chance. Twice as much if it is the same as the last time. |  | In the game |  | Spin to Win |
 
 ## What we already cover
 
