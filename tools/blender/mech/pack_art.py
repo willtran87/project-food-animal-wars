@@ -6,6 +6,7 @@
 
 items: the small gear, from the models in art/items.blend, with grime and hangar light and no pixel reduction.
 weapons: what a mech can carry, from the mech's own models, so the picture in the rack is the thing on its arm.
+room: the shop room and its signs, straight to assets/backdrops/. Needs only the first line's -P part, on --factory-startup.
 finish: writes assets/mechs/pack/<item>-<quarter turns>.webp and icon-<name>.webp.
 Every picture is lit again for each quarter turn, so the light always comes from the top left.
 """
@@ -71,8 +72,9 @@ PAINT = 'cream navy red redD teal tealD pAmber pButter pCream pRed pRedD white i
 CLOTH = 'cloth leather leatherD suede wood woodD rubber'.split()
 
 
-def weather(m):
-    """Dirt in the corners, rust on metal and paint, everything a little darker and less clean."""
+def weather(m, rusty=(.54, .64), clean=(), dim={}):
+    """Dirt in the corners, rust on metal and paint, everything a little darker and less clean. Less rust with a higher rusty;
+    none on the kinds in clean. dim darkens a kind further."""
     t = m.node_tree
     b = next((n for n in t.nodes if n.type == 'BSDF_PRINCIPLED'), None)
     kind = m.name.split('.')[-1]
@@ -101,10 +103,11 @@ def weather(m):
     col = base.links[0].from_socket if base.is_linked else tuple(base.default_value)
     hard = kind in METAL or kind in PAINT
     tone = .50 if kind in CLOTH else .60 if kind in METAL else .74 if kind in PAINT else .80
+    tone *= dim.get(kind, 1)
     col = blend('MULTIPLY', 1., col, (tone, tone * .97, tone * .92, 1))
-    if hard:
+    if hard and kind not in clean:
         rust = blend('MIX', noise(9, .35, .65), (.16, .045, .015, 1), (.36, .12, .03, 1))
-        mask = noise(3.1, .54, .64)
+        mask = noise(3.1, *rusty)
         col = blend('MIX', mask, col, rust)
         rough = b.inputs['Roughness']
         k = new('ShaderNodeMix')
@@ -277,4 +280,48 @@ def finish():
     print('PICTURES', len(names), size // 1024, 'KB')
 
 
-{'items': items, 'weapons': weapons, 'finish': finish}[ARGS[0]]()
+def room():
+    global OUT
+    import tempfile
+    import kit
+    import room as rm
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    OUT = OUT or tempfile.mkdtemp()  # the raw renders
+    parts = {}
+    for name, fn in [('room', rm.room)] + [(k, v[0]) for k, v in rm.PIECES.items()]:
+        parts[name] = kit.begin(name)
+        fn()
+    cam = pixel.stage()
+    look(.42, .62)
+    for m in [m for m in bpy.data.materials if m.use_nodes and not m.name.startswith('stage')]:
+        weather(m, (.63, .74), rm.CLEAN, rm.DIM)
+    a = math.radians(rm.TILT)
+    k = float(opt('--scale', 2))
+    to = os.path.join(ROOT, 'assets', 'backdrops')
+
+    def snap(name, w, h, samples):
+        for n, root in parts.items():
+            for o in root.children_recursive:
+                if o.type == 'MESH' and not o.get('cut'):
+                    o.hide_render = n != name
+        im = shoot(cam, w / 100, h / 100, 100 * k, samples, name)
+        if name != 'room':  # a soft shadow, so it hangs in front of the wall
+            c, al = im[..., :3] * 1.25, im[..., 3]
+            sh = np.pad(blur(al, round(4 * k)), ((round(5 * k), 0), (round(3 * k), 0)))[:al.shape[0], :al.shape[1]] * .6
+            out = al + sh * (1 - al)
+            im = np.dstack((np.clip(c, 0, 1) * (al / np.maximum(out, 1e-4))[..., None], out)).astype(np.float32)
+        pic = bpy.data.images.new(name, im.shape[1], im.shape[0], alpha=True)
+        pic.alpha_mode = 'STRAIGHT'
+        pic.pixels.foreach_set(im[::-1].ravel())
+        pic.filepath_raw, pic.file_format = os.path.join(to, ('shop' if name == 'room' else 'shop-' + name) + '.webp'), 'WEBP'
+        pic.save(quality=84)
+        print('SHOT', name, os.path.getsize(pic.filepath_raw) // 1024, 'KB', flush=True)
+
+    for name, (fn, w, h) in rm.PIECES.items():
+        snap(name, w, h, 64)
+    cam.location, cam.rotation_euler = (0, 40 * math.sin(a), 40 * math.cos(a)), (-a, 0, 0)
+    rm.lights()
+    snap('room', 1600, 900, int(opt('--samples', 96)))
+
+
+{'items': items, 'weapons': weapons, 'room': room, 'finish': finish}[ARGS[0]]()

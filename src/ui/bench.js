@@ -1,4 +1,4 @@
-// Between-battle screen: serving hatch (shop), racks, storage tray, sell chute.
+// Between-battle screen: the shop room. Racks hang on the peg board, offers stand on the shelves, spare gear lies in the crate.
 import { ITEMS, CLASSES, RARITY, RECIPES } from '../data/items.js';
 import * as R from '../core/run.js';
 import { COLS, ROWS, shape, cellsOf, test, starLinks, fusions, contents, isBag, isMain, worn, findSpot } from '../core/grid.js';
@@ -10,13 +10,19 @@ import { itemImg, itemUrl, PilotView } from './art.js';
 import { sfx } from './sound.js';
 import { openManual, openSettings } from './panels.js';
 
-const C = 64, GX = 440, GY = 112;
-const TRAY = { x: 24, y: 652, w: 1236, h: 234 };
+// These places are modelled into the backdrop: keep them in step with tools/blender/mech/room.py.
+const C = 68, GX = 34, GY = 40;
+const TRAY = { x: 612, y: 652, w: 432, h: 190 };
+const SHELF = [[1268, 226], [950, 410], [1268, 410], [950, 594], [1268, 594]], WIDE = 310, TALL = 146; // left end and top of the board under each offer
 const inBox = (p, b) => p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h;
-const CHUTE = { x: 1276, y: 652, w: 142, h: 234 }, SWAP = 118; // the swap offer takes the lower part of the chute
+const CHUTE = { x: 1086, y: 636, w: 236, h: 236 };
 const BOARD = { x: GX - 20, y: GY - 20, w: COLS * C + 40, h: ROWS * C + 40 };
 
+/** Long weapons lie on the shelf, the rest stands. */
+const laid = id => { const s = shape(id); return s.h > 2 && s.h > s.w && (s.w === 1 || ITEMS[id].weapon) ? 1 : 0; };
 const lies = l => l.at.map(p => [p.uid, p.x, p.y, p.r].join()).sort().join(' ');
+
+const CORES = 'Losing a battle burns one core. Lose all five and the run ends. One comes back at round 8, and one if you go on after ten wins.';
 
 export function rationCard(run) {
   const punch = Array.from({ length: R.WINS }, (_, i) => h(`span.punch${i < run.wins ? '.done' : ''}`, i < run.wins ? icon('medal') : String(i + 1)));
@@ -24,7 +30,7 @@ export function rationCard(run) {
   return h('div.ration',
     h('div.round', h('b', `Round ${run.round}`), h('span', run.survival ? `Survival, ${run.wins} wins` : `${CLASSES[run.cls].name}`)),
     h('div.punches', { role: 'img', 'aria-label': `${run.wins} of ${R.WINS} wins` }, ...punch),
-    hint(h('div.cores', { role: 'img', 'aria-label': `${run.lives} spare cores left` }, ...cores), () => note('Spare cores', 'Losing a battle burns one core. Lose all five and the run ends. One comes back at round 8, and one if you go on after ten wins.')));
+    hint(h('div.cores', { role: 'img', 'aria-label': `${run.lives} spare cores left` }, ...cores), () => note('Spare cores', CORES)));
 }
 
 export class Bench {
@@ -84,49 +90,49 @@ export class Bench {
     const run = this.run;
     this.have = [...run.items, ...run.stash].map(i => i.id);
     this.el.replaceChildren(
-      rationCard(run),
-      h('div.purse', icon('scrap'), h('b', String(run.scrap)), h('span', 'scrap')),
-      h('nav.tools', h('button.plain', { onclick: () => openManual(run.cls) }, 'Field manual'), h('button.plain', { onclick: () => openSettings(this.app) }, 'Settings')),
-      this.hatch(), this.board(), this.side(), this.tray(), this.advice(),
-      h(`div.chute${run.swap ? '.short' : ''}`, { 'aria-label': 'Sell chute' }, icon('scrap', 'big'), h('b', 'Sell'), h('span', run.swap ? 'For half its price' : 'Drop gear here for half its price')),
-      run.swap ? this.swap() : '',
+      h('div.stand', this.pilot.el),
+      this.board(), this.hatch(), this.tray(), this.clipboard(), this.advice(),
       h('button.fight', { onclick: () => this.app.fight() }, h('b', 'Fight'), h('span', `Round ${run.round}`)),
+      h('div.chute', { 'aria-label': 'Sell chute' }, h('b', 'Sell'), h('span', 'for half its price')),
+      h('nav.slips', h('button', { onclick: () => openManual(run.cls) }, 'Field manual'), h('button', { onclick: () => openSettings(this.app) }, 'Settings')),
+      run.swap ? this.swap() : '',
     );
   }
 
   hatch() {
     const run = this.run, menu = run.menu;
     const slots = run.shop.map((o, i) => {
-      if (!o) return h('div.offer.sold', h('span', 'Sold'));
-      const d = ITEMS[o.id], s = shape(o.id), cell = Math.min(80, 150 / s.w, 104 / s.h), price = R.priceOf(o), salvage = R.isSalvage(o.id);
-      const el = h(`div.offer.r-${d.rarity}${o.held ? '.held' : ''}${price > run.scrap ? '.dear' : ''}${menu ? '.special' : ''}`, {
+      const [x, y] = SHELF[i], place = { style: `left:${x}px;top:${y - TALL}px` };
+      if (!o) return h('div.offer.sold', { ...place, 'aria-label': 'Sold' });
+      const d = ITEMS[o.id], r = laid(o.id), s = shape(o.id, r), cell = Math.min(C, 204 / s.w, TALL / s.h), price = R.priceOf(o), salvage = R.isSalvage(o.id);
+      const el = h(`div.offer.r-${d.rarity}${o.held ? '.held' : ''}${price > run.scrap ? '.dear' : ''}${menu ? '.special' : ''}`, { ...place,
         tabindex: 0, role: 'button', 'aria-label': `${d.name}, ${price} scrap`, data: { slot: i },
-        onpointerdown: e => this.down(e, { from: 'shop', slot: i, it: { uid: -1, id: o.id, x: 0, y: 0, r: 0, gl: [] } }),
+        onpointerdown: e => this.down(e, { from: 'shop', slot: i, it: { uid: -1, id: o.id, x: 0, y: 0, r, gl: [] } }),
         ondblclick: () => this.quickBuy(i),
         onkeydown: e => { if (e.key === 'Enter') this.quickBuy(i); },
       },
-        h('div.pic', itemImg(o.id, 0, cell)),
-        h('div.name', d.name),
-        h('div.tag', o.sale && h('s', String(d.cost)), icon('scrap'), h('b', String(price))),
-        (o.sale || salvage) && h(`div.sale${salvage ? '.salvage' : ''}`, salvage ? 'Salvage' : 'Half price'),
+        h('div.pic', itemImg(o.id, r, cell)),
+        h('div.tag', o.sale ? h('s', String(d.cost)) : h('b', String(price)), icon('scrap')),
+        (o.sale || salvage) && h(`div.flag${salvage ? '.salvage' : ''}`, h('span', salvage ? 'Salvage' : 'Half'), o.sale && h('b', String(price))),
         this.completes(o.id) && h('div.match', { role: 'img', 'aria-label': 'Completes a recipe with your gear' }, icon('fuse')),
+        h('div.name', d.name),
         !menu && h('button.pin', { 'aria-pressed': o.held, 'aria-label': o.held ? 'Release this offer' : 'Hold this offer for next round',
           onpointerdown: e => e.stopPropagation(), ondblclick: e => e.stopPropagation(), onclick: () => this.hold(i) }, o.held ? 'Held' : 'Hold'));
-      return this.tipOn(el, () => card({ id: o.id, gl: [] }, { have: this.have }));
+      return this.tipOn(el, () => card({ id: o.id, gl: [] }, { have: this.have }), () => ({ ...boxOf(el), x: 962, w: 616 })); // beside the shelves, so no offer is covered
     });
     const cost = R.rerollCost(run);
     if (menu) return h('section.hatch', { 'aria-label': menu === 'core' ? 'Frame cores' : 'Tunings' }, ...slots,
-      h('button.reroll', { onclick: () => this.reroll() }, h('b', 'Skip'), h('small', menu === 'core' ? 'Buy no core and see the usual offers' : 'Buy no tuning and see the usual offers')));
+      h('button.reroll', { onclick: () => this.reroll() }, h('b', 'Skip'), h('small', `Buy no ${menu === 'core' ? 'core' : 'tuning'}, see the usual offers`)));
     const p = R.perks(run), odds = Object.entries(R.ODDS).map(([k, by]) => [k, by[Math.min(run.round, by.length) - 1]]);
-    return h('section.hatch', { 'aria-label': 'Serving hatch' }, ...slots, h('div.restock',
-      h('button.reroll', { onclick: () => this.reroll(), disabled: run.scrap < cost }, h('b', 'Restock'), h('span', icon('scrap'), String(cost)),
+    return h('section.hatch', { 'aria-label': 'Serving hatch' }, ...slots,
+      h('button.reroll', { onclick: () => this.reroll(), disabled: run.scrap < cost }, h('b', 'Restock ', icon('scrap'), String(cost)),
         h('small', run.rerolls < 4 ? `${4 - run.rerolls} at this price` : 'Held offers stay')),
-      hint(h('div.odds', { tabindex: 0, 'aria-label': `Chances in round ${run.round}` }, ...odds.map(([k, n]) => h(`span.r-${k}${n ? '' : '.no'}`, String(n)))),
+      hint(h('div.odds', { tabindex: 0, 'aria-label': `Chances in round ${run.round}` }, ...odds.map(([k, n]) => h(`span.r-${k}${n ? '' : '.no'}`, `${n}%`))),
         () => h('div.card.plain', h('header', h('h3', `Chances in round ${run.round}`)), h('dl.chances',
           ...odds.flatMap(([k, n]) => [h(`dt.r-${k}`, RARITY[k].name), h('dd', `${n}%`)]),
           h('dt', 'Half price'), h('dd', pct(p.sale)), h('dt', 'Salvage, when the hatch opens'), h('dd', pct(p.salvage)),
           ...(p.swap ? [h('dt', 'Swap offer'), h('dd', pct(p.swap))] : [])),
-          p.lift > 0 && h('div.fx', h('p', 'Your punch card moves one offer up a rarity.'))))));
+          p.lift > 0 && h('div.fx', h('p', 'Your punch card moves one offer up a rarity.')))));
   }
 
   /** Would this offer finish a recipe with gear you already own? */
@@ -142,14 +148,14 @@ export class Bench {
   /** Someone at the hatch wants one of your items and offers another for it. */
   swap() {
     const { uid, id } = this.run.swap, it = R.find(this.run, uid);
-    const pic = k => { const s = shape(k); return itemImg(k, 0, Math.min(40, 54 / s.w, 58 / s.h)); };
+    const pic = k => { const s = shape(k); return itemImg(k, 0, Math.min(34, 62 / s.w, 58 / s.h)); };
     const mark = on => this.el.querySelector(`.it[data-uid="${uid}"]`)?.classList.toggle('wanted', on);
     const el = h('button.swap', { 'aria-label': `Swap your ${ITEMS[it.id].name} for ${ITEMS[id].name}`, onclick: () => {
       const got = R.swap(this.run);
       sfx('fuse');
       toast(`Swapped ${ITEMS[it.id].name} for ${ITEMS[got.id].name}${this.run.stash.includes(got) ? ', now in storage' : ''}`, 'gold');
       this.changed();
-    } }, h('div.pair', h('div', pic(it.id)), h('div', pic(id))), h('b', 'Swap'));
+    } }, h('div', pic(it.id)), h('b', 'Swap'), h('div', pic(id)));
     this.tipOn(el, () => h('div.versus', h('div', h('p', 'You give'), card(it, { brief: true })), h('div', h('p', 'You get'), card({ id, gl: [] }, { brief: true }))));
     el.addEventListener('pointerenter', () => mark(true)); el.addEventListener('pointerleave', () => mark(false));
     return el;
@@ -198,34 +204,40 @@ export class Bench {
   }
 
   tray() {
-    const list = [...this.run.stash].sort((a, b) => shape(b.id, b.r).h - shape(a.id, a.r).h);
-    const lay = cell => { // in rows, clear of the buttons on the right
-      let x = 14, y = 12, rowh = 0;
-      const at = list.map(it => {
-        const s = shape(it.id, it.r), w = s.w * cell;
-        if (x + w > TRAY.w - 128) { x = 14; y += rowh + 8; rowh = 0; }
-        const spot = { it, x, y };
-        x += w + 14; rowh = Math.max(rowh, s.h * cell);
-        return spot;
-      });
-      return { cell, at, h: y + rowh };
+    const list = [...this.run.stash];
+    for (const it of list) { const s = shape(it.id, it.r); if (s.h > 2 && s.h > s.w) it.r = (it.r + 1) % 4; } // long gear lies down
+    const size = it => { const s = shape(it.id, it.r); return s.w * s.h; };
+    list.sort((a, b) => size(b) - size(a));
+    const pile = cell => { // each item goes as low as it fits, as big as the crate allows
+      const cols = Math.floor((TRAY.w - 8) / cell), rows = Math.floor((TRAY.h - 2) / cell), full = new Set();
+      const at = [];
+      for (const it of list) {
+        const s = shape(it.id, it.r), room = (x, y) => { for (let i = 0; i < s.w * s.h; i++) if (full.has(`${x + i % s.w},${y + Math.floor(i / s.w)}`)) return false; return true; };
+        let spot = null;
+        for (let y = 0; y + s.h <= rows && !spot; y++) for (let x = 0; x + s.w <= cols && !spot; x++) if (room(x, y)) spot = { x, y };
+        if (!spot) return null;
+        for (let i = 0; i < s.w * s.h; i++) full.add(`${spot.x + i % s.w},${spot.y + Math.floor(i / s.w)}`);
+        at.push({ it, x: 4 + spot.x * cell, y: spot.y * cell });
+      }
+      return { cell, at };
     };
-    let rows = lay(44);
-    for (let c = 40; rows.h > TRAY.h - 10 && c >= 16; c -= 4) rows = lay(c);
+    let rows = null;
+    for (let c = C; !rows && c > 6; c -= 2) rows = pile(c);
     const free = this.run.items.some(i => !isBag(i));
-    const el = h('section.tray', { 'aria-label': 'Storage' }, ...rows.at.map(({ it, x, y }) => {
+    const el = h('section.tray', { 'aria-label': 'Storage' }, ...(rows?.at || []).map(({ it, x, y }) => {
       const p = this.piece(it, rows.cell, 'stash');
-      p.style.left = `${x}px`; p.style.top = `${y}px`;
+      p.style.left = `${x}px`; p.style.bottom = `${y}px`;
       return p;
     }), h('div.moves',
       h('button.plain', { onclick: () => this.undo(this.past, this.next), disabled: !this.past.length, title: 'Ctrl+Z' }, 'Undo'),
       h('button.plain', { onclick: () => this.undo(this.next, this.past), disabled: !this.next.length, title: 'Ctrl+Y' }, 'Redo'),
       h('button.plain', { onclick: () => { R.stowAll(this.run); sfx('drop'); this.changed(); }, disabled: !free }, 'Store all')));
-    if (!list.length) el.append(h('p.empty', 'Storage. Gear left here does nothing in battle.'));
+    if (!list.length) el.append(h('p.empty', 'Gear left here does nothing in battle.'));
     return el;
   }
 
-  side() {
+  /** The pilot's numbers, on the clipboard. */
+  clipboard() {
     const run = this.run, c = CLASSES[run.cls];
     const f = new Fight(R.buildOf(run), { hp: 10, items: [] }, 1), s = f.sides[0];
     const guns = s.units.filter(u => u.def.weapon);
@@ -237,18 +249,21 @@ export class Bench {
     const fed = use > s.regen ? s.regen / use : 1;
     this.stats = { guns: guns.length, use, regen: s.regen };
     const core = run.items.concat(run.stash).find(i => ITEMS[i.id].core);
-    const row = (ic, label, value, bad) => h(`div.row${bad ? '.bad' : ''}`, icon(ic), h('span', label), h('b', value));
+    const row = (ic, label, value, cls = '') => h(`div.row${cls}`, icon(ic), h('span', label), h('b', value));
     const open = BUFFS.filter(b => s.st[b]).map(b => hint(h('span.chip', icon(b), h('b', String(s.st[b]))), () => note(STATUS[b][0], STATUS[b][1])));
-    return h('section.side',
-      h('div.bay', this.pilot.el),
-      h('div.who', h('h2', c.name), h('span', core ? `${c.frame} ${ITEMS[core.id].frame}` : `${c.frame} frame`)),
-      h('div.readout',
-        row('hull', 'Hull', String(s.maxHp)),
-        row('damage', 'Damage per second', guns.length ? (dps * fed).toFixed(1) : 'no weapon', !guns.length),
-        row('charge', 'Charge used / refilled', `${use.toFixed(1)} / ${s.regen.toFixed(1)}`, use > s.regen * 1.6),
-        row('armor', 'Opening armor', String(s.armor)),
-        row('damage', 'On the mech: hands / back', ['hands', 'back'].map(p => `${carried(worn(run.items), p).length} of ${LIMIT}`).join(' / ')),
-        h('div.chips', ...open)));
+    return h('section.clipboard', { 'aria-label': 'Your mech' },
+      h('header', h('h2', c.name), h('span', core ? `${c.frame} ${ITEMS[core.id].frame}` : c.frame)),
+      row('scrap', 'Scrap', String(run.scrap), '.cash'),
+      row('hull', 'Hull', String(s.maxHp), '.hull'),
+      row('charge', 'Charge used / refilled', `${use.toFixed(1)} / ${s.regen.toFixed(1)}`, use > s.regen * 1.6 ? '.bad' : ''),
+      row('damage', 'Damage per second', guns.length ? (dps * fed).toFixed(1) : 'no weapon', guns.length ? '' : '.bad'),
+      row('armor', 'Opening armor', String(s.armor)),
+      row('damage', 'Mech hands / back', ['hands', 'back'].map(p => `${carried(worn(run.items), p).length}/${LIMIT}`).join('  ')),
+      h('div.chips', ...open),
+      h('footer',
+        h('div', h('span', 'Round'), h('b', String(run.round))),
+        h('div', h('span', 'Wins'), h('b', run.survival ? String(run.wins) : `${run.wins}/${R.WINS}`)),
+        hint(h('div.cores', { role: 'img', 'aria-label': `${run.lives} spare cores left` }, ...Array.from({ length: R.LIVES }, (_, i) => icon(i < run.lives ? 'life' : 'dead'))), () => note('Spare cores', CORES))));
   }
 
   advice() {
@@ -357,7 +372,7 @@ export class Bench {
   follow() {
     const d = this.drag;
     d.el.style.transform = `translate(${d.p.x - d.ox}px,${d.p.y - d.oy}px)`;
-    this.el.classList.toggle('over-chute', d.from !== 'shop' && inBox(d.p, this.chute()));
+    this.el.classList.toggle('over-chute', d.from !== 'shop' && inBox(d.p, CHUTE));
     this.showDrop();
   }
   rotate() {
@@ -390,13 +405,12 @@ export class Bench {
         if (d.from === 'shop') sfx('buy');
       }
     } else if (d.full) this.refuse(d.it.id);
-    else if (d.from !== 'shop' && inBox(d.p, this.chute())) { this.sell(d.home.uid); return; } else if (inBox(d.p, TRAY)) {
+    else if (d.from !== 'shop' && inBox(d.p, CHUTE)) { this.sell(d.home.uid); return; } else if (inBox(d.p, TRAY)) {
       if (d.from === 'shop') { if (pay()) sfx('buy'); } else { d.home.r = d.it.r; if (d.from === 'grid') R.stow(run, d.home.uid); sfx('drop'); }
     }
     this.changed();
   }
 
-  chute() { return this.run.swap ? { ...CHUTE, h: CHUTE.h - SWAP } : CHUTE; }
   pay(i) {
     const sealed = this.run.shop[i]?.id === 'envelope', it = R.buy(this.run, i);
     if (!it) { sfx('bad'); toast('Not enough scrap.', 'bad'); }

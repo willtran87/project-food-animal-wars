@@ -37,6 +37,8 @@ Then open http://localhost:8174. You need Python 3 for the local server and a cu
 | Customer Card and trade offers | Mess Punch Card and swap offers |
 | Box of Riches, Piggybank, Shovel | Organ Cooler, Tip Jar, Scrap Magnet |
 
+The shop is laid out like theirs too: your racks hang on the left, five offers stand on three shelves on the right with a price card beside each, spare gear lies in a crate at the bottom, and a grinder takes what you sell. Pull the chain for new offers. A glow behind an offer shows its rarity.
+
 ### What the hatch offers
 
 | Round | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12+ |
@@ -96,7 +98,7 @@ Tooltips are written from the same data the fight runs, so they cannot disagree 
 
 ## Art
 
-Battles are live 3D (see [3D battles](#3d-battles)). The items and status icons are smooth renders of Blender models in the same style. The 8 pilots on the title, bench and end screens are still pixel art, 288 pixels to a frame, rendered from Blender models with Cycles. Everything is lit separately for each rotation, so the light always comes from the top left. The two backdrops are paintings from the old game, reduced to the pixel art's palette.
+Battles are live 3D (see [3D battles](#3d-battles)). The items and status icons are smooth renders of Blender models in the same style. The 8 pilots on the title, bench and end screens are still pixel art, 288 pixels to a frame, rendered from Blender models with Cycles. Everything is lit separately for each rotation, so the light always comes from the top left. The title and battle backdrops are paintings from the old game, reduced to the pixel art's palette. The shop room is a Blender model.
 
 `export_items.py` still writes pixel-art versions of the items to `assets/items.png` and `assets/icons.png`, but the game no longer loads those two files.
 
@@ -167,7 +169,8 @@ The first visit after a shader changes is slower, because the computer has to bu
 | `guns.py`, `melee.py`, `arsenal.py` | The weapons themselves. Those in the approved mech designs are in `toast.py`, `berry.py` and `sushi.py` |
 | `export.py` | Bakes the materials to textures and writes the model |
 | `build.py` | Runs all of it |
-| `pack_art.py` | Item pictures and icons, in the same style as the mechs |
+| `pack_art.py` | Item pictures, icons and the shop room, in the same style as the mechs |
+| `room.py` | The shop room, its signs and price cards. It is modelled by screen pixel, so if you move a shelf, also change the numbers at the top of `src/ui/bench.js` |
 
 | To do this | Run this from the project folder |
 | --- | --- |
@@ -184,6 +187,12 @@ To redo the item pictures, run these three in order. The first two can run at th
 blender -b art/items.blend -P tools/blender/mech/pack_art.py -- items --out output/pack
 blender -b --factory-startup -P tools/blender/mech/pack_art.py -- weapons --out output/pack
 blender -b --factory-startup -P tools/blender/mech/pack_art.py -- finish --out output/pack
+```
+
+To redo the shop room (about a minute; add `--scale 1 --samples 24` for a quick look):
+
+```
+blender -b --factory-startup -P tools/blender/mech/pack_art.py -- room
 ```
 
 The builds write to `assets/mechs/` and, except for the lighter mech, `art/mechs/`. The browser side uses three.js, kept in `vendor/three/` so nothing needs installing.

@@ -24,7 +24,7 @@ export function openManual(cls) {
     'How to play': () => h('div.rules',
       ...[
         ['Racks and gear', 'Racks give you space. Gear only works while it stands on a rack. Move racks around the 9 by 7 bench to make room.'],
-        ['The hatch', 'Each round you get scrap and five offers. Restocking costs 1 scrap four times, then 2. Hold an offer to keep it. Gear sells for half its price. The numbers under Restock are the chances of each rarity.'],
+        ['The hatch', 'Each round you get scrap and five offers. Restocking costs 1 scrap four times, then 2. Hold an offer to keep it. Gear sells for half its price. The numbers above the shelves are the chances of each rarity.'],
         ['Tunings and frame cores', 'Rounds 3 and 10 open with tunings and round 8 with frame cores. Buy one, or skip. The usual offers come after that. They need a place on your racks like other gear.'],
         ['Salvage', 'Now and then the hatch opens with a piece of salvage: rare gear that often changes the hatch itself. You can own one piece at a time. A patch from another crew adds their gear to your offers.'],
         ['Gear that works for the shop', 'A tip jar, magnet, cooler or melting pot does its job when the hatch opens, if it is racked. A punch card improves your offers and brings people who want to swap for your gear.'],

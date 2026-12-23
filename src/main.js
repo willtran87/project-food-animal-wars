@@ -157,6 +157,9 @@ addEventListener('resize', fit);
 fit();
 setVolume(app.settings.volume);
 Promise.all([loadArt(), document.fonts.load('20px "Jersey 10"'), document.fonts.load('16px "Barlow Semi Condensed"')])
-  .then(() => { document.getElementById('boot')?.remove(); app.title(); })
+  .then(() => {
+    document.getElementById('boot')?.remove(); app.title();
+    for (const k of ['', '-sign', '-cord', '-tag', '-flag']) new Image().src = `assets/backdrops/shop${k}.webp`; // ready before the first shop opens
+  })
   .catch(e => { document.getElementById('boot').textContent = `${e.message}. Start a local server in this folder and reload.`; });
 if (new URLSearchParams(location.search).has('debug')) window.app = app;

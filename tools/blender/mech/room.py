@@ -1,0 +1,324 @@
+"""The shop room behind the bench, and the loose pieces that hang or stand in it. Rendered by pack_art.py -- room.
+
+The interface places its text and gear by screen pixels, so everything here does too: the stage is 1600 x 900, 100 pixels to a unit,
+seen from slightly above. Keep the numbers in step with ROOM in src/ui/bench.js and with styles.css.
+"""
+from parts import *
+
+TILT = 12
+CLEAN = ('cream', 'pCream', 'pButter', 'navy', 'red', 'teal', 'pRed')  # goods, gear or words go in front of these
+DIM = {'navy': .27, 'cream': .62, 'tealD': .8, 'pCream': 1.12}
+S, C = math.sin(math.radians(TILT)), math.cos(math.radians(TILT))
+
+
+def P(px, py, z=0):
+    """World x, y of a screen pixel, for something at depth z."""
+    return (px - 800) / 100, ((450 - py) / 100 + z * S) / C
+
+
+def rect(x0, y0, x1, y1, z, d, m, bevel=.03):
+    """Box whose front face, at depth z, covers these pixels."""
+    (a, t), (b, u) = P(x0, y0, z), P(x1, y1, z)
+    return box((a + b) / 2, (t + u) / 2, z - d / 2, b - a, t - u, d, m, bevel=bevel)
+
+
+def frame(x0, y0, x1, y1, t, z, d, m, bevel=.035):
+    rect(x0 - t, y0 - t, x1 + t, y0, z, d, m, bevel)
+    rect(x0 - t, y1, x1 + t, y1 + t, z, d, m, bevel)
+    rect(x0 - t, y0, x0, y1, z, d, m, bevel)
+    rect(x1, y0, x1 + t, y1, z, d, m, bevel)
+
+
+def at_px(pts, z):
+    return [P(x, y, z) for x, y in pts]
+
+
+def line(pts, z, r, m, **k):
+    """Pipe or cable through screen pixels."""
+    tube([(*P(x, y, z), z) for x, y in pts], r, m, **k)
+
+
+def chain(px, y0, y1, z, m='steel', r=.05):
+    n = max(2, round((y1 - y0) / 15))
+    for i in range(n):
+        x, y = P(px, y0 + (y1 - y0) * (i + .5) / n, z)
+        tor(x, y, z, r * 1.25, r * .42, m, squash=.62 if i % 2 else 1.25)
+
+
+def crust(px, py, z, r, n, seed, m='crust', inner='crumb'):
+    """Bread grown over the steel: a cluster of loaves with torn crumb between them."""
+    rnd = random.Random(seed)
+    x, y = P(px, py, z)
+    blobs = []
+    for i in range(n):
+        a, d = rnd.uniform(0, math.tau), r * rnd.uniform(.1, .9)
+        blobs.append((x + d * math.cos(a), y + d * math.sin(a) * .7, z, (r * rnd.uniform(.3, .55), r * rnd.uniform(.26, .42), r * .34)))
+    fuse(m, *blobs, voxel=.03, amp=.05, freq=5)
+    for i in range(n):
+        bx, by, bz, br = blobs[i]
+        lump(bx + br[0] * .4, by - br[1] * .5, bz + br[2] * .7, (br[0] * .4, br[1] * .34, br[2] * .4), inner, .2, 5, sub=4)
+
+
+# ------------------------------------------------------------------ the room
+def wall():
+    for i in range(7):
+        for j in range(4):
+            x0, y0 = -30 + i * 240, -40 + j * 228
+            rect(x0 + 2, y0 + 2, x0 + 238, y0 + 226, 0, .12, 'tealD' if j < 3 else 'dark', .02)
+            pts = [(x0 + dx, y0 + dy) for dx in (16, 120, 224) for dy in (16, 212)]
+            rivets(at_px(pts, .01), .01, .035, 'steel')
+    rect(-20, 818, 1620, 846, .16, .16, 'rust', .02)  # skirting
+    for i in range(9):  # floor plates
+        a, b = (-20 + i * 185 - 800) / 100, (-20 + (i + 1) * 185 - 800) / 100
+        y = P(0, 846, .16)[1]
+        box((a + b) / 2, y - .06, 2.2, b - a - .03, .12, 4.4, 'dark' if i % 2 else 'gun', bevel=.012)
+        for z in (.6, 1.6, 2.6):
+            for k in (-.5, 0, .5):
+                box((a + b) / 2 + k, y + .006, z, .24, .012, .05, 'steel', bevel=0)
+
+
+def bench(x0=34, y0=40, c=68):
+    """Pegboard where the racks hang: 9 x 7 pegs."""
+    x1, y1 = x0 + 9 * c, y0 + 7 * c
+    rect(x0, y0, x1, y1, .06, .1, 'navy', .0)
+    frame(x0, y0, x1, y1, 13, .3, .34, 'steel')
+    frame(x0 + 3, y0 + 3, x1 - 3, y1 - 3, 3, .12, .1, 'brass', .01)
+    for i in range(10):
+        for j in range(8):
+            if 0 < i < 9 and 0 < j < 7:
+                x, y = P(x0 + i * c, y0 + j * c, .08)
+                cyl(x, y, .08, .022, .06, 'steel', seg=12, bevel=.005)
+    for i in range(9):
+        for j in range(7):
+            x, y = P(x0 + (i + .5) * c, y0 + (j + .5) * c, .062)
+            cyl(x, y, .062, .05, .01, 'ink', seg=20, bevel=0)
+    for x in (x0 - 6, x1 + 6):
+        for y in (y0 - 6, y1 + 6):
+            px, py = P(x, y, .34)
+            box(px, py, .22, .36, .36, .34, 'gun', bevel=.05)
+            bolts([(px, py)], .4, .07, 'brass')
+    crust(x0 - 4, y1 - 20, .3, .4, 6, 4)
+    crust(x1 - 40, y0 - 6, .32, .3, 5, 9)
+    for k in (.25, .75):  # brackets
+        px, py = P(x0 + (x1 - x0) * k, y0 - 12, .36)
+        box(px, py, .26, .5, .16, .3, 'gun', bevel=.04)
+        bolts([(px - .15, py), (px + .15, py)], .42, .04, 'chrome')
+
+
+SHELVES = (226, 410, 594)
+HATCH = (950, 62, 1578, 606)
+
+
+def hatch():
+    """The serving hatch: a lit cupboard with three shelves under a rolled-up shutter."""
+    x0, y0, x1, y1 = HATCH
+    depth = 1.0
+    rect(x0, y0, x1, y1, .1, .1, 'cream', .0)
+    for i in range(1, 7):  # tiled back
+        line([(x0 + i * (x1 - x0) / 7, y0), (x0 + i * (x1 - x0) / 7, y1)], .105, .009, 'rust', smooth=False)
+    for k in range(1, 6):
+        line([(x0, y0 + k * (y1 - y0) / 6), (x1, y0 + k * (y1 - y0) / 6)], .105, .009, 'rust', smooth=False)
+    for s, e in ((x0 - 16, x0), (x1, x1 + 14)):
+        rect(s, y0 - 30, e, y1 + 18, depth, depth, 'steel')
+    for k, y in enumerate(SHELVES):
+        w0 = x0 if k else x0 + 312  # the restock chain hangs where the top shelf would start
+        a, b = P(w0, y, .5)[0], P(x1, y, .5)[0]
+        yy = P(0, y, .5)[1]
+        box((a + b) / 2, yy - .05, .52, b - a, .1, .94, 'wood', bevel=.015)
+        rect(w0, y + 9, x1, y + 33, depth, .06, 'dark', .012)  # label rail
+        rect(w0, y + 7, x1, y + 11, depth + .02, .06, 'brass', .008)
+        rect(w0, y + 31, x1, y + 35, depth + .02, .06, 'brass', .008)
+        if not k:
+            rect(w0 - 12, y - 8, w0 + 2, y + 36, depth, depth, 'steel', .02)
+        rect(w0 + 16, y + 37, x1 - 16, y + 41, .78, .05, 'gAmber', .008)  # strip light under the shelf
+    rect(x0 + 20, y0 + 2, x1 - 20, y0 + 7, .8, .06, 'gAmber', .01)
+    rect(x0 - 16, y1 + 36 - 18, x1 + 14, y1 + 30, depth + .05, depth, 'steel', .02)
+    # shutter rolled up on top
+    n = 26
+    for i in range(n):
+        t = math.radians(-70 + i * 8)
+        y, z = P(0, 34, 1.1)[1] + .2 * math.sin(t), .95 + .2 * math.cos(t)
+        cyl((P(x0, 0)[0] + P(x1, 0)[0]) / 2, y, z, .026, (x1 - x0 + 10) / 100, 'steel' if i % 2 else 'gun', axis='x', seg=10, bevel=0)
+    for x in (x0 - 9, x1 + 7):
+        px, py = P(x, 34, 1.24)
+        cyl(px, py, 1.0, .25, .5, 'rust', bevel=.05)
+        bolts([(px, py)], 1.27, .08, 'brass')
+    hose([(*P(x0 - 26, 120, .8), .8), (*P(x0 - 44, 240, .7), .7), (*P(x0 - 34, 380, .8), .8), (*P(x0 - 20, 470, .9), .9)], .07, 'redD', 'brass')
+    crust(x1 + 2, 612, 1.06, .3, 6, 2)
+    crust(x0 - 6, 584, .94, .36, 7, 7)
+    for x, y, a in ((x1 - 4, 588, 130), (x0 + 10, 566, 60)):
+        veg(*P(x, y, 1.15), 1.15, .9, a)
+
+
+def decor():
+    """What hangs between the pegboard and the hatch. Quiet, because item cards open here."""
+    for x, r, m in ((684, .09, 'copper'), (712, .06, 'tealD'), (912, .1, 'copper')):
+        line([(x, -10), (x, 846)], .14, r, m, smooth=False)
+        for y in (250, 520, 700):
+            px, py = P(x, y, .14)
+            cyl(px, py, .14, r * 1.35, .12, 'brass', axis='y', bevel=.02)
+    valve(*P(912, 300, .3), .3, .2, 'red')
+    gauge(*P(684, 392, .3), .3, .17, 'brass', a=20)
+    line([(684, 440), (740, 450), (812, 454), (912, 440)], .12, .05, 'copper')
+    line([(720, 252), (904, 252)], .5, .045, 'steel', smooth=False)  # meat rail
+    for x, kind in ((752, 'ham'), (806, 'garlic'), (862, 'chilli')):
+        line([(x, 252), (x + 5, 262), (x, 272)], .5, .02, 'chrome')
+        X, Y = P(x, 330, .4)
+        if kind == 'ham':
+            fuse('meat', (X, Y - .1, .4, (.25, .34, .2)), ([(X, Y + .2, .4), (X, Y + .46, .42)], .09, .05), voxel=.02, amp=.04, freq=5)
+            femur(X, Y + .42, X, Y + .58, .04, .42)
+            tube([(X - .14, Y + .02, .58), (X, Y - .12, .61), (X + .12, Y - .3, .55)], .026, 'fat')
+        elif kind == 'garlic':
+            tube([(X, Y + .56, .45), (X + .02, Y + .2, .45), (X - .02, Y - .5, .45)], .03, 'cloth')
+            for i in range(7):
+                s = -1 if i % 2 else 1
+                fuse('cream', (X + s * .1, Y + .4 - i * .14, .5, (.1, .095, .09)), ([(X + s * .1, Y + .46 - i * .14, .5), (X + s * .05, Y + .54 - i * .14, .48)], .03, .012), voxel=.014)
+        else:
+            for i in range(9):
+                s = -1 if i % 2 else 1
+                y = Y + .5 - i * .1
+                tube([(X, y, .46), (X + s * .1, y - .05, .5), (X + s * .15, y - .22, .48), (X + s * .11, y - .32, .46)], .042, 'pepper', r_end=.01)
+    rect(692, 470, 926, 604, .62, .1, 'gun', .04)  # notice for the advice line
+    rect(702, 480, 916, 594, .65, .05, 'pCream', .01)
+    for x in (704, 914):
+        ball(*P(x, 482, .7), .68, .06, 'red')
+
+
+def crate(x0=612, y0=652, x1=1044, y1=842):
+    """Open storage crate. Its inside is where stored gear piles up."""
+    depth = 1.5
+    for i in range(4):
+        h = (y1 - y0) / 4
+        rect(x0, y0 + i * h, x1, y0 + (i + 1) * h - 2, .36, .08, 'woodD', .015)
+    for s, e in ((x0 - 22, x0), (x1, x1 + 22)):
+        rect(s, y0 - 6, e, y1 + 26, depth, depth - .3, 'wood', .03)
+        for y in (y0 + 14, y1 - 14):
+            rivets(at_px([((s + e) / 2, y)], depth), depth + .01, .05, 'brass')
+    a, b = P(x0 - 22, 0)[0], P(x1 + 22, 0)[0]
+    yy = P(0, y1 + 12, .9)[1]
+    box((a + b) / 2, yy, .9, b - a, .1, 1.2, 'wood', bevel=.02)
+    rect(x0 - 22, y1, x1 + 22, y1 + 28, depth + .04, .1, 'steel', .025)
+    bolts(at_px([(x0 - 6, y1 + 14), (x0 + 110, y1 + 14), (x1 - 110, y1 + 14), (x1 + 6, y1 + 14)], depth), depth + .05, .05, 'brass')
+    x, y = P((x0 + x1) / 2, y1 + 14, depth + .06)
+    text(x, y, depth + .05, 'STORAGE', .24, 'white')
+
+
+def grinder(x0=1086, y0=640, x1=1322, y1=858):
+    """Sell chute: two toothed rollers over a glowing throat."""
+    z, mid = 1.5, (x0 + x1) / 2
+    rect(x0 + 14, y0 + 96, x1 - 14, y1, z, 1.2, 'redD', .06)
+    rect(x0 + 34, y0 + 112, x1 - 34, y1 - 44, z + .04, .1, 'gun', .03)  # sign plate
+    bolts(at_px([(x0 + 44, y0 + 122), (x1 - 44, y0 + 122), (x0 + 44, y1 - 54), (x1 - 44, y1 - 54)], z), z + .06, .045, 'chrome')
+    a, t = P(x0, y0, z)
+    b, u = P(x1, y0 + 100, z)
+    poly([(a, t), (b, t), (b - .2, u), (a + .2, u)], .5, .14, 'dark', bevel=.02)  # hopper back
+    for s, x in ((1, a), (-1, b)):
+        poly([(x, t), (x + s * .12, t), (x + s * .34, u), (x + s * .2, u)], 1.0, 1.0, 'steel', bevel=.03)
+    rect(x0 + 30, y0 + 66, x1 - 30, y0 + 96, .7, .1, 'gRed', .01)
+    for k, (dy, dz) in enumerate(((70, 1.0), (78, 1.34))):
+        cx, cy = P(mid, y0 + dy, dz)
+        cyl(cx, cy, dz, .13, 1.7, 'gun', axis='x', bevel=.02)
+        for i in range(9):
+            for q in range(6):
+                t2 = math.radians(q * 60 + i * 22 + k * 30)
+                with at(cx - .76 + i * .19, cy, dz):
+                    with at(0, .16 * math.sin(t2), .16 * math.cos(t2), rx=math.degrees(t2) * -1):
+                        cone(0, 0, .02, .05, .14, 'chrome', axis='z', seg=6)
+    rect(x0 - 2, y0 - 8, x1 + 2, y0 + 4, z + .02, .12, 'brass', .02)
+    for s in (x0 + 26, x1 - 26):
+        gear(*P(s, y1 - 24, z + .1), z + .08, .2, 11, 'steel', .1, s, 'brass')
+    for x in (x0 + 20, x1 - 20):
+        rect(x - 16, y1, x + 16, y1 + 16, z, 1.1, 'dark', .02)
+    rect(mid - 46, y1 - 34, mid + 46, y1 - 8, z + .05, .1, 'ink', .02)
+    for i in range(7):
+        x, y = P(mid - 36 + i * 12, y1 - 6 + (i % 3) * 4, z + .2)
+        rock(x, y, z + .2, .07, ('rust', 'steel', 'brass')[i % 3])
+    hose([(*P(x1 - 10, y0 + 120, 1.2), 1.2), (*P(x1 + 16, y0 + 160, 1.1), 1.1), (*P(x1 + 8, y1 - 20, 1.2), 1.2)], .06, 'copper', 'brass')
+
+
+def papers():
+    """Clipboard for the pilot's numbers, and the note board."""
+    x0, y0, x1, y1 = 20, 546, 346, 878
+    rect(x0, y0, x1, y1, 1.5, .14, 'woodD', .05)
+    rect(x0 + 10, y0 + 14, x1 - 10, y1 - 10, 1.54, .05, 'pCream', .012)
+    x, y = P((x0 + x1) / 2, y0 + 6, 1.66)
+    box(x, y, 1.62, 1.2, .24, .16, 'steel', bevel=.05)
+    cyl(x, y + .02, 1.72, .07, .06, 'brass')
+    screws([(x - .42, y), (x + .42, y)], 1.71, .05, 'brass')
+    x0, y0, x1, y1 = 1352, 640, 1582, 814
+    rect(x0, y0, x1, y1, .5, .3, 'wood', .04)
+    rect(x0 + 10, y0 + 10, x1 - 10, y1 - 10, .53, .05, 'pButter', .012)
+    for x in (x0 + 20, x1 - 20):
+        px, py = P(x, y0 + 20, .62)
+        ball(px, py, .6, .07, 'red')
+
+
+def pad(px=474, py=868):
+    """Where the pilot stands."""
+    x, y = P(px, py, 1.6)
+    cyl(x, y + .02, 1.5, 1.24, .1, 'steel', axis='y', bevel=.03, seg=72)
+    tor(x, y + .08, 1.5, 1.1, .035, 'gAmber', axis='y')
+
+
+def lights():
+    """Lamps that belong to the room, on top of the shared hangar light."""
+    def area(px, py, z, w, h, e, col, rx=0):
+        d = bpy.data.lights.new('room', 'AREA')
+        d.shape, d.size, d.size_y, d.energy, d.color = 'RECTANGLE', w, h, e, col
+        o = bpy.data.objects.new('room.light', d)
+        o.location = (*P(px, py, z), z)
+        o.rotation_euler = (math.radians(rx), 0, 0)
+        bpy.context.scene.collection.objects.link(o)
+    warm = (1, .74, .44)
+    for y, x, w in ((72, 1264, 5.6), (270, 1264, 5.8), (454, 1264, 5.8)):
+        area(x, y, .8, w, .2, 26, warm, -28)
+    area(1264, 330, 5, 5, 4, 60, (1, .82, .6))
+    area(340, 280, 5, 5, 4, 60, (.86, .92, 1))
+    area(828, 740, 4, 4, 2, 36, warm)
+    area(1204, 700, 1.0, 1.6, .5, 14, (1, .25, .08), 180)
+
+
+# ------------------------------------------------------------------ loose pieces: name, size in pixels, model
+def sign():
+    """Hanging enamel plate for the Fight button."""
+    for x in (-.74, .74):
+        for i in range(5):
+            tor(x, .62 + i * .13, 0, .055, .02, 'steel', squash=.62 if i % 2 else 1.25)
+    poly(rr(2.2, 1.22, .24), -.06, .16, 'gun', y=-.08, bevel=.05)
+    poly(rr(2.06, 1.08, .2), .04, .1, 'red', y=-.08, bevel=.03)
+    tube([(p[0], p[1] - .08, .1) for p in rr(1.9, .92, .15)], .018, 'cream', closed=True, smooth=False)
+    bolts([(sx * .9, -.08 + sy * .42) for sx in (-1, 1) for sy in (-1, 1)], .11, .05, 'brass')
+
+
+def cord():
+    """Pull chain that calls for new stock."""
+    for i in range(8):
+        tor(0, .96 - i * .125, .1, .055, .02, 'brass', squash=.62 if i % 2 else 1.25)
+    poly(rr(2.3, .98, .16), 0, .12, 'gun', y=-.5, bevel=.04)
+    poly(rr(2.18, .86, .13), .06, .08, 'teal', y=-.5, bevel=.03)
+    bolts([(sx * .98, -.5 + sy * .32) for sx in (-1, 1) for sy in (-1, 1)], .12, .04, 'brass')
+    cyl(0, .1, .14, .1, .1, 'brass', axis='y', bevel=.02)
+
+
+def tag():
+    """Folded price card."""
+    poly([(-.36, -.24), (.36, -.24), (.31, .2), (-.31, .2)], .02, .05, 'brass', bevel=.012)
+    poly([(-.32, -.2), (.32, -.2), (.275, .165), (-.275, .165)], .05, .03, 'pCream', bevel=.008)
+    for s in (-1, 1):
+        box(s * .28, -.26, .02, .1, .04, .14, 'brass', bevel=.01)
+
+
+def flag():
+    """Red pennant for a half-price offer."""
+    poly([(-.3, .34), (.3, .34), (.3, -.26), (0, -.4), (-.3, -.26)], .04, .05, 'pRed', bevel=.012)
+    stitches([(-.25, .29), (.25, .29), (.25, -.22), (0, -.34), (-.25, -.22), (-.25, .29)], .07, 'cream', .06, .009)
+    cyl(0, .32, .06, .04, .05, 'brass', bevel=.01)
+
+
+PIECES = {'sign': (sign, 236, 196), 'cord': (cord, 244, 204), 'tag': (tag, 80, 56), 'flag': (flag, 68, 82)}
+
+
+def room():
+    random.seed(11)
+    for f in (wall, bench, hatch, decor, crate, grinder, papers, pad):
+        f()
