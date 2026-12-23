@@ -109,9 +109,9 @@ const app = {
     const run = this.run, result = battle.fight.over, phase = R.resolve(run, result);
     if (phase === 'won') write(AWARD, true);
     this.save();
-    const title = result === 'draw' ? 'Both frames went down' : result === 0 ? 'Round won' : 'Round lost';
+    const title = result === 'draw' ? 'Both frames went down' : result === 0 ? 'Drill passed' : 'Drill failed';
     const sub = result === 'draw' ? 'A draw counts as a win.' : result === 0 ? `${battle.foe.call} is out after ${battle.fight.t.toFixed(1)}s.` : `${battle.foe.call} broke through after ${battle.fight.t.toFixed(1)}s. One core burned.`;
-    const button = phase === 'next' ? ['Back to the bench', `Round ${run.round + 1} is next`] : ['See how it ended'];
+    const button = phase === 'next' ? ['Back to the bench', `Drill ${run.round + 1} is next`] : ['See how it ended'];
     openReport(this, battle, { result, title, sub, button, after: () => phase === 'next' ? this.next('mend') : this.finale() });
   },
   next(how) { R.nextRound(this.run); this.save(); this.go(new Bench(this, how)); this.scout(); },

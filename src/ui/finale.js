@@ -12,7 +12,7 @@ import { Show, canvas, layer } from './theatre.js';
 import { Soloist } from './soloist.js';
 
 const CELL = 42, MIDDLE = 800; // the pilot stands between the two boards
-const SIGN = { won: 'Ten wins', done: 'Last pilot standing', lost: 'Out of cores' };
+const SIGN = { won: 'Graduation', done: 'Last trainee', lost: 'Washed out' };
 const COLOURS = ['#ffd35f', '#efe3c2', '#e47a38', '#b7342a', '#8fbbab'];
 const FLOWERS = [['rose', 602, 652, 74], ['posy', 1004, 646, -68], ['carrots', 690, 664, 98], ['posy', 486, 648, 62], ['rose', 912, 668, -84], ['carrots', 1118, 650, -104], ['rose', 372, 656, 81], ['posy', 1238, 654, -77]]; // where they come to lie
 const BOW = [14, 32, 48, 58, 60, 60, 60, 60, 58, 46, 28, 10], SLUMP = [10, 26, 48, 70, 58, 64, 62]; // how far the card is folded, in degrees
@@ -52,7 +52,7 @@ function lastPack(items) {
 /** Every round of the run: won, lost or never reached. */
 function rounds(run) {
   const won = new Map(run.history.map(r => [r.round, r.win])), of = win => run.history.filter(r => r.win === win).map(r => r.round).join(', ') || 'none';
-  return h('div.rounds', h('h3', 'Round by round'), h('div', { role: 'img', 'aria-label': `Rounds won: ${of(true)}. Rounds lost: ${of(false)}.` },
+  return h('div.rounds', h('h3', 'Drill by drill'), h('div', { role: 'img', 'aria-label': `Drills won: ${of(true)}. Drills lost: ${of(false)}.` },
     ...Array.from({ length: R.ROUNDS }, (_, i) => h(`i${won.has(i + 1) ? won.get(i + 1) ? '.won' : '.out' : ''}`, String(i + 1)))));
 }
 
@@ -73,8 +73,8 @@ export class Finale extends Show {
     const boards = [rationCard(run), lastPack(run.items)].map((inner, i) => h(`div.placard.${i ? 'right' : 'left'}`, layer(i ? 'pack' : 'ration'), inner));
     this.boards = boards;
 
-    const words = run.phase === 'done' ? `You reached round ${R.ROUNDS} with ${run.wins} wins. Nobody is left to fight.`
-      : more ? 'The ration card is full. You can retire here, or keep fighting stronger builds until round 18.' : `You held out for ${run.round} rounds and won ${run.wins}.`;
+    const words = run.phase === 'done' ? `All ${R.ROUNDS} drills complete, ${run.wins} won. No instructor is on file to sign for it.`
+      : more ? 'Your orders: report to the front. The front has not replied. You can stay on for drills up to 18.' : `You lasted ${run.round} drills and won ${run.wins}. You have been enrolled again.`;
     const go = (name, note, act) => h(`button.cut-ticket${more ? '' : '.alone'}`, { onclick: () => { sfx('click'); act(); } }, h('b', name), h('span', note));
     const el = h(`div.screen.theatre.finale${lost ? '.lost' : ''}${still ? '.still' : '.opening'}`,
       ...lost ? halves : set, layer('floor'), sheets['drape-l'], sheets['drape-r'],
@@ -85,8 +85,8 @@ export class Finale extends Show {
       ...lost ? [] : halves, sheets.valance, this.lamps,
       h('div.playbill', h('div', h('h2', CLASSES[run.cls].name), h('p', words)), rounds(run)),
       h('div.tickets',
-        more ? go('Keep fighting', 'One spare core comes back', () => { R.survive(run); app.next(); }) : go('New run', 'Pick a pilot', () => app.abandon()),
-        more && h('button.cut-stub', { onclick: () => { sfx('click'); app.abandon(); } }, 'Retire')));
+        more ? go('Stay on', 'One spare core is issued again', () => { R.survive(run); app.next(); }) : go('Re-enroll', 'Pick a pilot', () => app.abandon()),
+        more && h('button.cut-stub', { onclick: () => { sfx('click'); app.abandon(); } }, 'Report for duty')));
     const ready = Promise.all([pilot.learn(), ...[...el.querySelectorAll('.sheet')].map(s => s.decode())]);
     if (still) ready.then(() => this.rest(), () => {});
     this.raise(el, 2600, ready);

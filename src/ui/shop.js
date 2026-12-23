@@ -21,7 +21,7 @@ export function winFlags(wins) {
 
 export function stamp(run) {
   const last = run.history.at(-1);
-  return last ? h(`div.stamp${last.win ? '' : '.lost'}`, last.win ? 'Won' : 'Lost') : '';
+  return last ? h(`div.stamp${last.win ? '' : '.lost'}`, last.win ? 'Passed' : 'Failed') : '';
 }
 
 const PERCHES = [[1336, 62], [1560, 60], [905, 64], [702, 246], [600, 626], [1055, 626], [1092, 638], [650, 32], [1262, 212], [30, 32]];

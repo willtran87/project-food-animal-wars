@@ -32,13 +32,13 @@ const BOARD = { x: GX - 20, y: GY - 20, w: COLS * C + 40, h: ROWS * C + 40 };
 const laid = id => { const s = shape(id); return s.h > 2 && s.h > s.w && (s.w === 1 || ITEMS[id].weapon) ? 1 : 0; };
 const lies = l => l.at.map(p => [p.uid, p.x, p.y, p.r].join()).sort().join(' ');
 
-const CORES = 'Losing a battle burns one core. Lose all five and the run ends. One comes back at round 8, and one if you go on after ten wins.';
+const CORES = 'Losing a battle burns one core. Lose all five and you wash out. One is issued again at drill 8, and one if you stay on after ten wins.';
 
 export function rationCard(run) {
   const punch = Array.from({ length: R.WINS }, (_, i) => h(`span.punch${i < run.wins ? '.done' : ''}`, i < run.wins ? icon('medal') : String(i + 1)));
   const cores = Array.from({ length: R.LIVES }, (_, i) => icon(i < run.lives ? 'life' : 'dead'));
   return h('div.ration',
-    h('div.round', h('b', `Round ${run.round}`), h('span', run.survival ? `Survival, ${run.wins} wins` : `${CLASSES[run.cls].name}`)),
+    h('div.round', h('b', `Drill ${run.round}`), h('span', run.survival ? `Extra drills, ${run.wins} wins` : `${CLASSES[run.cls].name}`)),
     h('div.punches', { role: 'img', 'aria-label': `${run.wins} of ${R.WINS} wins` }, ...punch),
     hint(h('div.cores', { role: 'img', 'aria-label': `${run.lives} spare cores left` }, ...cores), () => note('Spare cores', CORES)));
 }
@@ -289,7 +289,7 @@ export class Bench {
     this.body.replaceChildren(
       winFlags(run.wins), h('div.stand', { style: `left:${PLACE.x}px;top:${PLACE.y}px` }, this.pilot.el),
       this.board(), this.hatch(), this.tray(), this.clipboard(), this.advice(),
-      h('button.fight', { onpointerdown: () => this.room.hold('fight'), onpointerenter: () => { if (!this.stats.guns) this.pilot.say('alarm'); }, onclick: () => this.app.fight() }, h('span.swing', h('b', 'Fight'), h('small', `Round ${run.round}`))),
+      h('button.fight', { onpointerdown: () => this.room.hold('fight'), onpointerenter: () => { if (!this.stats.guns) this.pilot.say('alarm'); }, onclick: () => this.app.fight() }, h('span.swing', h('b', 'Fight'), h('small', `Drill ${run.round}`))),
       h('div.chute', { 'aria-label': 'Sell chute' }, h('b', 'Sell'), h('span', 'for half its price')),
       h('nav.slips', h('button', { onclick: () => openManual(run.cls) }, 'Field manual'), h('button', { onclick: () => openSettings(this.app) }, 'Settings')),
       run.swap ? this.swap() : '',
@@ -319,7 +319,7 @@ export class Bench {
         (o.sale || salvage) && h(`div.flag${salvage ? '.salvage' : ''}`, h('span', salvage ? 'Salvage' : 'Half'), o.sale && h('b', String(price))),
         this.merges[i].length > 0 && burst(this.merges[i]),
         h('div.name', d.name),
-        !menu && h('button.pin', { 'aria-pressed': o.held, 'aria-label': o.held ? 'Release this offer' : 'Hold this offer for next round',
+        !menu && h('button.pin', { 'aria-pressed': o.held, 'aria-label': o.held ? 'Release this offer' : 'Hold this offer for the next drill',
           onpointerdown: e => e.stopPropagation(), ondblclick: e => e.stopPropagation(), onclick: () => this.hold(i) }, o.held ? 'Held' : 'Hold'));
       if (isAlive(o.id) && !this.app.settings.still) { enliven(el.querySelector('.pic'), { id: o.id, r, uid: i }); el.addEventListener('pointerenter', () => { if (!this.drag) act(el.querySelector('.pic'), 'hop', { k: 1.2 }); }); }
       if (this.merges[i].length) { for (const on of ['pointerenter', 'focus']) el.addEventListener(on, () => this.tie(slot => slot === i)); for (const off of ['pointerleave', 'blur']) el.addEventListener(off, () => this.untie()); }
@@ -332,8 +332,8 @@ export class Bench {
     return h('section.hatch', { 'aria-label': 'Serving hatch' }, ...slots,
       h('button.reroll', { onpointerdown: () => this.room.hold('restock'), onclick: () => this.reroll(), disabled: run.scrap < cost }, h('span.swing', h('b', 'Restock ', icon('scrap'), String(cost)),
         h('small', run.rerolls < 4 ? `${4 - run.rerolls} at this price` : 'Held offers stay'))),
-      hint(h('div.odds', { tabindex: 0, 'aria-label': `Chances in round ${run.round}` }, ...odds.map(([k, n]) => h(`span.r-${k}${n ? '' : '.no'}`, `${n}%`))),
-        () => h('div.card.plain', h('header', h('h3', `Chances in round ${run.round}`)), h('dl.chances',
+      hint(h('div.odds', { tabindex: 0, 'aria-label': `Chances in drill ${run.round}` }, ...odds.map(([k, n]) => h(`span.r-${k}${n ? '' : '.no'}`, `${n}%`))),
+        () => h('div.card.plain', h('header', h('h3', `Chances in drill ${run.round}`)), h('dl.chances',
           ...odds.flatMap(([k, n]) => [h(`dt.r-${k}`, RARITY[k].name), h('dd', `${n}%`)]),
           h('dt', 'Half price'), h('dd', pct(p.sale)), h('dt', 'Salvage, when the hatch opens'), h('dd', pct(p.salvage)),
           ...(p.swap ? [h('dt', 'Swap offer'), h('dd', pct(p.swap))] : [])),
@@ -492,7 +492,7 @@ export class Bench {
       row('damage', 'Mech hands / back', ['hands', 'back'].map(p => `${carried(worn(run.items), p).length}/${LIMIT}`).join('  ')),
       stamp(run), h('div.chips', ...open),
       h('footer',
-        h('div', h('span', 'Round'), h('b', String(run.round))),
+        h('div', h('span', 'Drill'), h('b', String(run.round))),
         h('div', h('span', 'Wins'), h('b', run.survival ? String(run.wins) : `${run.wins}/${R.WINS}`)),
         hint(h('div.cores', { role: 'img', 'aria-label': `${run.lives} spare cores left` }, ...Array.from({ length: R.LIVES }, (_, i) => icon(i < run.lives ? 'life' : 'dead'))), () => note('Spare cores', CORES))));
   }
@@ -507,8 +507,9 @@ export class Bench {
     else if (!worn(run.items).some(i => ITEMS[i.id].weapon)) t = 'Your mech holds no weapon. Let one touch the rack with the gold outline.';
     else if (use > regen * 1.6) t = 'Your weapons burn {charge} faster than it refills, so some attacks will be skipped.';
     else if (run.stash.length) t = 'Gear in storage does nothing. Rack it, or sell it.';
+    else if (run.round === 1) t = 'Welcome, trainee! Your instructor will be with you shortly.';
     else t = ['Press R or right-click while dragging to rotate.', 'Hover gear to see what it feeds and what feeds it. Put the right neighbour on each {star}.',
-      'Racks can move too, and they carry what is inside.', 'Hold an offer to keep it for the next round.'][run.round % 4];
+      'Racks can move too, and they carry what is inside.', 'Hold an offer to keep it for the next drill.'][run.round % 4];
     return h('p.advice', h('span', ...rich(t)));
   }
 

@@ -15,7 +15,7 @@ export function openReport(app, battle, { result, title, sub, button, after }) {
   const { run } = app, { still } = app.settings, lost = result === 1;
   const you = new Soloist(run.cls, { x: 122, floor: FLOOR, wide: 214, high: 262, most: 1.4 }), foe = new Soloist(battle.foe.skin, { x: 306, floor: FLOOR, wide: 156, high: 196, most: 1.1 });
   foe.el.classList.add('foe');
-  const stamp = h('div.verdict', { 'aria-hidden': 'true' }, h('b', result === 'draw' ? 'Draw' : lost ? 'Lost' : 'Won'));
+  const stamp = h('div.verdict', { 'aria-hidden': 'true' }, h('b', result === 'draw' ? 'Draw' : lost ? 'Failed' : 'Passed'));
   const photo = h('div.photo', { 'aria-hidden': 'true' }, h('i.tape'), h('div', you.el, foe.el), h('p', h('span', 'You'), h('span', battle.foe.call)));
 
   // what this round changed on the ration card: at first the card is as it was before the battle

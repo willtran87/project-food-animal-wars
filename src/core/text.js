@@ -315,7 +315,7 @@ const HATCH = {
   saleOf: v => list(Object.entries(v).map(([of, n]) => `+${pct(n)} chance that ${`a ${who(of, 1)}`} is half price`)),
   dig: n => `Scrap Magnets find gear worth up to ${n} scrap more`, forged: () => 'fused gear is offered too', refill: () => 'when you buy food, another food takes its place',
   donor: v => `when you buy a gadget, ${pct(v)} chance that a fortune takes its place`, swapUp: n => `swaps give up to ${n} scrap more`, dumplets: v => `${pct(v)} of offers become Dumplets`,
-  eggs: v => `${pct(v)} of offers become eggs`, crystals: v => `${pct(v)} of offers become Citrine Crystals`, sooner: () => 'eggs hatch a round sooner', cord: v => `when you buy a ${ITEMS.cord.name}, ${pct(v)} chance that another takes its place`,
+  eggs: v => `${pct(v)} of offers become eggs`, crystals: v => `${pct(v)} of offers become Citrine Crystals`, sooner: () => 'eggs hatch a drill sooner', cord: v => `when you buy a ${ITEMS.cord.name}, ${pct(v)} chance that another takes its place`,
 };
 const STOCK = { gland: 'Glands are', egg: 'All eggs are', ticket: 'Tickets are', all: 'Every pilot’s gear is', plate: 'Plates are', none: 'Your own pilot’s gear is no longer', critters: 'Every pilot’s critters are' };
 const cap = t => t.replace(/^[a-z]/, c => c.toUpperCase());
@@ -328,7 +328,7 @@ export function line(f, def) {
   if (f.idle) return 'Does nothing in battle. Sells for its full price.';
   if (f.drop) return 'A starting pack. It swaps itself for random racks and gear before the first shop.';
   if (f.award) return 'Your reward for starting a run after ten wins.';
-  if (f.hatches) return `Hatches after ${f.hatches.after} rounds on your racks into a ${ITEMS[f.hatches.into].name}.`;
+  if (f.hatches) return `Hatches after ${f.hatches.after} drills on your racks into a ${ITEMS[f.hatches.into].name}.`;
   if (f.buy) return `When bought: ${Object.entries(f.buy).filter(([k]) => BUY[k]).map(([k, v]) => BUY[k](v, f.buy)).join(', ')}.`;
   if (f.also) return `{star} ${who(f.of)} also count as ${TAGS[f.also]}.`;
   if (f.retag) return `{star} ${who(f.of)} become ${TAGS[f.retag]}.`;

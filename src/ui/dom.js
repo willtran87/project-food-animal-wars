@@ -84,7 +84,7 @@ export function card(it, opt = {}) {
     seen.size > 0 && h('dl', ...[...seen].flatMap(k => [h('dt', ...rich(`{${k}}`)), h('dd', STATUS[k][1])])),
     !opt.brief && from && !d.gland && h('div.uses', icon('fuse'), h('span', `Made from ${names(from.parts)}${from.keep.length ? `, next to ${names(from.keep)}` : ''}`)),
     !opt.brief && recipesWith(it.id, opt.have),
-    egg && h('div.note', `Hatches ${left > 1 ? `in ${left} rounds` : 'after this battle'} if it stays racked.`),
+    egg && h('div.note', `Hatches ${left > 1 ? `in ${left} drills` : 'after this battle'} if it stays racked.`),
     opt.note && h('div.note', opt.note),
     !keeps(it) && !opt.brief && h('footer', icon('scrap'), winds(it.id) ? 'Sells for nothing, but fuses what is ready' : `Sells for ${sellValue(it)}`));
 }

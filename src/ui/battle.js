@@ -57,7 +57,7 @@ export class Battle {
   fallen(i) { this.pilots[i].dead = true; }
 
   mount() {
-    const names = [{ name: 'You', sub: this.app.className }, { name: this.foe.call, sub: `${this.foe.name}, ${this.foe.items.length} items` }];
+    const names = [{ name: 'You', sub: this.app.className }, { name: this.foe.call, sub: `${this.foe.name} replay, ${this.foe.items.length} items` }];
     this.ui = [0, 1].map(i => this.sideUi(i, names[i]));
     this.fx = h('canvas.fx', { width: 1600, height: 900 });
     this.g = this.fx.getContext('2d');

@@ -64,8 +64,8 @@ export class Title extends Show {
       layer('panel', 'left'), layer('panel', 'right'), sheets.valance, this.lamps,
       this.bill,
       h('div.tickets',
-        saved ? h('button.cut-ticket', { onclick: () => { sfx('click'); app.resume(saved); } }, h('b', 'Continue'), h('span', `${CLASSES[saved.cls].name}, round ${saved.round}`))
-          : h('p.lead', h('b', 'Pick a pilot'), 'Pack your racks, fuse your gear, and let the frame do the fighting.'),
+        saved ? h('button.cut-ticket', { onclick: () => { sfx('click'); app.resume(saved); } }, h('b', 'Continue'), h('span', `${CLASSES[saved.cls].name}, drill ${saved.round}`))
+          : h('p.lead', h('b', 'Now enrolling'), 'Pick a pilot, pack your racks, and let the frame do the fighting.'),
         h('button.cut-stub', { onclick: () => openManual() }, 'Field manual'), h('button.cut-stub', { onclick: () => openSettings(app) }, 'Settings')),
       melt ? h('i.p-dark') : null);
     this.choose(this.pups.find(p => p.id === saved?.cls) || this.pups[0]);
@@ -144,7 +144,7 @@ export class Title extends Show {
     clearTimeout(this.early); this.early = setTimeout(() => app.rehearse(cls), 700);
     setTimeout(hold(), 500); // first the dialog, then more of the arena
     const shut = modal(h('div.choose.paper', h('h2', `${CLASSES[cls].name}: choose a starting pack`),
-      h('p', going ? `This replaces your saved ${CLASSES[saved.cls].name} run in round ${saved.round}.` : 'The rack with the gold outline is what your mech wears its weapons from. It stays with you for the whole run.'),
+      h('p', going ? `This replaces your saved ${CLASSES[saved.cls].name} run at drill ${saved.round}.` : 'The rack with the gold outline is what your mech wears its weapons from. It stays with you for the whole run.'),
       h('div.duo.trio', ...CLASSES[cls].packs.map((pack, k) => h('button.core', { onclick: () => { sfx('click'); app.begin(cls, seed, k, shut); } }, spread(pack), h('h3', ITEMS[pack[0][0]].name),
         h('div.text', ...pack.length < 2 ? [h('p', 'One of the other two starting racks, more racks around it and gear, all by chance. Everything lands ready to fight.')] : [
           ...describe(pack[0][0]).slice(2).map(([name, t]) => h('p', name && h('b', `${name}: `), ...rich(t))),

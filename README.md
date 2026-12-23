@@ -2,6 +2,8 @@
 
 An inventory autobattler. You buy salvaged gear, pack it into racks on a 9×7 bench, and your food-animal war frame fights on its own, as a live 3D mech carrying the weapons you packed. The rules follow Backpack Battles closely. The names, art, items and world are this game's own.
 
+The war ended when nobody was left to feed, but the batteries never run out, so the training facility never shut off. It still runs its drills, restocks its hatch, stamps records and posts graduates to a front that no longer replies. Its voice stays cheerful and never admits that anything is wrong. On screen a round is a "drill"; the code still says `round`.
+
 ## Play
 
 ```
