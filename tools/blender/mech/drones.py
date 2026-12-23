@@ -20,7 +20,7 @@ from chassis import octa
 from curved import ball, band, frame, limb, on, plate
 from organic import blob, leaf, roe, taper
 
-FAMILIES = ('spirits', 'dumplings', 'swarm', 'roost', 'hounds', 'flock', 'vermin', 'heavies', 'oddities')  # a file for each
+FAMILIES = ('spirits', 'dumplings', 'swarm', 'roost', 'hounds', 'flock', 'vermin', 'heavies', 'oddities', 'citrus')  # a file for each
 LOOK = {'hero': ((-8.2, -10.5, 5.4), (0, 0, 3.1), 46), 'side': ((-14, 0, 3.4), (0, 0, 3.0), 46), 'other': ((8.2, -10.5, 5.4), (0, 0, 3.1), 46), 'rear': ((-8, 11, 6), (0, 0, 3.1), 46), 'front': ((0, -14, 3.6), (0, 0, 3.0), 46)}
 VIEWS = LOOK
 mats.WEAR = .3
@@ -44,6 +44,8 @@ def build(name):
     S.fires = S.torches = 0
     with part(name):
         make()
+        if '--bare' not in sys.argv:
+            importlib.import_module('loadouts').fit(name)
     if '--look' in sys.argv and not getattr(make, 'walks', False):
         S.nodes[name].location.z = 3.1
 
@@ -96,12 +98,29 @@ def lens(r=.3, L=.4, mat='coolant', hood='shell'):
     """A camera looking to -Y from the origin: a stepped barrel with a small lit glass deep inside, under an armoured hood."""
     lathe([(r * .7, -r * .4), (r * .95, 0), (r * 1.02, L * .1), (r * 1.02, L * .5), (r * .86, L * .55), (r * .86, L * .8), (r * .96, L * .85), (r * .92, L), (r * .72, L), (r * .6, L * .8), (r * .44, L * .74)], 'gun', 22, 'y', .01)
     lathe([(r * .7, L * .87), (r * .62, L * .84), (r * .56, L * .87), (r * .7, L * .87)], 'steel', 20, 'y')
-    lathe([(0, L * .84), (r * .26, L * .82), (r * .46, L * .75)], mat, 18, 'y')
+    lathe([(0, L * .84), (r * .22, L * .82), (r * .36, L * .75)], mat, 18, 'y')
+    for z in (-1, 1):  # shutters: what is left of the glass is a slot
+        hull([(x * r, -y * L, z * r * k) for x in (-.66, .66) for y, k in ((.86, .2), (.86, .7), (1.06, .26), (1.04, .7))], 'dark', .01)
     hull([(x * r, -y, z * r) for y in (-r * .3, L * .62) for x, z in ((-1.15, .45), (-1.15, .8), (-.7, 1.3), (.7, 1.3), (1.15, .8), (1.15, .45), (0, .6))], hood, .02, 1)
     hull([(x * r, -y, z * r) for y in (L * .02, L * .5) for x, z in ((-.45, 1.26), (-.4, 1.4), (.4, 1.4), (.45, 1.26))], 'dark', .012)
     for s in (-1, 1):
         box(s * r * 1.08, -L * .28, -r * .1, r * .22, L * .5, r * .6, 'dark', .012)
         rect(s * r * 1.2, -L * .28, -r * .1, .02, L * .3, r * .2, 'lamp', 0)
+
+
+def sensor(r=.36, mat='coolant', main='enamel', second='tide'):
+    """A targeting block facing -Y: a wedge of plates with one narrow slot low down, a rangefinder beside it and an aerial. Nothing round."""
+    hull([(x * r, y, z * r) for x, z in ((-1.15, -.7), (1.15, -.7), (1.3, .1), (1.0, .8), (-1.0, .8), (-1.3, .1)) for y in (.1, -.2)], 'dark', .02, 1)
+    hull([(x * r, y, z * r) for x, y, z in ((-1.25, -.1, .15), (1.25, -.1, .15), (.95, -.05, .95), (-.95, -.05, .95), (-.8, -.36, .7), (.8, -.36, .7), (1.05, -.62, .12), (-1.05, -.62, .12))], main, .025, 1)
+    hull([(x * r, y, z * r) for x, y, z in ((-1.1, -.1, -.22), (1.1, -.1, -.22), (.7, -.05, -.95), (-.7, -.05, -.95), (-.6, -.34, -.85), (.6, -.34, -.85), (.95, -.56, -.25), (-.95, -.56, -.25))], second, .025, 1)
+    box(0, -.3, -.04 * r, r * 1.9, .44, r * .3, 'gun', .01)
+    rect(-r * .18, -.53, -.04 * r, r * 1.2, r * .13, .03, mat, 0)
+    for i in range(2):
+        rect(r * (.62 + .24 * i), -.53, -.04 * r, r * .12, r * .15, .03, 'lamp', 0)
+    with at(r * 1.25, -.12, r * .35):
+        box(0, 0, 0, r * .4, .34, r * .7, 'gun', .015)
+        cyl(0, -.24, r * .1, r * .13, .16, 'steel', 'y', .008, 10)
+    taper([(-r * 1.05, .02, r * .6), (-r * 1.2, .1, r * 1.9), (-r * 1.3, .2, r * 2.7)], .022, .008, 'steel', 5, .2)
 
 
 def fan(p, r=.42, h=.34, main='shell', second='tide', size=None, glow='coolant', parent=None):

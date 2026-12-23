@@ -1,5 +1,6 @@
-// Pooled battle particles: glowing streaks (sparks, tracers, embers) and solid bits (crumbs, popcorn). Two draw calls in all.
+// Pooled battle particles: glowing streaks (sparks, tracers, embers) and solid bits (crumbs, popcorn). One draw call for each kind.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Z = V(0, 0, 1);
 const rand = (a, b) => a + (b - a) * Math.random();
@@ -8,7 +9,7 @@ const spray = (dir, spread) => dir.clone().multiplyScalar(1 - spread * .5).add(V
 const FIRE = [[.5, .12, .015], [.9, .3, .05], [2.2, 1.3, .6]];
 
 export class Particles {
-  constructor(scene, glow = 520, solid = 240) {
+  constructor(scene, glow = 1500, solid = 280) {
     const pool = (geo, mat, n) => {
       const m = new THREE.InstancedMesh(geo, mat, n);
       m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
@@ -27,7 +28,11 @@ export class Particles {
     this.flames.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(648), 3); this.flames.frustumCulled = false; this.flames.count = 0;
     scene.add(this.flames);
     // shock rings, for blows a shield stops
-    this.rings = pool(new THREE.RingGeometry(.88, 1, 48), this.glow.material, 36);
+    this.rings = pool(new THREE.RingGeometry(.88, 1, 48), this.glow.material, 60);
+    // a shield of light is made of these: a thin rim round a dim pane
+    const rim = new THREE.RingGeometry(.86, .96, 6), pane = new THREE.CircleGeometry(.86, 6), dim = (g, k) => g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(k), 3));
+    dim(rim, 1); dim(pane, .13);
+    this.panes = pool(mergeGeometries([rim, pane]), Object.assign(this.glow.material.clone(), { vertexColors: true, side: THREE.DoubleSide }), 90);
     this.o = new THREE.Object3D(); this.c = new THREE.Color();
   }
   add(pool, p) { if (pool.list.length >= pool.max) pool.list.shift(); pool.list.push({ t: 0, g: 0, drag: 0, ...p }); }
@@ -39,7 +44,16 @@ export class Particles {
   splash(p, n, count, color, opt) {
     for (let i = 0; i < count; i++) { const d = V(rand(-1, 1), rand(-1, 1), rand(-1, 1)); d.addScaledVector(n, -d.dot(n)).normalize().addScaledVector(n, rand(.1, .6)); this.sparks(p.clone().addScaledVector(d, rand(.1, 1)), d, 1, color, { spread: .1, ...opt }); }
   }
-  ring(p, n, color, size, life = .3, late = 0) { this.add(this.rings, { p: p.clone(), n: n.clone(), color, size, life, t: -late }); }
+  /** into: it closes in instead of spreading. */
+  ring(p, n, color, size, life = .3, late = 0, into = false) { this.add(this.rings, { p: p.clone(), n: n.clone(), color, size, life, into, t: -late }); }
+  /** A shield of light: one six-sided pane with `rows` rings of others round it, facing along n. They light up from the middle outwards. */
+  plates(p, n, color, size = .8, life = .6, rows = 1) {
+    const x = V(n.z, 0, -n.x).normalize(), y = n.clone().cross(x);
+    for (let q = -rows; q <= rows; q++) for (let r = -rows; r <= rows; r++) {
+      const far = (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2; if (far > rows) continue;
+      this.add(this.panes, { p: p.clone().addScaledVector(x, size * 1.5 * q).addScaledVector(y, size * 1.732 * (r + q / 2)).addScaledVector(n, -far * far * size * .12), n: n.clone(), color, size, life, t: -far * .05 });
+    }
+  }
   /** Lightning: a jagged line that stays for a moment. wild: how far it strays. */
   bolt(a, b, color, size, life, wild = .5) {
     const n = Math.max(3, Math.min(12, Math.round(a.distanceTo(b) / 1.1)));
@@ -89,11 +103,11 @@ export class Particles {
     }
     flames.count = i; flames.instanceMatrix.needsUpdate = flames.instanceColor.needsUpdate = true;
   }
-  clear() { this.glow.list = []; this.solid.list = []; this.rings.list = []; }
+  clear() { this.glow.list = []; this.solid.list = []; this.rings.list = []; this.panes.list = []; }
 
   tick(dt) {
     const { o, c } = this;
-    for (const m of [this.glow, this.solid, this.rings]) {
+    for (const m of [this.glow, this.solid, this.rings, this.panes]) {
       m.list = m.list.filter(q => (q.t += dt) < q.life);
       let i = 0;
       for (const q of m.list) {
@@ -104,7 +118,12 @@ export class Particles {
         const k = 1 - q.t / q.life;
         o.position.copy(q.p);
         if (m === this.rings) {
-          o.quaternion.setFromUnitVectors(Z, q.n); o.scale.setScalar(q.size * (1 - k ** 3)); c.copy(q.color).multiplyScalar(k * k);
+          o.quaternion.setFromUnitVectors(Z, q.n); o.scale.setScalar(q.size * (q.into ? .25 + .75 * k * k : 1 - k ** 3)); c.copy(q.color).multiplyScalar(q.into ? Math.min(1, 2 * (1 - k)) * Math.min(1, k * 3) : k * k);
+          o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c); i++;
+          continue;
+        }
+        if (m === this.panes) {
+          o.quaternion.setFromUnitVectors(Z, q.n); o.scale.setScalar(q.size * Math.min(1, (1 - k) * 7)); c.copy(q.color).multiplyScalar(k * (.55 + .45 * Math.sin(q.t * 40)) * .8);
           o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c); i++;
           continue;
         }

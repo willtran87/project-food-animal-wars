@@ -162,13 +162,13 @@ Two test pages show the mechs without playing a run. Run `npm start`, then open:
 | Page | What it shows |
 | --- | --- |
 | http://localhost:8174/mech.html | The Toast mech up close; `mech.html?mech=` with `berry`, `sushi`, `gecko`, `hare`, `boar` or `eel` shows the others. Add `&light` for the lighter model that battles use |
-| http://localhost:8174/mech-battle.html | A test battle: any of the seven mechs on each side, with at least four ready-made packs for each mech, in any of the places. Toast's *Cannon and three hounds* and Sushi's *three spirits* show the drones. `?place=` with hangar, canteen, docks, carnival, nursery or scar starts there |
+| http://localhost:8174/mech-battle.html | A test battle: any of the seven mechs on each side, with at least four ready-made packs for each mech, in any of the places. Toast's *Cannon and three hounds*, Sushi's *three spirits* and Eel's *Wrench and three critters* show the drones. `?place=` with hangar, canteen, docks, carnival, nursery or scar starts there |
 
 Each mech carries the weapons and shields that touch its starting rack: up to two guns on the shoulders and two weapons, or a weapon and a shield, in the hands. All 96 weapons have a model. Cans are thrown: the mech lifts one, lets go, and the hand stays empty. The Returning Rib and Returning Shiv are thrown too, and fly back to the hand. A worn shield always looks like the mech's own, whichever shield is packed. Sushi also has rocket pods on its shoulders. They fire when an item that isn't a weapon does damage, such as wasabi, and a shoulder gun takes a pod's place.
 
 A shield's own block works against every weapon, guns included. In the picture, a worn shield is raised for every blow it helps to stop: damage taken off by its own block, and damage taken off by armor. Whatever gets past still hits the body. Toast holds its shield by a bar in the fist; Berry's shield grows out of its forearm; Sushi grips a slice of maki roll in a steel hoop. The other four mechs hold theirs by a bar in the fist, like Toast. The arm poses are in `frames.js`, under `guard`.
 
-The three spirits and the 67 critters are drones that fight beside their mech, in the air or on the ground. A mech brings at most three: spirits first, then the rarest. They come along wherever they sit in the pack, and the weapon limit does not count them. Each acts when its item works: it bites, breathes fire, mends the hull, marks the opponent and so on. They go down with their mech.
+The three spirits and the 73 critters are drones that fight beside their mech, in the air or on the ground. A mech brings at most three: spirits first, then the rarest. They come along wherever they sit in the pack, and the weapon limit does not count them. Each acts when its item works: it bites, breathes fire, mends the hull, marks the opponent and so on. In between it plays its role: strikers strafe and charge, medics weld the hull, guards hold up shields, heralds circle their mech, hexers harass the opponent, and all of them duel with the other side's drones. The light fire in those moments is only for show: it never does damage, and the rules know nothing of it. They go down with their mech.
 
 | File in `src/mech/` | Contents |
 | --- | --- |
@@ -181,8 +181,10 @@ The three spirits and the 67 critters are drones that fight beside their mech, i
 | `mech.js` | One mech: walking, boosting, aiming, recoil, melee, shield, damage and status effects. `trail` moves what only some mechs have: tails, masts, tracks, a turning ring and sparks |
 | `tracks.js`, `belt.js` | Tank tracks: one link and one road wheel from the model, repeated and moved along as the mech drives |
 | `arena.js` | Two mechs facing each other: footwork, camera, shots, hits, blocks, meltdown, knockout |
-| `roster.js` | Every drone: how it moves, how it hits or helps, its size and colour, and who comes along. A new critter needs a line here and a model |
-| `drones.js` | How drones keep their place, move their parts, strike and help |
+| `roster.js` | Every drone: how it moves, how it hits or helps, its weapon, its size and colour, and who comes along. A new critter needs a line here and a model |
+| `drones.js` | How drones fly, run, dodge, crash and move their parts |
+| `tactics.js` | What a drone does between the moments its item works: the plans, and how often each role picks them |
+| `moves.js` | What drones' blows, help and light fire look like |
 | `weld.js` | Joins the many parts of a drone into one mesh per material when it is loaded. The joints still move, and six drones cost almost nothing to draw |
 | `places.js` | The six places and the round each one is used in. A new place needs a name here, a file in `places/` and a line in `hangar.js` |
 | `places/` | One file for each place: its layout, floor, sky and light. `kit.js` has the shared building blocks |
@@ -215,7 +217,8 @@ The first visit after a shader changes is slower, because the computer has to bu
 | `blight.py` | What the Truffle Boar grows and hexes: a sickle and its war version, a ladle and a knife |
 | `livewire.py` | What the Citrus Eel puts under current: a wrench, a chainsaw, a ladle, and a launcher for leftovers |
 | `drones.py` | Parts that all drones share: sensor heads, legs, blade feathers, thrusters, segmented tails. It also lists the family files |
-| `spirits.py`, `dumplings.py`, `swarm.py`, `roost.py`, `hounds.py`, `flock.py`, `vermin.py`, `heavies.py`, `oddities.py` | The drones, one file for each family of the concept pictures. `roost.py` has the eggs and the cockatrices |
+| `outfit.py`, `loadouts.py` | The drones' weapons, boosters, fins and armour plates, and which drone carries what. A gun is a node named `gun…`, and shots leave it from `barrel1`, `barrel2` and so on |
+| `spirits.py`, `dumplings.py`, `swarm.py`, `roost.py`, `hounds.py`, `flock.py`, `vermin.py`, `heavies.py`, `oddities.py`, `citrus.py` | The drones, one file for each family of the concept pictures. `roost.py` has the eggs and the cockatrices |
 | `export.py` | Bakes the materials to textures and writes the model |
 | `build.py` | Runs all of it |
 | `pack_art.py` | Item pictures, icons and the shop room, in the same style as the mechs |

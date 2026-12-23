@@ -1,6 +1,6 @@
 """Dumplings and dim sum, after pictures 26 to 28: pressure vessels of dough in a steel cradle, and the carriers that bring four of them."""
 from drones import *  # noqa: F401,F403
-from drones import S, TAU, V, aim, at, blob, bolt, box, bracket, cyl, fan, flex, hull, jet, lamp, lathe, leaf, lens, limb, loft, mark, math, on, plate, random, rect, strap, swell, taper, torch, tube, turn, visor
+from drones import sensor, S, TAU, V, aim, at, blob, bolt, box, bracket, cyl, fan, flex, hull, jet, lamp, lathe, leaf, lens, limb, loft, mark, math, on, plate, random, rect, strap, swell, taper, torch, tube, turn, visor
 from curved import spline
 from galley import drip, rime
 from organic import blueberry, bramble
@@ -59,7 +59,7 @@ def cradle(R=1.5, H=1.75, z=-.6, arms=(40, 100, 160, 220, 280, 340), main='ename
     with at(*p, rz=look * .7):
         bracket((0, .2, -.1), (0, -.14, 0), .13)
         with at(0, -.05, 0):
-            lens(eye, .62, glow)
+            sensor(eye * 1.25, glow, main, second)
     d = (turn(look * .7, 1) * .7)
     mark('eye', p + d, d)
     flex([p + V((.1, .15, .3)), p + V((.1, .3, .6)), skin_at(R, H, z, look + 20, .56, .1)], .045)
@@ -373,7 +373,7 @@ def shroomling():
 
 
 # ------------------------------------------------------------------ dim sum
-def carrier(fourth, core, rim):
+def carrier(fourth, core, rim, main='enamel', second='tide'):
     """Four dumplings in a flying basket. fourth: material of the one that differs. core, rim: build what sits in the middle and around."""
     lathe([(1.0, -.72), (1.9, -.66), (2.2, -.4), (2.3, .1), (2.2, .16), (2.05, .1), (1.95, -.36), (1.0, -.44)], 'dark', 32, bevel=.02)
     lathe([(0, -.4), (2.0, -.38)], 'wicker', 24)
@@ -396,9 +396,9 @@ def carrier(fourth, core, rim):
     for i, a in enumerate((52, 128, 232, 308)):
         p = turn(a, 3.1, -.1)
         bracket(turn(a, 2.2, -.25), turn(a, 2.7, -.15), .13)
-        fan(p, .5, .44, 'enamel', 'tide')
+        fan(p, .5, .44, main, second)
     with at(0, -2.2, -.25):
-        visor(1.7, .8, .74, 'enamel', 'tide', .62)
+        visor(1.7, .8, .74, main, second, .62)
     mark('eye', (0, .1, .7), (0, 0, 1))
 
 

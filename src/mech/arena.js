@@ -229,6 +229,7 @@ export class Arena {
   attack(side, uid, { melee, miss, block, quick, gap }) {
     const m = this.mechs[side], foe = this.mechs[1 - side], slot = this.slot(side, uid);
     const g = m.gear[slot];
+    for (const d of this.drones[side]) d.join();
     if (block) this.block[1 - side] = .6; // the shield comes up while the blow is on its way
     if (melee && g) {
       m.strike(slot, quick, block ? 1.5 : 0, this.calm ? 0 : gap);
@@ -315,6 +316,7 @@ export class Arena {
       m.stagger(Math.max(m.hit, .35 * hurt));
     }
     m.knock = Math.min(1.2, m.knock + .4 * k);
+    if (k > .3) for (const d of this.drones[side]) d.jolt(k);
     if (k > .55 && !this.calm && !m.drop) { // a heavy blow: skid back, and the camera leans in
       m.go(clamp(m.drift.x - front.x * 2.4 * k, -2.2, 2.2), clamp(m.drift.z - front.z * 2.4 * k, -5, 3.4), 5); m.next = Math.max(m.next, .7); m.burn = .3;
       this.skid(m, front.clone().setY(.4), k);

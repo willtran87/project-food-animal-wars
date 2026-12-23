@@ -221,6 +221,8 @@ export class Mech {
   }
   /** Where a weapon is held or mounted. */
   root(slot) { return this.gear[slot] ? this.gear[slot].holder.getWorldPosition(V()) : this.chest; }
+  /** The spot on the floor it stands on, or flies over. */
+  get ground() { return V(this.pos.x + this.slide.x, 0, this.pos.z + this.slide.z); }
   get chest() { return this.n.torso.localToWorld(V(...this.frame.chest)); }
   /** The gun that `fire` uses when it is not told which. */
   get rifle() { return this.guns[0] || this.hands.find(g => g.held); }

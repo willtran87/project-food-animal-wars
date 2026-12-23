@@ -309,9 +309,14 @@ def potato():
                 u = (i + .5) / k
                 with at(s * 1.225, y0 + (y1 - y0) * u, z0 + (z1 - z0) * u, rx=math.degrees(math.atan2(z1 - z0, y1 - y0))):
                     box(0, 0, 0, .74, L / k * .86, .12, 'gun', .015)
-        for y, r in ((-1.2, .32), (-.4, .27), (.4, .27), (1.2, .34)):
-            cyl(s * 1.52, y, .56, r, .1, 'gun', 'x', .02, 18)
-            cyl(s * 1.58, y, .56, r * .4, .1, 'glaze', 'x', .015, 12)
+        for i, (y, r) in enumerate(((-1.2, .32), (-.4, .27), (.4, .27), (1.2, .34))):  # the wheels turn as it drives
+            name = 'wheel%d%s' % (i, 'L' if s > 0 else 'R')
+            node(name, (s * 1.52, y, .56), S.node)
+            with part(name):
+                cyl(s * 1.52, y, .56, r, .1, 'gun', 'x', .02, 18)
+                cyl(s * 1.58, y, .56, r * .4, .1, 'glaze', 'x', .015, 12)
+                for a in range(0, 360, 60):
+                    blob((s * 1.57, y + r * .7 * math.cos(math.radians(a)), .56 + r * .7 * math.sin(math.radians(a))), .045, 'steel', sub=1)
         with at(s * 1.42, -.1, 1.14, rz=s * 90):
             lamp(.5, .08)
     hull([(x, y, z) for x in (-1.0, 1.0) for y, z in ((-1.1, .5), (1.2, .5), (-1.2, 1.1), (1.3, 1.1))], 'dark', .04, 2)
