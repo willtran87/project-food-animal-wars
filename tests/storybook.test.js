@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { S, E, END, PAGES, TEXT, SIZE, OLD, GLOW, BULBS, FULL, DYING, LAST, SHUT, FALL, BULB, BANG, lights, dies, pageAt, says } from '../src/ui/book/kit.js';
 import { CUTS, SAWN, FED, DAYS, night, LESSON, FOUND, ROWS, TOP, NAMED, wakes, GEAR, SEA, FOLDS, CALLED, DOORS, SHOTS } from '../src/ui/book/pages.js';
 import { CUES, Sounds, score } from '../src/ui/book/sound.js';
-import { STILLS } from '../src/ui/storybook.js';
+import { STILLS, CLOSED } from '../src/ui/storybook.js';
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
@@ -90,4 +90,9 @@ test('the script that cuts the storybook has no two things of one name', () => {
   const names = [...read('tools/blender/paper_book.py').matchAll(/^def (\w+)\(/gm)].map(m => m[1]);
   assert.ok(names.length > 50);
   assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), []);
+});
+
+test('the closed book waits only for sheets that there are, and for far fewer than all of them', () => {
+  assert.deepEqual(CLOSED.filter(n => !SIZE[n] && !OLD[n]), []);
+  assert.ok(CLOSED.length < Object.keys(SIZE).length / 4);
 });

@@ -4,7 +4,7 @@ import { opponent } from './core/match.js';
 import { h, stage, fit, hideTip, toast } from './ui/dom.js';
 import { loadArt, loadFoes, loadPilot } from './ui/art.js';
 import { Curtain, settled, lightsOut } from './ui/curtain.js';
-import { outline } from './ui/theatre.js';
+import { outline, prime } from './ui/theatre.js';
 import { walk, HOPS } from './ui/walk.js';
 import { hold } from './mech/gate.js';
 import { spot } from './ui/standee.js';
@@ -13,7 +13,7 @@ import { Bench } from './ui/bench.js';
 import { primer } from './ui/room.js';
 import { openReport } from './ui/report.js';
 import { Battle } from './ui/battle.js';
-import { Title, loadTitle, seat } from './ui/title.js';
+import { Title, loadTitle, seat, players } from './ui/title.js';
 import { Opening, MELT } from './ui/opening.js';
 import { Finale } from './ui/finale.js';
 import { tear } from './ui/tear.js';
@@ -186,6 +186,7 @@ function fetchAll(curtain) {
   const watch = curtain?.watch, ids = Object.keys(CLASSES), last = read(SAVE)?.cls, eager = ids.includes(last) ? last : ids[Math.floor(Math.random() * ids.length)];
   if (curtain) loadPilot(eager).then(() => curtain.peek(eager)).catch(() => {}); // the curtain does without
   const all = ready = Promise.all([loadArt(watch), loadTitle(watch), document.fonts.load('20px "Jersey 10"'), document.fonts.load('16px "Barlow Semi Condensed"')])
+    .then(() => prime(players()))
     .then(() => {
       all.done = true;
       loadFoes(); fetchShop();

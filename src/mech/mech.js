@@ -5,6 +5,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { FRAMES } from './frames.js';
 import { MODELS } from '../core/arms.js';
 import { Tracks } from './tracks.js';
+import { dropProxies, shadowProxy } from './shadows.js';
 import { MOVES, WEAPONS } from './weapons.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -149,6 +150,9 @@ export class Mech {
     this.shine();
   }
 
+  /** One stand-in casts the shadow of all the pieces, see shadows.js. */
+  shade() { dropProxies(this.proxies ?? []); this.proxies = shadowProxy(this.model); }
+
   /** Take the reactor light. */
   shine() { this.light.color.set(this.frame.glow); this.light.position.set(0, .9, 3.2); this.n.torso.add(this.light); }
 
@@ -188,6 +192,7 @@ export class Mech {
     const on = part => Object.keys(this.gear).filter(slot => slot.startsWith(part)).map(slot => this.gear[slot]);
     this.guns = on('shoulder'); this.hands = on('hand');
     for (const g of this.hands) if (g.move === MOVES.swing && this.gear['shoulder' + g.slot.at(-1)]) g.move = MOVES.sweep;
+    this.shade();
   }
   mount(kit, slot, id) {
     const left = slot.endsWith('L'), gun = slot.startsWith('shoulder'), F = this.frame, m = left ? -1 : 1, W = WEAPONS[id], kind = MODELS[id];

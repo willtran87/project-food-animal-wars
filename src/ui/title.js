@@ -31,7 +31,7 @@ function spread(pack) {
     ...pack.length < 2 ? [itemImg(p.id, p.r, C)] : tiled(p.id, p.r, C)))));
 }
 
-const players = () => Object.keys(CLASSES).filter(id => SKINS[id]); // a pilot without pictures can't go on stage yet
+export const players = () => Object.keys(CLASSES).filter(id => SKINS[id]); // a pilot without pictures can't go on stage yet
 /** Where they stand: side by side with equal gaps, smaller once they no longer fit. x: the middle of each, k: the size of a pixel of its picture. */
 function places() {
   const boxes = players().map(id => outline(id)), n = boxes.length, wide = boxes.reduce((sum, b) => sum + b.x1 - b.x0, 0), room = ROOM[1] - ROOM[0];

@@ -134,7 +134,7 @@ The end of a run has its own changes (`finale()` in `src/main.js`): after a lost
 
 The field manual, the settings and the choice of a starting pack are the same paper: a dialog whose content has the class `paper` gets it from `theatre.css`. Its headings use the Scissor font, which only has the letters in `tools/cutfont.py`.
 
-`export_items.py` still writes pixel-art versions of the items to `assets/items.png` and `assets/icons.png`, but the game no longer loads those two files. The newer weapons have no pixel-art version: `build_items.py` skips a weapon that only exists as a 3D model in `assets/mechs/gear/`.
+`export_items.py` still writes pixel-art versions of the items to `assets/items/`. The newer weapons have no pixel-art version: `build_items.py` skips a weapon that only exists as a 3D model in `assets/mechs/gear/`.
 
 | File in `tools/blender/` | Contents |
 | --- | --- |

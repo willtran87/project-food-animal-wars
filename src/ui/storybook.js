@@ -15,15 +15,20 @@ const BACKS = {
   6: () => [cut('rays', 230, -270), cut('sun', 600, 100), cut('clouds', 80, 60), cut('land', 80, 180)], 7: () => [cut('ash', 80, 60)],
 };
 
+/** The pictures that are seen while the book lies closed. */
+export const CLOSED = ['wall', 'drape-l', 'drape-r', 'floor', 'cover', 'rays', 'sun', 'clouds', 'land', 'page', 'ground', 'lip', 'front', 'valance', 'bulb', 'panel'];
+
 export class Storybook {
   /** still: no movement, one picture for each page. done: called when it is over; without it the book offers to be read again. */
   constructor({ still = false, volume = .5, music = .5, done = null } = {}) {
     Object.assign(this, { still, volume, music, done, jobs: [] });
     this.el = h('section.book', { 'aria-label': 'The Loaf That Never Ran Out', onclick: e => { if (!e.target.closest('button') && this.running) this.next(); } });
     this.build();
-    this.loads = [document.fonts.load('20px Scissor'), ...[...Object.keys(SIZE).map(n => `assets/book/${n}.webp`), ...Object.keys(OLD).map(n => `assets/title/${n}.webp`)]
-      .map(src => { const i = new Image(); i.src = src; return i.decode().catch(() => i.complete && i.naturalWidth || console.error('No picture', src)); })];
+    const fetch = names => names.map(src => { const i = new Image(); i.src = src; return i.decode().catch(() => i.complete && i.naturalWidth || console.error('No picture', src)); });
+    const all = [...Object.keys(SIZE).map(n => `assets/book/${n}.webp`), ...Object.keys(OLD).map(n => `assets/title/${n}.webp`)], closed = CLOSED.map(n => `assets/${SIZE[n] ? 'book' : 'title'}/${n}.webp`);
+    this.loads = [document.fonts.load('20px Scissor'), ...fetch(closed)]; // what the closed book shows; the pages follow while it waits to be opened
     this.ready = Promise.all(this.loads);
+    this.pictures = this.ready.then(() => Promise.all(fetch(all.filter(src => !closed.includes(src))))).then(() => { this.fetched = true; });
     this.keys = e => {
       if (!this.running) return;
       if (e.key === 'Escape') this.finish();
@@ -126,9 +131,12 @@ export class Storybook {
   button(cls, text, click) { const b = h('button.' + cls, { type: 'button', onclick: click }, text); this.el.append(b); return b; }
   clear() { this.el.querySelectorAll('button').forEach(b => b.remove()); }
   /** Browsers allow no sound before a click, so somebody has to open the book. */
-  invite() { this.clear(); this.draw(0); if (this.done) this.button('skip', 'Skip the story', () => this.finish()); this.button('begin', 'Open the book', () => this.play()).focus(); if (!this.still) this.rehearse(); }
+  invite() { this.clear(); this.draw(0); if (this.done) this.button('skip', 'Skip the story', () => this.finish()); this.button('begin', 'Open the book', () => this.open()).focus(); if (!this.still) this.rehearse(); }
   /** The first time a browser draws a page it stops for up to half a second to prepare for it. So every page is drawn once behind a closed curtain, while the book waits to be opened. */
   async rehearse() {
+    const asked = this.asked = {};
+    await this.pictures;
+    if (this.asked !== asked) return; // opened or left in the meantime
     const cover = this.cover = h('div.all.cover', cut('floor', -40, 770), cut('panel', -10, -30), flipped(cut('panel', 750, -30)), cut('valance', -40, -16), ...Array.from({ length: BULB }, (_, i) => cut('bulb', i * 50 - 20, -4))), rest = () => new Promise(done => requestAnimationFrame(() => setTimeout(done, 30)));
     this.el.append(cover);
     for (const b of [0, OPEN + 4, ...[1, 2, 3, 4, 5, 6, 7].flatMap(n => [S[n], S[n] + 1, S[n] + 3, S[n] + 12, E[n] - 12, E[n] + 2, E[n] + 10]), FULL + 6, FOUND + 1, BANG + 1, S[7] + 6, SHOTS[0] + 1, SHUT + 4, 0]) {
@@ -137,6 +145,14 @@ export class Storybook {
       this.draw(b);
     }
     await rest(); if (this.cover === cover) this.uncover();
+  }
+  /** Opens the book, as soon as its pages are here. */
+  open() {
+    if (this.fetched) return this.play();
+    const button = this.el.querySelector('.begin');
+    if (button) button.textContent = 'Opening…';
+    const asked = this.asked = {};
+    this.pictures.then(() => { if (this.asked === asked) this.play(); });
   }
   /** Takes the painted curtain away, and puts the book back as it lay: behind it may be any page. */
   uncover() { if (!this.cover) return; this.cover.remove(); this.cover = null; this.draw(0); }
@@ -175,7 +191,7 @@ export class Storybook {
   finish() { this.stop(.3); if (!this.done) this.draw(END); this.end(); }
   end() { this.running = false; if (this.done) return this.done(); this.clear(); this.button('again', 'Watch it again', () => this.play()).focus(); }
   /** soft: how gently the sound goes, see Sounds.stop. */
-  stop(soft) { this.uncover(); cancelAnimationFrame(this.raf); this.running = false; this.sound?.stop(soft); this.sound = null; }
+  stop(soft) { this.asked = null; this.uncover(); cancelAnimationFrame(this.raf); this.running = false; this.sound?.stop(soft); this.sound = null; }
   /** melt: for so many milliseconds the last picture melts away over the screen that comes next. */
   unmount(melt = 0) {
     this.stop(.3);

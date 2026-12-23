@@ -23,7 +23,7 @@ export class Opening {
       stage().append(book.el);
       book.invite();
       tuneUp(); // so the title does not have to wait for its music
-      this.shown?.();
+      book.pictures.then(() => { if (!this.gone) this.shown?.(); }); // the title's pictures after the book's own
     } catch (e) { console.error('There is no opening.', e); if (!this.gone) this.after(); } finally { clearTimeout(slow); this.wait?.remove(); }
   }
   unmount() { this.gone = true; this.wait?.remove(); this.book?.unmount(MELT); }

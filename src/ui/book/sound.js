@@ -66,6 +66,8 @@ export class Sounds {
     this.zero = c.currentTime + .05 - from * BEAT / 1000;
     this.notes = score().filter(([t]) => t * 1000 >= from * BEAT);
     this.feed(from);
+    this.hush = () => { if (document.hidden) c.suspend(); else c.resume(); }; // its clock stands still too, so the tune goes on from where it was
+    document.addEventListener('visibilitychange', this.hush);
   }
   /** Writes down the notes of the next second, so that the first click does not have to do them all. */
   feed(b) {
@@ -117,5 +119,5 @@ export class Sounds {
   spark(i) { const f = 523 * 2 ** ([0, 2, 4, 7, 9][i % 5] / 12 + Math.floor(i / 5)); this.tone('triangle', f, f, .16, .05); }
   boom(k) { this.rustle(.7, 420, 70, 1.1 * k, .5); this.tone('sine', 120, 34, .55, .6 * k); this.rustle(.12, 2600, 700, .5 * k, .7); }
   /** soft: after so many seconds a third is left of it. */
-  stop(soft = .05) { const { c } = this; for (const g of [this.out, this.box]) g.gain.setTargetAtTime(0, c.currentTime, soft); setTimeout(() => c.close(), soft * 6000); }
+  stop(soft = .05) { const { c } = this; document.removeEventListener('visibilitychange', this.hush); for (const g of [this.out, this.box]) g.gain.setTargetAtTime(0, c.currentTime, soft); setTimeout(() => c.close(), soft * 6000); }
 }

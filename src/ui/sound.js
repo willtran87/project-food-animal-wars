@@ -11,10 +11,11 @@ function ready() {
     master.gain.value = audio.volume * .5;
     master.connect(ctx.destination);
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
   return ctx;
 }
 addEventListener('pointerdown', ready, { once: true });
+document.addEventListener?.('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
 
 function tone(type, f0, f1, len, vol = .3, delay = 0) {
   const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
@@ -73,7 +74,7 @@ const FX = {
   gulp: () => { tone('sine', 300, 130, .1, .2); tone('sine', 170, 330, .07, .12, .1); },
 };
 export function sfx(name, x = 1) {
-  if (!ctx || !audio.volume) return;
+  if (!ctx || !audio.volume || document.hidden) return; // a sleeping engine would keep it all, and play it at once on waking
   const now = performance.now();
   if (now - (lastAt[name] || 0) < 45) return; // busy fights stay readable
   lastAt[name] = now;

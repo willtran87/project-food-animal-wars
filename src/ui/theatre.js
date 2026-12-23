@@ -133,6 +133,17 @@ export function outline(id, view = new PilotView(id)) {
 const HIT = ['wind', 'wind', 'strike', 'strike', 'follow', 'follow'];
 const FLIP = [1, .7, .2, .7]; // how wide the card looks while it is turned round, counted down
 
+/** Makes each pilot's puppet once, one at a time when the page has a moment: their cut-outs and outlines are kept, so that the title is put up without a freeze. */
+export async function prime(ids) {
+  const moment = () => new Promise(done => requestIdleCallback(done, { timeout: 300 }));
+  for (const id of ids) {
+    await moment();
+    const pup = new Puppet(id);
+    await moment();
+    pup.rig();
+  }
+}
+
 export class Puppet {
   constructor(id) {
     this.id = id;
@@ -146,13 +157,17 @@ export class Puppet {
   }
   /** Fixes the props to it, and puts all of it on one stick. */
   dress(width, left, top) {
-    this.props = new Props(this.id);
-    this.props.learn('idle0', () => this.first);
-    for (const pose of ['idle1', 'idle2', 'idle3']) this.props.learn(pose, () => pixels(this.view, pose), 6);
+    this.rig();
     this.at = { k: width / FRAME, left, top };
     this.stick = h('span.stick', this.props.back, this.el, this.props.front);
     this.face(1);
     return this.stick;
+  }
+  /** Makes its props and finds where they sit in each standing pose. What is found is kept for the pilot. */
+  rig() {
+    this.props = new Props(this.id);
+    this.props.learn('idle0', () => this.first);
+    for (const pose of ['idle1', 'idle2', 'idle3']) this.props.learn(pose, () => pixels(this.view, pose), 6);
   }
   /** Shows the other side. The props turn with it, and the middle of the pilot stays on the stick. */
   face(way) {
