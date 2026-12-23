@@ -34,6 +34,18 @@ test('the shop can write every name on its shelves in cut letters', () => {
   assert.deepEqual([...new Set(names)].filter(c => c !== ' ' && !cut.has(c) && !cut.has(c.toUpperCase())), []);
 });
 
+test('no sheet takes a name for itself that an earlier one uses inside something', () => {
+  // `.won` for a flag once also shrank `.result.won`, the window after a won battle
+  const parts = s => { let deep = 0; return [...s].reduce((r, c) => { deep += (c === '(') - (c === ')'); if (c === ',' && !deep) r.push(''); else r[r.length - 1] += c; return r; }, ['']).map(x => x.trim()); };
+  const sheets = [...read('index.html').matchAll(/rel="stylesheet" href="([\w-]+\.css)"/g)].map(m => ({ file: m[1], rules: [...read(m[1]).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)].map(m => m[1].trim()).filter(s => !s.startsWith('@')).flatMap(parts) }));
+  const alone = rules => new Set(rules.map(s => s.match(/^\.([\w-]+)(?:::?[\w-]+)?$/)?.[1]).filter(Boolean));
+  assert.ok(sheets.length > 3);
+  sheets.forEach(({ file, rules }, i) => {
+    const before = sheets.slice(0, i).flatMap(s => s.rules), known = alone(before);
+    for (const name of alone(rules)) if (!known.has(name)) assert.deepEqual(before.filter(s => new RegExp(`\\.${name}(?![\\w-])`).test(s)), [], `.${name} in ${file}`);
+  });
+});
+
 test('the script that cuts the sheets has no two things of one name', () => {
   const names = [...read('tools/blender/paper_title.py').matchAll(/^def (\w+)\(/gm)].map(m => m[1]);
   assert.ok(names.length > 50);

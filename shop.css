@@ -78,9 +78,9 @@
 
 /* ---- how the run goes: src/ui/shop.js */
 .wins { position: absolute; left: 341px; top: 548px; width: 260px; height: 56px; background: url(assets/title/wins.webp) 0 0 / 100% 100%; pointer-events: none; }
-.won { position: absolute; width: 40px; height: 44px; background: url(assets/title/won.webp) 0 0 / 300% 100%; transform-origin: 50% 6px; }
-.stamp { position: absolute; right: 8px; bottom: 45px; padding: 3px 11px 4px; border: 3.5px solid; border-radius: 5px; color: #2f7d5b; font: 27px/1 "Scissor"; letter-spacing: 1px; opacity: .8; rotate: -7deg; filter: url(#ink); pointer-events: none; }
-.stamp.lost { color: #b7342a; }
+.wins .won { position: absolute; width: 40px; height: 44px; background: url(assets/title/won.webp) 0 0 / 300% 100%; transform-origin: 50% 6px; }
+.clipboard .stamp { position: absolute; right: 8px; bottom: 45px; padding: 3px 11px 4px; border: 3.5px solid; border-radius: 5px; color: #2f7d5b; font: 27px/1 "Scissor"; letter-spacing: 1px; opacity: .8; rotate: -7deg; filter: url(#ink); pointer-events: none; }
+.clipboard .stamp.lost { color: #b7342a; }
 .clipboard .chips { position: relative; }
 .sold-card { position: absolute; left: 128px; bottom: 26px; width: 144px; height: 66px; display: grid; place-content: center; padding: 0 0 7px; background: url(assets/title/sold.webp) 0 0 / 100% 100%; color: #b94c2c; font: 25px/1 "Scissor"; transform: rotate(-3deg); transform-origin: 50% 90%; }
 .sold-card.fresh { animation: stand-up .42s .16s backwards; }
@@ -111,14 +111,14 @@
 /* ---- torn in two for the battle, and taped together after it: src/ui/tear.js */
 .rip { position: absolute; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
 .rip .dark { position: absolute; inset: 0; background: #0d1518; }
-.half { position: absolute; inset: 0; transform-origin: 800px 980px; will-change: transform; filter: drop-shadow(0 0 13px #000b); }
-.half .side, .half .fibre { position: absolute; inset: 0; }
-.half .fibre { background: #f3ead0 url(assets/title/leaf.webp) center / 900px 900px; }
-.half * { animation-play-state: paused !important; pointer-events: none !important; }
-.bare :is(.offer > *, .stamp, .won:last-child, .bubble) { visibility: hidden; }
+.rip > .half { position: absolute; inset: 0; transform-origin: 800px 980px; will-change: transform; filter: drop-shadow(0 0 13px #000b); }
+.half > .side, .half > .fibre { position: absolute; inset: 0; }
+.half > .fibre { background: #f3ead0 url(assets/title/leaf.webp) center / 900px 900px; }
+.rip > .half * { animation-play-state: paused !important; pointer-events: none !important; }
+.bare :is(.offer > *, .stamp, .wins .won:last-child, .bubble) { visibility: hidden; }
 .shred { position: absolute; width: var(--w); height: calc(var(--w) * .7); background: #f3ead0; clip-path: polygon(8% 20%, 45% 0, 100% 14%, 88% 70%, 54% 100%, 0 78%); }
-.seam { position: absolute; inset: 0; fill: none; stroke: #f3ead0; stroke-width: 3; stroke-linejoin: round; }
-.seam polyline:first-child { stroke: #0a1416; stroke-width: 7; opacity: .55; }
+.rip > .seam { position: absolute; inset: 0; fill: none; stroke: #f3ead0; stroke-width: 3; stroke-linejoin: round; }
+.rip > .seam polyline:first-child { stroke: #0a1416; stroke-width: 7; opacity: .55; }
 .plaster { position: absolute; width: 132px; height: 56px; background: url(assets/title/plaster.webp) 0 0 / 100% 100%; will-change: transform; }
 .rip ~ .waiting { z-index: 41; background: none; }
 .rip ~ .waiting p { padding: 12px 30px 14px; background: #f6ecd0; color: #2b1d16; font: 22px/1.1 "Scissor"; box-shadow: 2px 5px 8px #000a; rotate: -1.5deg; }
