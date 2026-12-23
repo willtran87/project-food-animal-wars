@@ -132,7 +132,7 @@ export class Title extends Show {
       h('p', going ? `This replaces your saved ${CLASSES[saved.cls].name} run in round ${saved.round}.` : 'The rack with the gold outline is what your mech wears its weapons from. It stays with you for the whole run.'),
       h('div.duo.trio', ...CLASSES[cls].packs.map((pack, k) => h('button.core', { onclick: () => { sfx('click'); shut(); app.begin(cls, seed, k); } }, spread(pack), h('h3', ITEMS[pack[0][0]].name),
         h('div.text', ...pack.length < 2 ? [h('p', 'One of the other two starting racks, more racks around it and gear, all by chance. Everything lands ready to fight.')] : [
-          ...describe(pack[0][0]).slice(2).map(([, t]) => h('p', ...rich(t))),
+          ...describe(pack[0][0]).slice(2).map(([name, t]) => h('p', name && h('b', `${name}: `), ...rich(t))),
           h('p', h('b', 'Comes with '), list([...pack.slice(1).filter(([id]) => ITEMS[id].type !== 'bag').map(([id]) => ITEMS[id].name), pack.filter(([id]) => id === 'crate').length === 2 ? 'two crates' : 'a crate']))])))),
       going && h('div.acts', h('button.cut-stub', { onclick: () => shut() }, 'Keep my run'))), { wide: true });
   }

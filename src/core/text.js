@@ -352,6 +352,8 @@ export function line(f, def) {
   const bits = [];
   if (f.prevent) bits.push(f.prevent > 900 ? 'dodge the attack' : `prevent ${f.prevent} damage`);
   bits.push(...(f.do || []).map(action));
+  const ends = during('rage'); // said once, if it is true of everything
+  if (bits.every(b => b.endsWith(ends))) bits.forEach((b, i) => { if (i < bits.length - 1) bits[i] = b.slice(0, -ends.length); });
   const cost = f.use ? `spend ${list(Object.entries(f.use).map(([k, v]) => k === 'any' ? `${v} random ${BUFF(v)}` : `${v} {${k}}`))} to ` : '';
   const [need, limit] = f.with || f.lack || [], state = !need ? '' : need === 'debuffs' ? `, if you have ${f.with ? 'any' : 'no'} debuffs` : `, ${f.with ? 'with at least' : 'below'} ${limit} ${pile(need)}`;
   const chance = f.chancePer ? `${list(Object.entries(f.chancePer).map(([k, v]) => `${pct(v)} chance per ${pile(k)}`))} to ` : f.chance ? `${pct(f.chance)} chance ${f.do?.[0]?.[0] === 'repour' ? 'that ' : 'to '}` : '';

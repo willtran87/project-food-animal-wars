@@ -37,7 +37,8 @@
 .rip .backing { will-change: auto; }
 .offer .name { left: 8px; font: 18px/22px "Scissor"; text-shadow: 0 1px 2px #0009; }
 .offer .tag { left: 0; bottom: 22px; width: 104px; height: 60px; padding: 1px 2px 0 0; background-image: url(assets/title/tag.webp); font: 28px/1 "Scissor"; }
-.offer .tag s { font-size: 22px; }
+.offer .tag s { position: relative; font-size: 27px; color: #6b4a30; }
+.offer .tag s::after { content: ""; position: absolute; left: -7px; right: -7px; top: 50%; height: 2px; margin-top: -1px; background: #c62a1c; rotate: -38deg; } /* struck out with one stroke of the pen, so that it can still be read */
 .offer .flag { left: -4px; bottom: 72px; width: 114px; height: 61px; padding: 0 12px 8px 10px; grid-auto-flow: column; place-content: center; align-items: baseline; gap: 6px; rotate: -6deg; background-image: url(assets/title/half.webp); font: 17px/1 "Scissor"; color: #fff3d6; }
 .offer .flag b { font: 23px/1 "Scissor"; }
 .dear .flag b { color: #ffd9c4; }
@@ -151,6 +152,6 @@
 :is(.bench, .theatre) ~ .tip .sock.empty i { border-color: #a08f69; }
 :is(.bench, .theatre) ~ .tip .versus { padding: 0; gap: 0; background: none; clip-path: none; }
 :is(.bench, .theatre) ~ .tip .versus > div > p { position: relative; z-index: 1; width: fit-content; margin: 0 0 -8px 24px; padding: 5px 13px 6px; background: #b94c2c; color: #fff3d6; font: 19px/1 "Scissor"; box-shadow: 1px 3px 3px #0009; rotate: -2deg; }
-:is(.bench, .theatre) ~ .toasts .toast { padding: 10px 26px 11px; background: #f6ecd0; font: 20px/1.1 "Scissor"; clip-path: polygon(0 0, 100% 3%, calc(100% - 5px) 26%, 100% 50%, calc(100% - 5px) 76%, 100% 100%, 0 97%, 5px 74%, 0 50%, 5px 24%); }
-:is(.bench, .theatre) ~ .toasts .toast.gold { background: #ffd35f; }
-:is(.bench, .theatre) ~ .toasts .toast.bad { background: #b94c2c; color: #fff3d6; }
+.toast { padding: 10px 26px 11px; background: #f6ecd0; color: #2b1d16; font: 20px/1.1 "Scissor"; clip-path: polygon(0 0, 100% 3%, calc(100% - 5px) 26%, 100% 50%, calc(100% - 5px) 76%, 100% 100%, 0 97%, 5px 74%, 0 50%, 5px 24%); }
+.toast.gold { background: #ffd35f; }
+.toast.bad { background: #b94c2c; color: #fff3d6; }

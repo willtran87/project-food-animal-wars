@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { Troupe } from '../src/ui/dance.js';
 import { ITEMS, CLASSES, RARITY } from '../src/data/items.js';
+import { describe } from '../src/core/text.js';
 import { WINS } from '../src/core/run.js';
 import { TUNE, CHORDS, LOOP, bars, record } from '../src/ui/band.js';
 
@@ -32,6 +33,19 @@ test('the shop can write every name on its shelves in cut letters', () => {
   assert.ok(cut.size > 45, `only ${cut.size} letters found`); // small letters are the capitals, smaller
   const names = [...Object.values(ITEMS), ...Object.values(CLASSES)].map(d => d.name).join('').replaceAll('\'', '’') + '0123456789/%×Held'; // both apostrophes share one shape
   assert.deepEqual([...new Set(names)].filter(c => c !== ' ' && !cut.has(c) && !cut.has(c.toUpperCase())), []);
+});
+
+test('no item says twice that something lasts until it ends', () => {
+  for (const id in ITEMS) for (const [, text] of describe(id)) assert.ok(text.split('until it ends').length < 3, `${id}: ${text}`);
+  assert.ok(describe('shellrack').some(([, t]) => t === 'When Cornered: items inside trigger 40% faster and take 25% less damage until it ends.'));
+});
+
+test('messages look the same whatever stands before them on the stage', () => {
+  // the strip that holds them stays when the screen changes, so after the first battle the shop came after it, and `.bench ~ .toasts` no longer fitted
+  const rules = ['styles.css', 'theatre.css', 'shop.css', 'mech-battle.css'].flatMap(f => read(f).match(/^[^\n{]*\.toasts?\b[^\n{]*(?=\{)/gm) || []);
+  assert.ok(rules.length >= 4);
+  assert.deepEqual(rules.filter(r => /[~+]/.test(r)), []);
+  assert.match(read('shop.css').match(/^\.toast \{.*$/m)[0], /; color: #/); // or it takes the colour of the screen: cream on cream
 });
 
 test('no sheet takes a name for itself that an earlier one uses inside something', () => {

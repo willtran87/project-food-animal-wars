@@ -37,7 +37,7 @@ Then open http://localhost:8174. You need Python 3 for the local server and a cu
 | Customer Card and trade offers | Mess Punch Card and swap offers |
 | Box of Riches, Piggybank, Shovel | Organ Cooler, Tip Jar, Scrap Magnet |
 
-The shop is laid out like theirs too: your racks hang on the left, five offers stand on three shelves on the right with a price card beside each, spare gear lies in a crate at the bottom, and a grinder takes what you sell. Click the Restock sign for new offers. A glow behind an offer shows its rarity.
+The shop is laid out like theirs too: your racks hang on the left, five offers stand on three shelves on the right with a price card beside each, spare gear lies in a crate at the bottom, and a grinder takes what you sell. Click the Restock sign for new offers. The colour of the card behind an offer shows its rarity.
 
 ### What the hatch offers
 
