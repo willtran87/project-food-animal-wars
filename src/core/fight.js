@@ -1,6 +1,6 @@
 // Deterministic real-time auto-battle. No DOM. The UI steps the same Fight the tests and balance tools run.
-import { ITEMS, matches } from '../data/items.js';
-import { starLinks, identities, inside, isBag } from './grid.js';
+import { ITEMS, matches, flavourFx } from '../data/items.js';
+import { starLinks, identities, inside, isBag, worn, cellsOf } from './grid.js';
 
 export const BUFFS = ['spice', 'sizzle', 'lock', 'broth', 'mend', 'barbs', 'leech'];
 export const DEBUFFS = ['ash', 'frost', 'rot'];
@@ -9,7 +9,7 @@ export const MELTDOWN = 17;
 /** Frost at which a pilot counts as chilled through. */
 export const CHILLED = 10;
 /** What an aura or a neighbour can raise on an item. */
-const STATS = ['dmg', 'dmgPct', 'speed', 'acc', 'crit', 'critDmg', 'save', 'luck', 'twin', 'repeat', 'sap', 'armorPct', 'healPct', 'last', 'block', 'plate', 'reuse', 'twinHex', 'thrift', 'extra'];
+const STATS = ['dmg', 'dmgPct', 'speed', 'acc', 'crit', 'critDmg', 'save', 'luck', 'twin', 'repeat', 'sap', 'armorPct', 'healPct', 'last', 'block', 'plate', 'reuse', 'twinHex', 'thrift', 'extra', 'stop'];
 /** Cornered: the first time a mech drops below half its hull, for this many seconds. */
 export const CORNER = 6;
 /** Gear that cares about it. */
@@ -50,7 +50,7 @@ const beside = (u, f) => [f.at, f.aura, f.per].includes('+') ? u.dias : u.stars;
 /** What gear can give its pilot, apart from hull, charge and healing. Chances and shares, 0 unless something raises them. */
 const SELF = ['keepChance', 'refund', 'shrug', 'shrugLock', 'reflectChance', 'deny', 'stick', 'cleanseMore', 'healHurt', 'overheal', 'bulkPct', 'regenPer',
   'barbsRanged', 'weaponSlow', 'tough', 'plated', 'chill', 'openHex', 'soon',
-  'rageLong', 'rageTough', 'secondWind', 'beltLoop', 'beltFirst', 'wounded'];
+  'rageLong', 'rageTough', 'secondWind', 'beltLoop', 'beltFirst', 'wounded', 'expose'];
 
 class Unit {
   constructor(it, side) {
@@ -58,6 +58,7 @@ class Unit {
     this.as = this.def; // what its neighbours take it for
     this.fx = this.def.fx.map(f => ({ ...f, n: 0 }));
     for (const g of it.gl || []) for (const f of glandFx(this.def, g)) this.fx.push({ ...f, n: 0, gland: g });
+    if (it.fl) this.fx.push({ ...flavourFx(it.fl), n: 0 });
     for (const s of STATS) this[s] = 0;
     this.grown = 0; this.free = 0; // damage gained in battle, and empty rack slots under its stars
     this.now = 0; this.next = 0; this.through = 0; this.dealt = 0; // extra damage for this attack, and for the next that hits; armor ignored; the last hit
@@ -114,7 +115,10 @@ class Side {
     }
     for (const u of this.units) for (const f of [...u.fx]) if (f.lend) for (const o of f.star ? u.stars : this.units) if (o.def.id === f.lend) o.fx.push({ ...f.add, n: 0 });
     for (const u of this.units) for (const f of u.fx) {
-      if (f.aura) (f.aura === 'in' ? u.held : f.aura === 'all' ? this.units : beside(u, f)).filter(s => is(s, f.of)).forEach(s => boost(s, f));
+      if (f.aura) {
+        const on = (f.aura === 'in' ? u.held : f.aura === 'all' ? this.units : f.aura === 'worn' ? worn(items).map(i => this.by.get(i.uid)) : beside(u, f)).filter(s => is(s, f.of));
+        if (!f.exactly || on.length === f.exactly) on.forEach(s => boost(s, f));
+      }
       if (f.per) {
         let list = beside(u, f).filter(s => is(s, f.of) && !(f.other && s.def.id === u.def.id));
         if (f.distinct) list = list.filter((s, i) => list.findIndex(o => o.def.id === s.def.id) === i);
@@ -167,6 +171,7 @@ export class Fight {
       case 'held': return u.held.filter(o => is(o, of)).length;
       case 'grown': return u.grown;
       case 'melt': return s.melt;
+      case 'armor': return s.armor;
       case 'own': return s.units.filter(o => is(o, of)).length;
       case 'missing': return s.maxHp - s.hp;
       case 'acts': return u.stat.acts;
@@ -256,7 +261,7 @@ export class Fight {
         return this.gain(s, x, n, u);
       }
       case 'each': for (const b of BUFFS) this.gain(s, b, x, u); return;
-      case 'suffer': return this.debuff(s, x, y, u);
+      case 'suffer': return this.debuff(s, x, y, u, z && z * long);
       case 'inflict': return this.debuff(foe, x, this.val(y, s, u), u, z && z * long);
       case 'hex': return this.debuff(foe, this.pick(DEBUFFS), x, u);
       case 'random': for (let i = 0; i < x; i++) this.gain(s, this.pick(BUFFS), 1, u); return;
@@ -275,6 +280,15 @@ export class Fight {
       case 'steal': { this.hurt(foe, x, 'effect', u); return this.heal(s, x, u); }
       case 'dmg': return this.hurt(foe, this.val(x, s, u), 'effect', u, { pierce: y });
       case 'hurt': return this.hurt(s, Math.min(x, s.hp - 1), 'direct', u); // never the last point
+      case 'regen': s.regen += x; return;
+      case 'cash': { const n = Math.min(x, Math.floor(s.charge)); s.charge -= n; for (let i = 0; i < n * y; i++) this.gain(s, this.pick(BUFFS), 1, u); return; }
+      case 'tilt': { // x for the lighter side on the left, y on the right, both in balance
+        const mid = o => { const c = cellsOf(o.it); return c.reduce((n, p) => n + p.x, 0) / c.length; }, at = mid(u);
+        u.lean ??= Math.sign(s.units.filter(o => !isBag(o.it) && o !== u).reduce((n, o) => n + Math.sign(mid(o) - at), 0));
+        if (u.lean >= 0) this.gain(s, x[0], x[1], u);
+        if (u.lean <= 0) this.gain(s, y[0], y[1], u);
+        return;
+      }
       case 'charge': s.charge = Math.min(s.maxCharge, s.charge + x); return this.emit('charge', s, u, { n: x });
       case 'drain': foe.charge = Math.max(0, foe.charge - x); return this.emit('drain', foe, u, { n: x });
       case 'shred': { const n = Math.min(foe.armor, this.val(x, s, u)); foe.armor -= n; if (n) this.emit('shred', foe, u, { n }); return; }
@@ -309,6 +323,12 @@ export class Fight {
       case 'stirAll': for (const o of s.units) if (is(o, x)) for (const stat in y) o[stat] += y[stat]; return;
       case 'hurryAll': for (const o of s.gear) this.hurry(o, x); return;
       case 'serve': return this.serve(u);
+      case 'rushEnd': { // only so many at a time: the oldest gives way
+        const mine = s.rush.filter(r => r.by === u);
+        if (mine.length >= z) mine[0].until = 0;
+        if (u.dias.length) s.rush.push({ v: x, until: this.t + y * long, by: u, uids: new Set(u.dias.map(h => h.uid)) });
+        return;
+      }
       case 'rushBelt': s.rush.push({ v: x, until: this.t + y * long, uids: new Set([src.uid]) }); return this.emit('rush', s, src);
       case 'maxCharge': s.maxCharge += x; return;
       case 'tonic': s.healing += x; return;
@@ -320,6 +340,7 @@ export class Fight {
         return this.gain(s, b, x, u);
       }
       case 'hurry': { const slow = s.gear.filter(o => o !== u && !o.gone).sort((a, b) => this.speedOf(b) - this.speedOf(a))[0]; if (slow) this.hurry(slow, x); return; }
+      case 'hurryQuiet': { const quiet = s.gear.filter(o => !o.gone && !is(o, 'loud')); if (quiet.length) this.hurry(this.pick(quiet), x); return; }
       case 'hurryStars': for (const o of u.stars) this.hurry(o, x); return;
       case 'nudge': for (const [l, f] of s.with.star || []) if (is(l, x)) this.tick1(l, f, null, 1); return;
       case 'cleanse': {
@@ -343,6 +364,7 @@ export class Fight {
         }
         return;
       case 'again': return depth < 2 && this.attack(u, depth + 1);
+      case 'redo': return depth < 2 && this.activate(u, depth + 1);
       case 'echo': return src?.def.weapon && depth < 2 && this.attack(src, depth + 1);
       case 'poke': { const c = u.stars.filter(o => o.cd && !o.gone && is(o, x)); return c.length && depth < 2 && this.activate(this.pick(c), depth + 1); }
       case 'pokeAll': if (depth < 2) for (const o of u.stars) if (o.cd && is(o, x)) this.activate(o, depth + 1); return;
@@ -460,7 +482,7 @@ export class Fight {
           if (n <= 0) break;
           if ((f.by && f.by !== type) || (f.chance && this.rand() >= f.chance * (1 + su.luck) + (f.prevent ? su.block : 0))) continue;
           if (f.prevent) {
-            const stop = Math.min(n, f.prevent);
+            const stop = Math.min(n, f.prevent * (1 + su.stop));
             n -= stop; su.stat.prevented += stop;
             this.emit('prevent', s, su, { n: stop });
           }
@@ -469,6 +491,7 @@ export class Fight {
         }
       }
       if (type === 'effect' && u?.side.chill && s.st.frost >= CHILLED) n *= 1 + u.side.chill;
+      if (this.foe(s).expose) n *= 1 + this.foe(s).expose;
       if (s.guardT > 0) n *= 1 - s.guard;
       if (s.tough) n *= 1 - s.tough;
       if (s.plated && s.armor > 0) n *= 1 - s.plated;

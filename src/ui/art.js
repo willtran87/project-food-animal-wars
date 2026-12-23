@@ -15,7 +15,7 @@ const load = (key, src) => new Promise((ok, no) => {
 });
 
 export const SKINS = {
-  toast: ['toast', 'butterback', 'cinder'], berry: ['berry', 'bramble', 'hare'], sushi: ['sushi', 'maki'], gecko: ['gecko'],
+  toast: ['toast', 'butterback', 'cinder'], berry: ['berry', 'bramble'], sushi: ['sushi', 'maki'], gecko: ['gecko'], hare: ['hare'],
 };
 
 export async function loadArt() {

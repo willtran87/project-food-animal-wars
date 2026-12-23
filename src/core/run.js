@@ -1,5 +1,5 @@
 // Run rules: economy, shop odds, buying, selling, fusing, rounds. Pure state in, state changed in place.
-import { ITEMS, CLASSES, matches } from '../data/items.js';
+import { ITEMS, CLASSES, FLAVOURS, matches } from '../data/items.js';
 import { test, findSpot, fusions, cellsOf, isBag, isMain, floating, contents, inside, worn, starLinks, edges, ROWS, COLS, shape } from './grid.js';
 import { placeOf, surplus } from './arms.js';
 import { rng } from './fight.js';
@@ -17,6 +17,8 @@ export const LIVES = 5, WINS = 10, ROUNDS = 18, SLOTS = 5, CORE_ROUND = 8, TUNE_
 export const SALE = .1;
 /** Chance that the shop opens with a piece of salvage, by round; the last repeats. Only patches turn up before SALVAGE_FROM. */
 export const SALVAGE = [.3, .2, .2, .07], SALVAGE_FROM = 4;
+/** Chance of salvage in a supply drop. */
+const WRECKED = .2;
 const RARITIES = 'crelg', VERSION = 2;
 
 /** A frame core and the starting rack stay with the pilot. */
@@ -36,7 +38,17 @@ function draw(run) {
 }
 const oneOf = (run, list) => list[Math.floor(draw(run) * list.length)];
 
-export const make = (run, id, x = 0, y = 0, r = 0) => ({ uid: ++run.uid, id, x, y, r, gl: [] });
+export function make(run, id, x = 0, y = 0, r = 0) {
+  const it = { uid: ++run.uid, id, x, y, r, gl: [] };
+  if (ITEMS[id].flavours) it.fl = season(run, id, []);
+  return it;
+}
+/** The flavours of a new ring: those it is given, and others by chance until it has enough. */
+function season(run, id, from) {
+  const fl = [...new Set(from)], rest = Object.keys(FLAVOURS).filter(k => !fl.includes(k));
+  while (fl.length < ITEMS[id].flavours) fl.push(rest.splice(Math.floor(draw(run) * rest.length), 1)[0]);
+  return fl;
+}
 
 /** pack: which of the pilot's starting packs to take. star: a reward for ten wins in the run before. */
 export function newRun(cls, seed = (Math.random() * 2 ** 32) >>> 0, pack = 0, star = false) {
@@ -84,7 +96,7 @@ function beside(run, it) {
 /** What the shop does this round, with everything the racked gear adds to it. */
 export function perks(run) {
   const p = {
-    sale: SALE, salvage: SALVAGE[Math.min(run.round, SALVAGE.length) - 1], limit: 1, lift: 0, swap: 0, swapUp: 0, racks: 0, rackSale: 0, dig: 0, forged: 0, refill: 0, donor: 0, dumplets: 0, eggs: 0, sooner: 0,
+    sale: SALE, salvage: SALVAGE[Math.min(run.round, SALVAGE.length) - 1], limit: 1, lift: 0, swap: 0, swapUp: 0, racks: 0, rackSale: 0, dig: 0, forged: 0, refill: 0, donor: 0, dumplets: 0, eggs: 0, sooner: 0, cord: 0,
     saleOf: {}, stock: new Set([run.cls]),
   };
   let own = true;
@@ -128,12 +140,16 @@ function rollOffer(run, p, lifted, only) {
 export const barred = (run, d) => !!d.solo && [...run.items, ...run.stash].some(i => ITEMS[i.id].solo === d.solo);
 const offer = (run, d, p) => ({ id: d.id, sale: draw(run) < saleFor(d, p), held: false });
 
+/** The salvage you have, or that waits for you. */
+const salvaged = run => [...run.items, ...run.stash, ...run.shop.filter(o => o?.held)].filter(i => isSalvage(i.id)).map(i => i.id);
+/** The salvage that can turn up now. */
+const wrecks = (run, have) => Object.values(ITEMS).filter(o => isSalvage(o.id) && !have.includes(o.id) && o.patch !== run.cls && (o.patch || run.round >= SALVAGE_FROM));
 /** Salvage is offered only when the shop opens, and you can own one piece at a time. */
 function rollSalvage(run, p, open) {
-  const have = [...run.items, ...run.stash, ...run.shop.filter(o => o?.held)].filter(i => isSalvage(i.id)).map(i => i.id);
+  const have = salvaged(run);
   for (let chance = p.salvage; chance > 0 && have.length < p.limit && open.length; chance--) {
     if (draw(run) >= chance) continue;
-    const d = oneOf(run, Object.values(ITEMS).filter(o => isSalvage(o.id) && !have.includes(o.id) && o.patch !== run.cls && (o.patch || run.round >= SALVAGE_FROM)));
+    const d = oneOf(run, wrecks(run, have));
     if (!d) return;
     have.push(d.id);
     run.shop[open.splice(Math.floor(draw(run) * open.length), 1)[0]] = { id: d.id, sale: draw(run) < p.sale, held: false };
@@ -183,7 +199,7 @@ function closeMenu(run) {
 
 // ---------------------------------------------------------------- entering the shop
 /** Random gear worth `total` in all. What is left over comes back as scrap. */
-function worth(run, total, list) {
+function parcel(run, total, list) {
   const out = [];
   while (total > 1) {
     const fit = list.filter(d => d.cost <= total), big = fit.filter(d => d.cost >= total * .4);
@@ -192,8 +208,13 @@ function worth(run, total, list) {
     total -= d.cost;
     out.push(make(run, d.id));
   }
-  run.stash.push(...out);
   run.scrap += total;
+  return out;
+}
+/** The same, straight to storage. */
+function worth(run, total, list) {
+  const out = parcel(run, total, list);
+  run.stash.push(...out);
   return out;
 }
 
@@ -236,12 +257,13 @@ export function enterShop(run) {
     let got = [];
     const goods = GOODS.filter(d => gift(d) && sold(d, perks(run).stock) && !barred(run, d));
     if (scrap) run.scrap += scrap;
-    if (gland || (prize && inside(run.items, it).filter(i => 'gu'.includes(ITEMS[i.id].rarity)).length >= prize)) run.stash.push(...got = [bud(run)]);
+    const buds = gland || (prize && inside(run.items, it).filter(i => 'gu'.includes(ITEMS[i.id].rarity)).length >= prize ? 1 : 0);
+    if (buds) run.stash.push(...got = Array.from({ length: buds }, () => bud(run)));
     if (upTo) run.stash.push(...got = [make(run, oneOf(run, goods.filter(d => d.cost <= upTo + perks(run).dig && d.cost > perks(run).dig)).id)]);
     if (fee) run.scrap = Math.max(0, run.scrap - fee);
     if (age) it.worth = (it.worth || 0) + age;
     if (smash) for (const jar of run.items.filter(i => i.id === 'tipjar' && !i.hold)) if (draw(run) < smash) { remove(run, jar.uid); got.push(...worth(run, 8, goods)); }
-    if (id && run.round > 1 && run.scrap >= price && (!chance || draw(run) < chance)) { run.scrap -= price; run.stash.push(...got = [make(run, id)]); }
+    if (id && run.round > 1 && run.scrap >= price && (!chance || draw(run) < chance)) { run.scrap -= price; run.stash.push(...got = [make(run, id === 'common' ? oneOf(run, goods.filter(d => d.rarity === 'c')).id : id)]); }
     if (up && run.round > 1) got = burn(run, it, up);
     if (pack) got = worth(run, Math.round(pay * pack), goods);
     if (pot) got = melt(run, it, pot === 'all');
@@ -269,22 +291,29 @@ export function reroll(run) {
   return true;
 }
 
+/** Gear out of a supply drop, now and then with a piece of salvage in it. */
+function unpack(run, total, p) {
+  const have = salvaged(run), wreck = have.length < p.limit && draw(run) < WRECKED && oneOf(run, wrecks(run, have).filter(d => d.cost <= total));
+  return [...(wreck ? [make(run, wreck.id)] : []), ...parcel(run, total - (wreck ? wreck.cost : 0), GOODS.filter(d => gift(d) && !d.solo && sold(d, p.stock)))];
+}
+
 /** Buy slot i. The new item goes to the stash; the caller may then place it. Some gear opens, splits or brings something: see run.news. */
 export function buy(run, i) {
   const o = run.shop[i];
   if (!o || run.scrap < priceOf(o) || barred(run, ITEMS[o.id])) return null;
-  const d = ITEMS[o.id], p = perks(run), { open, split, from, to, get, gland } = d.fx.find(f => f.buy)?.buy || {};
+  const d = ITEMS[o.id], p = perks(run), { open, split, from, to, get, gland, crate } = d.fx.find(f => f.buy)?.buy || {};
   run.scrap -= priceOf(o);
   run.shop[i] = null;
   let got = [o.id];
   if (o.id === 'envelope') got = [oneOf(run, tunings(run).filter(d => !d.always && !find(run, null, d.id))).id];
   if (open) got = [oneOf(run, FORTUNES).id];
   if (split) got = [0, 1].map(() => oneOf(run, GOODS.filter(g => split.some(t => g.tags.includes(t)) && g.cost >= from && g.cost <= to && sold(g, p.stock))).id);
-  const its = got.map(id => make(run, id)), extra = [...[get || []].flat().map(id => make(run, id)), ...(gland ? [bud(run)] : [])];
+  const its = crate ? unpack(run, crate, p) : got.map(id => make(run, id)), extra = [...[get || []].flat().map(id => make(run, id)), ...(gland ? [bud(run)] : [])];
   run.stash.push(...its, ...extra);
-  const news = [...(got[0] === o.id ? [] : its), ...extra];
+  const news = [...(its[0].id === o.id ? [] : its), ...extra];
   if (news.length) run.news.push({ id: o.id, got: news.map(n => n.id) });
   if (run.menu) closeMenu(run);
+  else if (d.id === 'cord' && p.cord && draw(run) < p.cord) run.shop[i] = offer(run, d, p);
   else if (d.type === 'food' && p.refill) run.shop[i] = rollOffer(run, p, false, 'food');
   else if (d.type === 'gadget' && p.donor && draw(run) < p.donor) run.shop[i] = offer(run, oneOf(run, FORTUNES), p);
   return its[0];
@@ -439,7 +468,8 @@ export function fuse(run) {
     const glands = f.parts.flatMap(p => p.gl);
     const spot = f.parts[0];
     f.parts.forEach(p => remove(run, p.uid));
-    const it = make(run, f.out, spot.x, spot.y, spot.r);
+    const it = make(run, f.out, spot.x, spot.y, spot.r), taste = f.parts.flatMap(p => p.fl || []);
+    if (it.fl && taste.length) it.fl = season(run, it.id, taste);
     while (glands.length && it.gl.length < ITEMS[it.id].sockets) it.gl.push(glands.shift());
     glands.forEach(id => run.stash.push(make(run, id)));
     let at = test(run.items, it).ok ? it : null;

@@ -2,7 +2,7 @@
 
 Backpack Battles has 492 items on its wiki. 128 of them had a counterpart in our game when this list was made. This list has the 364 new items that give every other one a counterpart too, with our own names and theme. Four new pilots are part of it, because they have seven classes and we had three.
 
-Steps 1 to 4 are done: their 248 items are in the game, marked "In the game" below, with the numbers they really have. The other 116 items are a plan. Their numbers are first guesses, close to the original's prices and strength, and still need balancing with bot matches.
+Steps 1 to 5 are done: their 279 items are in the game, marked "In the game" below, with the numbers they really have. The other 85 items are a plan. Their numbers are first guesses, close to the original's prices and strength, and still need balancing with bot matches.
 
 | Group | Theirs | We have a match | New in this list |
 | --- | ---: | ---: | ---: |
@@ -17,7 +17,7 @@ Steps 1 to 4 are done: their 248 items are in the game, marked "In the game" bel
 | Shared by two pilots | 9 | 0 | 9 |
 | **Total** | **492** | **128** | **364** |
 
-Another 46 of our items have no counterpart there, such as most of our guns, the charge cells and the bigger meals. They stay. Items that can be made by fusing went from 37 to 131 with steps 1 to 4 and will reach 195; they have 196.
+Another 46 of our items have no counterpart there, such as most of our guns, the charge cells and the bigger meals. They stay. Items that can be made by fusing went from 37 to 146 with steps 1 to 5 and will reach 195; they have 196.
 
 ## Suggested order
 
@@ -27,15 +27,15 @@ Another 46 of our items have no counterpart there, such as most of our guns, the
 | 2, done | The rest of the gear for every pilot | 109 | Dumplings, fortunes, cans, ladles and lashes. Many later recipes build on these. |
 | 3, done | More for Toast, Berry and Sushi | 81 | Hounds and Cornered, longbows, and the Kaiten Belt. |
 | 4, done | Chili Gecko | 37 | First new pilot: Pilot Sparks, hatching eggs, and gear that brings a mech back up. |
-| 5 | Ration Hare | 31 | Needs no new rule either. |
+| 5, done | Ration Hare | 31 | Trussing Cord that ties two weapons into one, offers from every pilot, and more swaps and salvage. |
 | 6 | Truffle Boar | 42 | Needs the ticket rule. |
 | 7 | Citrus Eel | 43 | Needs the arc rule, the largest one. |
 
 ## What the work involves
 
-- **Pictures:** the 116 items that are left need a Blender model and a picture for each of the four rotations.
-- **Mech weapons:** 13 of them are weapons and 2 are shields, which also need a 3D model that the mech can hold or carry.
-- **Pilots:** the mechs of the last three (Ration Hare, Truffle Boar and Citrus Eel) are modelled. Each still needs a portrait, two starting packs, five frame cores and packs for the test battle.
+- **Pictures:** the 85 items that are left need a Blender model and a picture for each of the four rotations.
+- **Mech weapons:** 7 of them are weapons, which also need a 3D model that the mech can hold or carry.
+- **Pilots:** the mechs of the last two (Truffle Boar and Citrus Eel) are modelled. Each still needs a portrait, two starting packs, five frame cores and packs for the test battle.
 - **Opponents and balance:** the opponents have to be drafted again after every step.
 - **Changes to gear we have:** done with step 2. The Slime Dumpling is a fusion of two Dumplets, glands have five sizes instead of three, and our items have the new tags.
 
@@ -125,7 +125,7 @@ Everything but Tickets (step 6) and Arc (step 7) is in the game since step 4.
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Quartermaster's Shield** | Rare, 10 | 2x2 | ★ weapons: +2 damage. When hit in melee: 30% to prevent 7 damage and drain 0.3 charge. | Trussing Cord + Pot-Lid Buckler + Whetstone | 5 |  | Hero Shield |
+| **Quartermaster's Shield** | Rare, 10 | 2x2 | ★ weapons: +2 damage. When hit by a weapon: 30% chance to prevent 7 damage and drain 0.3 charge. | Trussing Cord + Pot-Lid Buckler + Whetstone | In the game |  | Hero Shield |
 | **Frosted Pot-Lid** | Epic, 7 | 2x2 | When hit by a weapon: 30% chance to prevent 10 damage, drain 0.9 charge and inflict 1 Frost. | Pot-Lid Buckler + Coolant Cell | In the game |  | Frozen Buckler |
 | **Cactus Bulwark** | Godly, 14 | 2x2 | Battle start: gain 2 Barbs. When hit in melee: 30% chance to prevent 10 damage, drain 0.3 charge, gain 1 Barbs and heal 5 hull. | Urchin Bulwark + Prickly Pear | In the game |  | Pine Protector |
 | **Moonlit Bulkhead** | Godly, 17 | 2x3 | Battle start: gain 75 armor. ★ items: +30% armor given. Every 12 armor from ★ items: gain 1 Broth. When hit in melee: 30% chance to prevent 18 damage. | Bulkhead Door + Broth Core | In the game |  | Moon Shield |
@@ -194,7 +194,7 @@ Everything but Tickets (step 6) and Arc (step 7) is in the game since step 4.
 | **Fortune of Beasts** | Rare, 6 | 1x1 | After 5s: trigger a random ★ critter and gain 2 Barbs. Your Barbs also hurt ranged attackers. | Fortune Cookie (opens) | In the game |  | Amulet of the Wild |
 | **Can Caddy** | Rare, 3 | 2x2 | ★ cans: can be thrown again and again. |  | In the game | Once | Bag of Stones |
 | **Rolling Boil** | Rare, 8 | 2x2 | A ★ flask is used: heal 10 hull, and 3 more for each ★ food. After 15s: gain 8 Sizzle and gain 8 Regrowth. | Slag Skillet + Pot-Lid Buckler | In the game |  | Boiling Pot |
-| **Braided Cord** | Rare, 4 | 2x1 | The item at one end triggers: the item at the other end is 10% faster for 6s (max 50%). | 2 x Trussing Cord | 5 | Tempo | Rope |
+| **Braided Cord** | Rare, 4 | 2x1 | A ★ item triggers: the ◆ item triggers 10% faster for 6s (max 50%). | 2 x Trussing Cord | In the game | Tempo | Rope |
 | **Drover's Hook** | Rare, 8 | 1x4 | ★ weapons: +3 damage. 50% chance to keep a buff that would be stripped. | Galley Mop + Whetstone | In the game | Keep | Shepherd's Crook |
 | **Loose Scrap** | Rare, 6 | 1x1 | Does nothing in battle. Sells for its full price. | Tip Jar (keeps Bone Cleaver) | In the game | Shop | Bunch of Coins |
 | **Broth Core** | Epic, 6 | 1x1 | A ★ item triggers: 50% chance to gain 1 Broth. After 35 Broth spent: gain 20 random buffs. Once per battle. |  | In the game | Count | Mana Orb |
@@ -213,7 +213,7 @@ Everything but Tickets (step 6) and Arc (step 7) is in the game since step 4.
 | **Service Star** | Unique, 1 | 1x1 | +5% chance of salvage when the hatch opens. All your weapons: 5% less charge used. Your reward for starting a run after ten wins. |  | In the game | Shop | Star of Courage |
 | **Rootbreaker Patch** | Unique, 5 | 1x1 | Truffle Boar gear is offered in the shop. Every 1.5s: 1 random debuff. |  | 6 | Pilots | Skull Badge |
 | **Emberline Patch** | Unique, 5 | 1x1 | Chili Gecko gear is offered in the hatch. When the hatch opens: 65% chance to pay 1 scrap for a Pilot Spark. |  | In the game | Pilots | Flame Badge |
-| **Longhaul Patch** | Unique, 5 | 1x1 | Ration Hare gear is offered in the shop. Buying a Trussing Cord: 40% that another takes its place. |  | 5 | Pilots | Twine Badge |
+| **Longhaul Patch** | Unique, 5 | 1x1 | Ration Hare gear is offered in the hatch. When you buy a Trussing Cord, 40% chance that another takes its place. |  | In the game | Pilots | Twine Badge |
 | **Livewire Patch** | Unique, 5 | 1x1 | Citrus Eel gear is offered in the shop. When it opens: find a Clock Gear or a Lemon Cell. |  | 7 | Pilots | Cog Badge |
 
 ### Food
@@ -567,84 +567,84 @@ Everything but Tickets (step 6) and Arc (step 7) is in the game since step 4.
 
 ## Ration Hare (new pilot, Longhaul frame)
 
-27 items. Fills the place of their Adventurer. Swaps, haggles, and ties two weapons into one with Trussing Cord. A hare portrait already exists among our opponents.
+27 items. Fills the place of their Adventurer. Swaps, haggles, and ties two weapons into one with Trussing Cord.
 
 ### Racks
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Goodwill Pack** | Unique, 16 | 3x2 | Starting rack, 6 slots. Every pilot's gear is offered in the shop. When it opens: pay 1 scrap for a random Common item. |  | 5 | Shop | Bag of Giving |
-| **Field Repair Case** | Unique, 16 | 3x2 | Starting rack, 6 slots. Buying a Trussing Cord: 70% that another takes its place. Fused items inside: 15% faster. |  | 5 | Shop | Sewing Case |
+| **Goodwill Pack** | Unique, 6 | 3x2 | Adds 6 rack slots. A starting rack. Every pilot’s gear is offered in the hatch. When the hatch opens: pay 1 scrap for a random Common item. Battle start: gain 2 random buffs. |  | In the game | Shop | Bag of Giving |
+| **Field Repair Case** | Unique, 6 | 3x2 | Adds 6 rack slots. A starting rack. When you buy a Trussing Cord, 70% chance that another takes its place. Fused items inside: 25% faster. |  | In the game | Shop | Sewing Case |
 
 ### Frame cores (round 8)
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Market Scale** | Unique, 10 | 2x2 | Every restock: 40% for a swap offer. Every 2.8s: 4 Broth or 3 Regrowth, for the lighter side of your pack. |  | 5 | Shop | Scale |
-| **Campfire Banjo** | Unique, 10 | 1x3 | Loud ★ items trigger: a random item that is not Loud moves 0.5s closer. Every 3s: 1 random buff. |  | 5 | Tags | Ukulele |
-| **Prospector's Hat** | Unique, 10 | 2x2 | +60% salvage chance, and you can own 3 more pieces. Battle start: 10 armor for each piece you own. |  | 5 | Shop | Fedora |
-| **Quicksilver Aspic** | Unique, 10 | 2x2 | Gain half your weapon damage as armor. Every 4s: 20% of your armor hits your opponent. |  | 5 |  | Mercury Elemental |
-| **Old Snapper** | Unique, 10 | 2x1 | ★ shields prevent twice as much. Battle start: both sides take 35% less damage for 8s. |  | 5 |  | Turtle |
+| **Market Scale** | Unique, 10 | 2x2 | 40% chance of a swap offer with each restock. Every 2.4s: gain 3 Sizzle if fewer items stand to the left of this, 4 Regrowth if fewer stand to the right, or both in balance. |  | In the game | Shop | Scale |
+| **Campfire Banjo** | Unique, 10 | 1x3 | A ★ Loud item triggers: a random item that is not Loud moves 0.5s closer to triggering. Every 2.4s: gain 3 random buffs. |  | In the game | Tags | Ukulele |
+| **Prospector's Hat** | Unique, 10 | 2x2 | +60% chance of salvage when the hatch opens. You can own 3 more pieces of salvage. Battle start: gain 2 Spice and gain 10 armor for each piece of salvage you have. |  | In the game | Shop | Fedora |
+| **Quicksilver Aspic** | Unique, 10 | 2x2 | All your weapons: 50% of their damage becomes armor. Every 3.5s: deal damage equal to 25% of your armor (max 40). |  | In the game |  | Mercury Elemental |
+| **Old Snapper** | Unique, 10 | 2x1 | ★ shields: block twice as much damage. Battle start: both sides take 35% less damage for 8s and gain 50 armor. Every 2.5s: gain 10 armor. |  | In the game |  | Turtle |
 
 ### Melee weapons
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Very Long Drill** | Epic, 20 | 1x4 | 9–14 / 2.0s. On hit: destroy 12 armor for each free ★ slot. Your opponent takes 5% more damage. | Trussing Cord + 2 x Drill Lance | 5 |  | Very Long Spear |
-| **Kitchen Shears** | Godly, 23 | 2x3 | 10–15 / 1.5s. Spend 3 Regrowth: 10 Ashblind to both sides for 5s. On miss: 3 Lock-On and +3 damage. | Trussing Cord + Arc Cutter + Oyster Rapier | 5 | Tempo | Scissorswords |
-| **Magpie Ladle** | Godly, 18 | 1x4 | 7–9 / 1.5s. On attack: spend 3 Broth for +2 damage, and ★ items get 10% faster (up to 10 times). | Trussing Cord + Soup Ladle + Kitchen Magpie | 5 | Tempo | Jynx Staff |
+| **Very Long Drill** | Godly, 20 | 1x4 | 13–19 / 1.8s. Ignores 50% of armor. On hit: destroy 12 armor for each empty ★ rack slot. Your opponent takes 5% more damage. | Trussing Cord + 2 x Drill Lance | In the game |  | Very Long Spear |
+| **Kitchen Shears** | Godly, 23 | 2x3 | 14–20 / 1.5s. As soon as you can: spend 3 Regrowth to inflict 10 Ashblind for 5s and take 10 Ashblind for 5s. On miss: gain 3 Lock-On and add 3 damage to this. | Trussing Cord + Arc Cutter + Oyster Rapier | In the game | Tempo | Scissorswords |
+| **Magpie Ladle** | Godly, 18 | 1x4 | 9–13 / 1.5s. On attack: spend 3 Broth to add 2 damage to this and ★ items get 6% faster (up to 10 times). | Trussing Cord + Soup Ladle + Kitchen Magpie | In the game | Tempo | Jynx Staff |
 
 ### Ranged weapons
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Returning Rib** | Rare, 8 | 1x3 | 4–7 / 1.6s. On hit: costs 20% less charge each time, and 50% to take a random buff. | Trussing Cord + Ration Fork + Canned Peaches | 5 |  | Boomerang |
-| **Returning Shiv** | Epic, 12 | 1x3 | 5–8 / 1.4s. On hit: costs 20% less charge each time, and 70% to take a random buff. Every 4 ★ weapon attacks: attack for free. | Returning Rib + Paring Shiv | 5 |  | Daggerang |
-| **Blackthorn Cannon** | Godly, 29 | 4x2 | 26–36 / 3.4s. On hit: 3 Siphon and 3 Barbs. At 5 Spice: 2.0s and half the charge. | Trussing Cord + Bone Mortar + Blackthorn Fang | 5 | Count | Impractically Large Bloodthorne |
+| **Returning Rib** | Rare, 8 | 1x3 | 4–7 / 1.6s. On hit: this uses 20% less charge. On hit: 50% chance to take 1 random buff from your opponent. | Trussing Cord + Ration Fork + Canned Peaches | In the game |  | Boomerang |
+| **Returning Shiv** | Epic, 12 | 1x3 | 5–8 / 1.4s. On hit: this uses 20% less charge. On hit: 70% chance to take 1 random buff from your opponent. Every 4 ★ weapon attacks: attack for free. | Returning Rib + Paring Shiv | In the game |  | Daggerang |
+| **Blackthorn Cannon** | Godly, 29 | 4x2 | 26–36 / 3.4s. On hit: gain 3 Siphon and gain 3 Barbs. At 5 Spice: make this 70% faster and this uses 50% less charge. Once per battle. | Trussing Cord + Bone Mortar + Blackthorn Fang | In the game | Count | Impractically Large Bloodthorne |
 
 ### Shields
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Heartwood Bulkhead** | Godly, 24 | 2x3 | ★ items: 30% more armor, 30% more healing, 30% to double Regrowth. When hit: 30% to prevent 18 damage. | Trussing Cord + Bulkhead Door + Stockpot Heart | 5 | Keep | Heart Shield |
+| **Heartwood Bulkhead** | Godly, 24 | 2x3 | Battle start: gain 60 armor. ★ items: 20% chance to double a buff, +30% armor given and +30% healing. When hit by a weapon: 30% chance to prevent 18 damage. | Trussing Cord + Bulkhead Door + Stockpot Heart | In the game | Keep | Heart Shield |
 
 ### Armor
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Quartermaster's Coat** | Epic, 13 | 2x3 | Battle start: 70 armor, and resist 6 debuffs. Every restock: 35% for a swap offer. |  | 5 |  | Employee Uniform |
+| **Quartermaster's Coat** | Epic, 13 | 2x3 | Battle start: gain 70 armor and resist the next 6 debuffs. 35% chance of a swap offer with each restock. |  | In the game |  | Employee Uniform |
 
 ### Critters
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Greens Dumpling** | Epic, 10 | 2x2 | ★ items trigger 6 times: 3 Lock-On, or 3 Regrowth if you have 5 Lock-On. | Slime Dumpling + Field Greens | 5 | Count | Broccoli Goobert |
-| **Traveller's Dim Sum** | Godly, 55 | 2x2 | ★ items trigger 9 times: heal 40, 20 armor, 2 Siphon, 2 Regrowth, 2 Lock-On, 3 Ashblind, and ★ weapons +2 damage. | Blood Dumpling + Steam Dumpling + Cast-Iron Dumpling + Greens Dumpling | 5 |  | Rainbow Goobert Gigabrocolomega |
-| **Cockatrice Rider** | Godly, 19 | 3x2 | Attacks for 9–13 every 1.9s. Battle start: 5 Sizzle, and reflect 4 debuffs. On hit: heal 7. ★ items trigger 5 times: attacks again. | Trussing Cord + Slime Dumpling + Devil Cockatrice | 5 | Hatch | Dragon Knight |
+| **Greens Dumpling** | Epic, 10 | 2x2 | ★ items trigger 6 times, with at least 5 Lock-On: gain 3 Regrowth. ★ items trigger 6 times, below 5 Lock-On: gain 3 Lock-On. | Slime Dumpling + Field Greens | In the game | Count | Broccoli Goobert |
+| **Traveller's Dim Sum** | Godly, 55 | 2x2 | ★ items trigger 7 times: heal 40 hull, gain 2 Regrowth, gain 2 Lock-On, gain 25 armor, gain 2 Siphon, inflict 3 Ashblind and add 3 damage to ★ weapons. | Blood Dumpling + Steam Dumpling + Cast-Iron Dumpling + Greens Dumpling | In the game |  | Rainbow Goobert Gigabrocolomega |
+| **Cockatrice Rider** | Godly, 19 | 3x2 | Every 1.9s: deal 9–13 damage and heal 7 hull. Battle start: gain 5 Sizzle and reflect the next 4 debuffs. ★ items trigger 5 times: this triggers again. | Trussing Cord + Slime Dumpling + Devil Cockatrice | In the game | Hatch | Dragon Knight |
 
 ### Gadgets
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Trussing Cord** | Common, 2 | 1x1 | ★ items trigger: 20% for +2 hull. Ties two weapons into one: most of this pilot's recipes need it. |  | 5 |  | Twine |
-| **Onion Ring** | Legendary, 7 | 1x1 | Comes in one of six flavours. Battle start: 3 Lock-On, 3 Regrowth, 3 Barbs, 4 Broth, 3 Sizzle or 3 Spice. |  | 5 | Shop | Magic Ring |
-| **Golden Onion Ring** | Godly, 14 | 1x1 | Three flavours at once, and the first one twice. | 2 x Onion Ring | 5 | Shop | Superior Ring |
-| **Jar of Riches** | Epic, 10 | 1x2 | Glands are offered in the shop. When it opens: grow 2 budding glands. +3 hull for each ★ item with a gland. | Trussing Cord + Tip Jar + Organ Cooler | 5 |  | Piggy of Riches |
-| **Supply Drop** | Epic, 7 | 1x1 | When bought: turns into gear worth 10 scrap. It can hold salvage. |  | 5 | Shop | Treasure Chest |
+| **Trussing Cord** | Common, 2 | 1x1 | A ★ item triggers: 20% chance to gain 2 maximum hull. |  | In the game |  | Twine |
+| **Onion Ring** | Legendary, 7 | 1x1 | Comes in one of 6 flavours, and you see which after you buy it. Battle start: gain 3 Lock-On, 3 Regrowth, 3 Barbs, 4 Broth, 3 Sizzle or 3 Spice. |  | In the game | Shop | Magic Ring |
+| **Golden Onion Ring** | Godly, 14 | 1x1 | Tastes of 3 things at once, and of the first one twice. Keeps the flavours of the rings it is made from. | 2 x Onion Ring | In the game | Shop | Superior Ring |
+| **Jar of Riches** | Epic, 10 | 1x2 | Glands are offered in the hatch. When the hatch opens: gain 1 scrap and grow 2 budding glands. +3 hull for each ★ item with a gland. | Trussing Cord + Tip Jar + Organ Cooler | In the game |  | Piggy of Riches |
+| **Supply Drop** | Epic, 7 | 1x1 | When bought: it opens and leaves gear worth 10 scrap, now and then with a piece of salvage. |  | In the game | Shop | Treasure Chest |
 
 ### Food
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Field Greens** | Rare, 3 | 1x2 | Every 6s: 2 Lock-On, or 2 Regrowth if you have 5 Lock-On. |  | 5 | Count | Broccoli |
-| **Giant Greens** | Godly, 10 | 2x3 | Every 6s: 3 Lock-On and 2 Regrowth. Each Regrowth gained: charge refills 1% faster. | Field Greens (keeps Hot Sauce) | 5 | Count | Broccotree |
+| **Field Greens** | Rare, 3 | 1x2 | Every 6s, with at least 5 Lock-On: gain 2 Regrowth. Every 6s, below 5 Lock-On: gain 2 Lock-On. 10% faster for each ★ food of another kind. |  | In the game | Count | Broccoli |
+| **Giant Greens** | Godly, 10 | 2x3 | Every 6s: gain 3 Lock-On and gain 2 Regrowth. Each Regrowth gained: charge refills 1% faster. 10% faster for each ★ food of another kind. | Field Greens (keeps Hot Sauce) | In the game | Count | Broccotree |
 
 ### Tunings
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Both Hands Full** | Unique, 5 | 1x1 | With exactly 2 weapons on the mech: both are 20% faster and use 30% less charge. |  | 5 |  | Dual Wielding |
-| **Field Promotion** | Unique, 5 | 1x1 | Every 5.3s: +10 hull, 1 charge, 1 Broth and 1 Lock-On. 10% faster each time. |  | 5 | Tempo | Level Up |
+| **Both Hands Full** | Unique, 5 | 1x1 | With exactly 2 weapons on the mech: 20% faster and 30% less charge used. |  | In the game |  | Dual Wielding |
+| **Field Promotion** | Unique, 5 | 1x1 | Every 5.3s: gain 10 maximum hull, restore 1 charge, gain 1 Broth, gain 1 Lock-On and make this 10% faster. |  | In the game | Tempo | Level Up |
 
 ## Truffle Boar (new pilot, Rootbreaker frame)
 
@@ -855,7 +855,7 @@ Everything but Tickets (step 6) and Arc (step 7) is in the game since step 4.
 | **Hot Crust** | Unique, 5 | 1x1 | Toast and Gecko. Battle start: gain 4 Barbs and gain 2 Sizzle. Every 5 Barbs from ★ items: gain 2 Sizzle. |  | In the game | Count | Thermal Thorns |
 | **Toxic Precision** | Unique, 5 | 1x1 | Berry and Boar. Rot can crit: 5% per Lock-On. ★ weapon deals 5 damage: 25% for 1 Rot. |  | 6 | Keep | Critical Poison |
 | **Bad Broth** | Unique, 5 | 1x1 | Sushi and Boar. Every 2.5s: spend 1 Broth for 4 of the debuff your opponent has least of. |  | 6 |  | Bewitchment |
-| **Sleight of Hand** | Unique, 5 | 1x1 | Sushi and Hare. After 3s: spend up to 6 charge for 3 random buffs each. After 6s: take 6 buffs. |  | 5 |  | Hogus Bogus |
+| **Sleight of Hand** | Unique, 5 | 1x1 | After 3s: spend up to 5 charge and gain 2 random buffs for each. After 6s: take 4 random buffs from your opponent. |  | In the game |  | Hogus Bogus |
 | **Heat Exchange** | Unique, 5 | 1x1 | Gecko and Eel. Every 4.7s: spend 0.7 charge for 4 Sizzle. At 20 Sizzle: 5 other random buffs instead. |  | 7 | Count | Energy Conversion |
 | **Spin the Wheel** | Unique, 5 | 1x1 | Hare and Eel. Every 3.8s, one of: 2 Sizzle, 3 Lock-On, 2 Regrowth or 4 Broth. The same one twice in a row counts double. |  | 7 |  | Spin to Win |
 

@@ -129,12 +129,13 @@ test('recorded opponents are legal builds', async () => {
   for (const list of GHOSTS) {
     assert.ok(list.length >= 20);
     for (const [cls, , gear] of list) {
-      const items = gear.map(([id, x, y, r, ...gl], uid) => ({ uid, id, x, y, r, gl }));
+      const items = gear.map(([id, x, y, r, ...inside], uid) => ({ uid, id, x, y, r, gl: inside.filter(k => k[0] !== '~'), fl: inside.filter(k => k[0] === '~') }));
       for (const it of items) {
         const t = check(items.filter(o => o !== it), it);
         assert.ok(ITEMS[it.id] && t.ok, `${it.id} at ${it.x},${it.y}`);
         if (ITEMS[it.id].core || isMain(it)) assert.equal(ITEMS[it.id].cls, cls, `${cls} owns ${it.id}`); // patches bring in other pilots' gear, but not these
         assert.ok(it.gl.length <= ITEMS[it.id].sockets);
+        assert.equal(it.fl.length, ITEMS[it.id].flavours || 0, `flavours of ${it.id}`);
       }
       assert.ok(items.some(isBag) && shape(items[0].id));
     }
@@ -488,4 +489,55 @@ test('ice chips last longer beside cold gear', () => {
   const uses = more => { const f = calm(packed([['sachetchips', 2, 2], ...more])), bag = f.of(0, 'sachetchips'); let n = 0; while (!bag.gone && n < 20) { f.activate(bag); n++; } return n; };
   const alone = uses([]), cold = uses([['coolant', 2, 1], ['coolant', 3, 1], ['coolant', 2, 4], ['coolant', 3, 4]]);
   assert.equal(alone, 3); assert.ok(cold > alone && cold <= 7, `${cold}`);
+});
+
+test('a braided cord speeds up the item at its other end, five times at most', () => {
+  const f = calm(packed([['braidcord', 1, 0], ['pepper', 0, 0], ['cocknest', 3, 0]])), [s] = f.sides, cord = f.of(0, 'braidcord'), far = f.of(0, 'cocknest'); s.st.sizzle = 0;
+  assert.deepEqual([cord.stars[0].def.id, cord.dias[0]], ['pepper', far]);
+  const was = f.speedOf(far, 2); for (let i = 0; i < 8; i++) { f.act(cord, ['rushEnd', .1, 6, 5], null, 0); s.rush = s.rush.filter(r => r.until > f.t); }
+  assert.equal(s.rush.length, 5); assert.ok(Math.abs(was / f.speedOf(far, 2) - 1.5) < .01); assert.equal(f.speedOf(f.of(0, 'pepper'), 2), was);
+});
+
+test('a returning rib gets cheaper with every hit, down to nothing', () => {
+  const f = calm(packed([['returnrib', 0, 0]])), u = f.of(0, 'returnrib'); u.acc = 9;
+  assert.equal(f.cost(u), 1); for (let i = 0; i < 3; i++) f.attack(u, 1); assert.ok(Math.abs(f.cost(u) - .4) < 1e-9);
+  for (let i = 0; i < 5; i++) f.attack(u, 1); assert.equal(f.cost(u), 0);
+});
+
+test('kitchen shears blind both sides for a while', () => {
+  const f = calm(packed([['shears', 0, 0]])), [s, foe] = f.sides; s.st.mend = 3; f.step();
+  assert.deepEqual([s.st.mend, s.st.ash, foe.st.ash], [0, 10, 10]); run(f, 5.3); assert.deepEqual([s.st.ash, foe.st.ash], [0, 0]);
+});
+
+test('a market scale pays for the lighter side, and twice in balance', () => {
+  const pays = more => { const f = calm(packed([['marketscale', 3, 0], ...more])), [s] = f.sides, u = f.of(0, 'marketscale'); s.st.broth = s.st.mend = 0; f.act(u, ['tilt', ['broth', 4], ['mend', 3]], null, 0); return [s.st.broth, s.st.mend]; };
+  assert.deepEqual(pays([]), [4, 3]); assert.deepEqual(pays([['fork', 0, 0]]), [0, 3]); assert.deepEqual(pays([['fork', 7, 0]]), [4, 0]); assert.deepEqual(pays([['fork', 0, 0], ['spark', 7, 0]]), [4, 3]);
+});
+
+test('Both Hands Full wants exactly two weapons on the mech', () => {
+  const speed = arms => { const items = [{ uid: 90, id: 'goodwill', x: 0, y: 0, r: 0, gl: [] }, { uid: 91, id: 'crate', x: 4, y: 0, r: 0, gl: [] }, { uid: 92, id: 'bothhands', x: 4, y: 0, r: 0, gl: [] }, ...arms.map(([id, x, y], i) => ({ uid: i + 1, id, x, y, r: 0, gl: [] }))];
+    return new Fight({ cls: 'hare', hp: 100, items }, { cls: 'hare', hp: 100, items: [] }, 1).sides[0].units.filter(u => u.def.weapon).map(u => u.speed); };
+  assert.deepEqual(speed([['fork', 0, 0]]), [0]); assert.deepEqual(speed([['fork', 0, 0], ['fork', 1, 0]]), [.2, .2]); assert.deepEqual(speed([['fork', 0, 0], ['fork', 1, 0], ['fork', 5, 0]]), [.2, .2, 0], 'the one on the other rack does not count, and gets nothing');
+});
+
+test('an Old Snapper doubles what shields stop, and a long drill makes every hit hurt more', () => {
+  const f = calm(packed([['snapper', 1, 1], ['buckler', 1, 2]], [['longdrill', 0, 0]])), [s] = f.sides; f.of(0, 'buckler').block = 9; s.guard = s.guardT = 0; s.armor = 0;
+  assert.equal(f.hurt(s, 20, 'melee', f.of(1, 'longdrill')), 6, '20 less 14, and 5% more, rounded');
+  assert.equal(f.hurt(s, 100, 'effect', f.of(1, 'longdrill')), 105);
+});
+
+test('onion rings give what they taste of, golden ones the first of it twice', () => {
+  const st = (id, fl) => { const f = new Fight({ cls: 'hare', hp: 100, items: [{ uid: 9, id: 'crate', x: 0, y: 0, r: 0, gl: [] }, { uid: 1, id, x: 0, y: 0, r: 0, gl: [], fl }] }, { cls: 'hare', hp: 100, items: [] }, 1); return f.sides[0].st; };
+  assert.equal(st('onionring', ['broth']).broth, 4); const g = st('goldring', ['mend', 'broth', 'spice']); assert.deepEqual([g.mend, g.broth, g.spice, g.lock], [6, 4, 3, 0]);
+});
+
+test('Sleight of Hand turns charge into buffs, a Quicksilver Aspic armor into damage', () => {
+  const f = calm(packed([['sleight', 0, 0], ['aspic', 2, 0]])), [s, foe] = f.sides, sum = () => BUFFS.reduce((n, b) => n + s.st[b], 0), was = sum();
+  f.act(f.of(0, 'sleight'), ['cash', 5, 2], null, 0); assert.deepEqual([sum() - was, s.charge], [10, 0]);
+  s.armor = 60; foe.armor = 0; const hp = foe.hp; f.activate(f.of(0, 'aspic')); assert.equal(hp - foe.hp, 15);
+});
+
+test('greens and their dumpling aim first and heal after that', () => {
+  const f = calm(packed([['greens', 0, 0], ['greensling', 2, 0], ['spark', 4, 0]])), [s] = f.sides, food = f.of(0, 'greens'); s.st.lock = 4; s.st.mend = 0;
+  f.activate(food); assert.deepEqual([s.st.lock, s.st.mend], [6, 0]); f.activate(food); assert.deepEqual([s.st.lock, s.st.mend], [6, 2]);
 });

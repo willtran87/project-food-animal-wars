@@ -5,7 +5,7 @@ import { COLS, ROWS, shape, cellsOf, test, starLinks, fusions, contents, isBag, 
 import { LIMIT, carried, placeOf } from '../core/arms.js';
 import { Fight, BUFFS } from '../core/fight.js';
 import { STATUS, pct } from '../core/text.js';
-import { h, icon, rich, card, note, showTip, hideTip, hint, at, boxOf, toast, stage } from './dom.js';
+import { h, icon, rich, card, tastes, note, showTip, hideTip, hint, at, boxOf, toast, stage } from './dom.js';
 import { itemImg, itemUrl, tiled, socketSpot, PilotView } from './art.js';
 import { sfx } from './sound.js';
 import { openManual, openSettings } from './panels.js';
@@ -181,6 +181,7 @@ export class Bench {
       onkeydown: e => { if (e.key === 'Enter') this.quickMove(it, from); if (e.key === 'Delete') this.sell(it.uid); } },
       ...tiled(it.id, it.r, cell, from === 'grid' ? c => this.taken.has(`${it.x + c.x},${it.y + c.y}`) : undefined));
     if (d.sockets) el.append(h('div.gems', { style: socketSpot(it.id, it.r, cell) }, ...Array.from({ length: d.sockets }, (_, i) => h('i', it.gl[i] && itemImg(it.gl[i], 0, cell * .3)))));
+    if (it.fl) el.append(tastes(it, cell));
     el.addEventListener('pointerenter', () => { if (this.drag) return; this.hover = { it, from }; if (from === 'grid') this.showStars(it); });
     el.addEventListener('pointerleave', () => { if (this.drag) return; this.hover = null; this.marks?.replaceChildren(); });
     const has = list => list.some(p => p.uid === it.uid), recipe = from === 'grid' && this.fus?.find(f => has(f.parts) || has(f.kept));

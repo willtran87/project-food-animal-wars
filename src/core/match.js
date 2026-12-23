@@ -3,13 +3,19 @@ import { GHOSTS } from '../data/ghosts.js';
 import { HEALTH, LIVES } from './run.js';
 import { rng } from './fight.js';
 
-const SKINS = { toast: ['butterback', 'cinder', 'toast'], berry: ['bramble', 'hare', 'berry'], sushi: ['maki', 'sushi'], gecko: ['gecko'] };
+const SKINS = { toast: ['butterback', 'cinder', 'toast'], berry: ['bramble', 'berry'], sushi: ['maki', 'sushi'], gecko: ['gecko'], hare: ['hare'] };
 const NAMES = {
   toast: ['Toast Tortoise'], butterback: ['Butterback'], cinder: ['Cinder Rat'], berry: ['Berry Bat'],
   bramble: ['Bramble Bat'], hare: ['Ration Hare'], sushi: ['Sushi Seal'], maki: ['Maki Pup'], gecko: ['Chili Gecko'],
 };
 const CALL = ['Ladle', 'Rustbite', 'Old Yeast', 'Gristle', 'Second Helping', 'Coldcut', 'Brine', 'Scorch', 'Tin Lid', 'Leftovers',
   'Marrow', 'Skim', 'Low Simmer', 'Burnt Edge', 'Slop Six', 'Peppercorn', 'Dregs', 'Sour Mash', 'Hollow Can', 'Last Call', 'Kettle', 'Crumbs', 'Offal', 'Blue Plate'];
+
+/** What is in an item: its glands, and after a ~ the flavours of a ring. */
+function inside(list) {
+  const fl = list.filter(k => k[0] === '~').map(k => k.slice(1));
+  return { gl: list.filter(k => k[0] !== '~'), ...(fl.length && { fl }) };
+}
 
 /** 0 = weakest recorded build this round, 1 = strongest. */
 export function challenge(run) {
@@ -26,6 +32,6 @@ export function opponent(run) {
   const skin = SKINS[cls][Math.floor(r() * SKINS[cls].length)];
   return {
     cls, skin, rate, name: NAMES[skin][0], call: CALL[Math.floor(r() * CALL.length)], hp: HEALTH[run.round - 1], round: run.round,
-    items: gear.map(([id, x, y, rot, ...gl], i) => ({ uid: i + 1, id, x, y, r: rot, gl })),
+    items: gear.map(([id, x, y, rot, ...gl], i) => ({ uid: i + 1, id, x, y, r: rot, ...inside(gl) })),
   };
 }

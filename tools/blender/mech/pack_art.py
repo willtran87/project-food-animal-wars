@@ -30,7 +30,7 @@ ARGS = sys.argv[sys.argv.index('--') + 1:]
 opt = lambda k, d=None: ARGS[ARGS.index(k) + 1] if k in ARGS else d
 OUT, PX, IPX, TURNS = opt('--out'), int(opt('--px', 128)), 64, int(opt('--turns', 4))
 ONLY = opt('--only')  # a few names, to add pictures to a folder that already has the others
-RACKS = ['bbqpit', 'offertray', 'shellrack', 'quiver', 'bento', 'crate', 'bandolier', 'sling', 'ribcage', 'flaskrack', 'tin', 'pantry', 'belfry', 'icebox', 'jubakocare', 'jubakoplenty', 'jubakospoil', 'jubakothrift', 'jubakopatience']
+RACKS = ['goodwill', 'repaircase', 'bbqpit', 'offertray', 'shellrack', 'quiver', 'bento', 'crate', 'bandolier', 'sling', 'ribcage', 'flaskrack', 'tin', 'pantry', 'belfry', 'icebox', 'jubakocare', 'jubakoplenty', 'jubakospoil', 'jubakothrift', 'jubakopatience']
 GEAR = """hardtack colander coil kiln wishbone spore whetstone chip butter peaches mitts battery pepper jam urchin coolant marrow crouton optic sprig hotsauce goggles elder roe wasabi
     kelp phase miso urchinshield plating ossuary gauntlets boots censer tipjar coral aegis capacitor pump stitcher echo bell heart blackbox leechpod messrat scrambler dumpling paste
     kimchi mystery honey thermos stock ironbroth marinade blood1 blood2 blood3 rime1 rime2 rime3 adrenal1 adrenal2 adrenal3 venom1 venom2 venom3 mirror veil bulkhead lattice kingham
@@ -50,7 +50,9 @@ GEAR = """hardtack colander coil kiln wishbone spore whetstone chip butter peach
     itamae otter koi heron deepsea mochicock booksoup bookseaweed bookink chopsticks crossedsticks mastersticks sachetstock sachetgarlic sachetice mirrorice pearl lotus lanternfish
     kaiten tamago ebi hotate ikura uni otoro kappa saba tako unagi fugu maguro secondwind scorchedearth quietfocus beltmaster omakase
     spark centuryegg teaegg brineegg centurycock teacock brinecock charcoalcock rotisserie ragingrotisserie rocketcrab chililing firecracker embereye bookcold sachetchips
-    smokebanner pilotlight cocknest backdraft freezerburn patchgecko keepburning highnoon hotcrust sunbulkhead suncarapace""".split()
+    smokebanner pilotlight cocknest backdraft freezerburn patchgecko keepburning highnoon hotcrust sunbulkhead suncarapace
+    cord braidcord quartershield heartwall quartercoat greensling travellersum ridercock onionring goldring richesjar supplydrop greens giantgreens
+    marketscale banjo prospecthat aspic snapper bothhands promotion sleight patchhare""".split()
 # weapon: cells, camera direction, how far it is turned: 0 points right, 90 points up
 SIDE, FLAT = (-1, -.12, .28), (-1, 0, .10)
 WEAPONS = {
@@ -72,6 +74,7 @@ WEAPONS = {
     **{k: ((2, 3), FLAT, 180) for k in fitting.BOWS},
     'moltenshiv': ((1, 2), FLAT, 90), 'flamesaber': ((1, 3), FLAT, 90), 'infernosaber': ((1, 3), FLAT, 90), 'firelash': ((1, 4), FLAT, 90), 'fireladle': ((1, 4), FLAT, 90),
     'moltendrill': ((1, 4), (-.5, 0, 1), 90), 'blazingdrill': ((1, 4), (-.5, 0, 1), 90), 'moltenmortar': ((2, 3), (-1, -.62, .3), 42),
+    'longdrill': ((1, 5), (-.5, 0, 1), 90), 'shears': ((2, 3), FLAT, 90), 'magpieladle': ((1, 4), (-1, 0, .8), 90), 'returnrib': ((2, 2), FLAT, 90), 'returnshiv': ((2, 2), FLAT, 90), 'thorncannon': ((4, 2), SIDE, 0),
     'buckler': ((2, 2), None, 40),
 }
 if ONLY:

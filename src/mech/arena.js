@@ -201,21 +201,24 @@ export class Arena {
     else this.support(from, to, melee);
     return .1;
   }
-  /** Throw the thing itself: it leaves the hand and tumbles over to the opponent. */
+  /** Throw the thing itself: it leaves the hand and tumbles over to the opponent. Some come back, in a wide curve, to wherever the hand is by then. */
   toss(g, from, to, time, high) {
     const o = g.model.clone(), p = new THREE.Group(), k = g.holder.getWorldScale(V()).x * g.holder.children[0].scale.y;
-    o.visible = true; o.position.set(0, 0, -g.W.tip[3]); p.add(o); p.scale.setScalar(k); p.position.copy(from); g.holder.getWorldQuaternion(p.quaternion);
-    this.scene.add(p); g.away = .5;
-    this.thrown.push({ p, from: from.clone(), to: to.clone(), t: 0, time, high, axis: V(to.z - from.z, 0, from.x - to.x).normalize().negate() });
+    o.visible = true; o.position.set(-g.W.tip[1], -g.W.tip[2], -g.W.tip[3]); p.add(o); p.scale.setScalar(k); p.position.copy(from); g.holder.getWorldQuaternion(p.quaternion);
+    this.scene.add(p); g.away = g.W.back ? time + g.W.back : .5;
+    this.thrown.push({ p, from: from.clone(), to: to.clone(), t: 0, time, high, axis: V(to.z - from.z, 0, from.x - to.x).normalize().negate(), g, back: g.W.back || 0 });
   }
   fly(dt) {
     for (const q of this.thrown) {
-      const k = Math.min(1, (q.t += dt) / q.time);
-      q.p.position.lerpVectors(q.from, q.to, k).add(V(0, q.high * 4 * k * (1 - k), 0));
-      q.p.rotateOnWorldAxis(q.axis, dt * 17);
-      if (k === 1) this.scene.remove(q.p);
+      const home = (q.t += dt) > q.time && q.back, k = home ? Math.max(0, 1 - (q.t - q.time) / q.back) : Math.min(1, q.t / q.time);
+      q.p.position.lerpVectors(home ? q.g.holder.getWorldPosition(V()) : q.from, q.to, k).add(V(0, q.high * 4 * k * (1 - k), 0));
+      if (q.back) { // out on the near side, home on the far side, whirling flat
+        q.p.position.addScaledVector(q.axis, (home ? 2.6 : -1.6) * Math.sin(Math.PI * k));
+        q.p.rotateX(dt * 24);
+      } else q.p.rotateOnWorldAxis(q.axis, dt * 17);
+      if (q.t >= q.time + q.back) this.scene.remove(q.p);
     }
-    this.thrown = this.thrown.filter(q => q.t < q.time);
+    this.thrown = this.thrown.filter(q => q.t < q.time + q.back);
   }
   /** Support fire comes from behind the mech, outside the picture. */
   offstage(side) { const s = side ? 1 : -1; return this.mechs[side].chest.add(V(s * (15 + Math.random() * 4), 8 + Math.random() * 5, -7 + Math.random() * 5)); }

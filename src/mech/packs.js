@@ -83,6 +83,26 @@ export const PACKS = {
     ['bandolier', 5, 1, 0], ['fireladle', 4, 3, 3], ['moltenmortar', 1, 2, 1], ['sprig', 2, 5, 1], ['colander', 3, 1, 0], ['wishbone', 4, 4, 1], ['coil', 6, 4, 1], ['kiln', 5, 1, 0],
     ['chip', 3, 0, 2], ['embereye', 1, 4, 2], ['pepper', 2, 4, 2], ['spark', 4, 0, 1],
   ] },
+  haul: { frame: 'hare', name: 'Long drill and shield', gear: [
+    ['goodwill', 3, 2, 0], ['repaircase', 3, 4, 0], ['crate', 6, 2, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 3, 0, 0], ['crate', 6, 4, 0],
+    ['bandolier', 5, 1, 0], ['longdrill', 3, 2, 3], ['quartershield', 5, 3, 1], ['cord', 1, 3, 1], ['whetstone', 5, 5, 2], ['colander', 2, 3, 0], ['greensling', 1, 4, 3], ['sprig', 4, 1, 1],
+    ['mitts', 5, 1, 2], ['marrow', 3, 4, 2], ['coolant', 1, 2, 1],
+  ] },
+  hedge: { frame: 'hare', name: 'Shears and thorn cannon', gear: [
+    ['goodwill', 3, 2, 0], ['repaircase', 3, 4, 0], ['crate', 6, 2, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 3, 0, 0], ['crate', 6, 4, 0],
+    ['bandolier', 5, 1, 0], ['shears', 2, 2, 1], ['thorncannon', 5, 1, 1], ['coolant', 2, 5, 3], ['greens', 3, 4, 1], ['wishbone', 7, 2, 2], ['pepper', 7, 5, 2], ['hardtack', 1, 2, 3],
+    ['sprig', 5, 5, 2], ['sprig', 1, 3, 2],
+  ] },
+  boomerang: { frame: 'hare', name: 'Two that come back', gear: [
+    ['goodwill', 3, 2, 0], ['repaircase', 3, 4, 0], ['crate', 6, 2, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 3, 0, 0], ['crate', 6, 4, 0],
+    ['bandolier', 5, 1, 0], ['returnrib', 2, 2, 2], ['returnshiv', 5, 2, 3], ['cord', 6, 1, 1], ['coil', 3, 0, 3], ['battery', 2, 4, 3], ['greensling', 5, 4, 0], ['wishbone', 7, 3, 0],
+    ['urchin', 7, 5, 1], ['peaches', 3, 5, 1],
+  ] },
+  magpie: { frame: 'hare', name: 'Ladle and mortar', gear: [
+    ['goodwill', 3, 2, 0], ['repaircase', 3, 4, 0], ['crate', 6, 2, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 3, 0, 0], ['crate', 6, 4, 0],
+    ['bandolier', 5, 1, 0], ['magpieladle', 4, 3, 3], ['mortar', 3, 0, 0], ['peaches', 1, 5, 1], ['kiln', 6, 4, 0], ['coil', 4, 4, 1], ['greens', 1, 2, 1], ['coolant', 7, 4, 2],
+    ['battery', 1, 3, 2], ['hotsauce', 5, 1, 1], ['sprig', 7, 2, 2], ['coolant', 2, 4, 1], ['cord', 5, 2, 2],
+  ] },
 };
 
 export const build = (key, call) => ({

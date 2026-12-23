@@ -2,7 +2,7 @@
 // Positions are in the built pose, in metres; x is the mech's left. Entries for one side are mirrored for the other.
 // tall: 1 if it reaches so high that the camera has to take in more to keep it below the health bars.
 // lamp: colour of its lamps. dull: how smooth its surfaces can be at most, so that flat steel doesn't flare white under the spotlights (roughness, 0 is a mirror). roe: colours of the glow that is butter on Toast. pods: rocket pods on the shoulders, seen from their own pivot; they fire for items that do damage without being a weapon.
-// hare, boar and eel can be seen in the viewer; their pilots, items and packs are still to come, so the game does not use them yet.
+// boar and eel can be seen in the viewer; their pilots, items and packs are still to come, so the game does not use them yet.
 export const FRAMES = {
   toast: {
     name: 'Toast', foe: 'Burnt Toast', file: 'toast-battle',

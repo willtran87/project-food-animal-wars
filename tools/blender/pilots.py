@@ -1,7 +1,7 @@
-"""Pilots fused into their frames: four playable, five rivals. Builds art/pilots.blend and exports
+"""Pilots fused into their frames: five playable, four rivals. Builds art/pilots.blend and exports
 assets/pilots/<id>.png sprite sheets.
 
-    blender -b --factory-startup -P tools/blender/pilots.py [-- --only gecko]
+    blender -b --factory-startup -P tools/blender/pilots.py [-- --only hare]
 
 Sheet layout: one column per pose (POSES), row 0 faces right, row 1 faces left. 288 x 288 px per frame.
 """
@@ -18,6 +18,7 @@ import numpy as np  # noqa: E402
 import pixel  # noqa: E402
 import random  # noqa: E402
 from parts import *  # noqa: E402,F403
+from models_haul import rope, tile  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -336,6 +337,82 @@ def emberline(shell, trim, glow, tip='brass'):
 
 
 # ------------------------------------------------------------------ pilots
+def longhaul(shell, trim, glow, tip='steel'):
+    """Rangy courier on long spring legs: dried meat for thighs, pressed grain for plates, and everything it owns on a frame behind it."""
+    for sx, z, far in ((-.52, -.32, 1), (.42, .3, 0)):
+        d1, d2 = ('dark', 'gun') if far else ('gun', 'steel')
+        hip, knee, hock, toe = (sx, -.52), (sx + .62, -1.0), (sx - .24, -1.62), (sx + .02, -2.16)
+        with at(0, 0, z):
+            for k, (o, r) in enumerate(((.17, .13), (0, .17), (-.17, .12))):  # thigh: three strands of dried meat
+                tube([(hip[0] - o * .5, hip[1] + o * .9, .02), ((hip[0] + knee[0]) / 2 + .1 - o * .5, (hip[1] + knee[1]) / 2 + .12 + o * 1.1, .1 + .05 * (k == 1)), (knee[0] - .02, knee[1] + o * .5, .03)], r, 'jerky', r_end=r * .62)
+            rope([(sx + .2, -.46, .12), (sx + .3, -.62, .3), (sx + .24, -.9, .14)], .035)
+            tube([(*knee, .02), (*hock, .02)], .1, d1, smooth=False)
+            c, L = ((knee[0] + hock[0]) / 2, (knee[1] + hock[1]) / 2), math.hypot(knee[0] - hock[0], knee[1] - hock[1])
+            with at(c[0], c[1], .08, rot=math.degrees(math.atan2(knee[1] - hock[1], knee[0] - hock[0])) - 90):  # the spring that makes it jump
+                helix(0, -L * .3, L * .3, 0, .19, .045, 5, 'chrome')
+                for t in (-1, 1):
+                    cyl(0, t * L * .33, 0, .23, .08, d2, axis='y', bevel=.02)
+            tube([(*hock, .02), (*toe, .04)], .12, d2, r_end=.09)
+            tube([(hock[0] - .13, hock[1] - .02, .1), (toe[0] - .16, toe[1] + .12, .1)], .045, 'chrome', smooth=False)
+            poly([(-.13, .3), (.1, .26), (.14, -.18), (0, -.3), (-.12, -.2)], .2, .1, shell if far else 'sand', x=(hock[0] + toe[0]) / 2 + .04, y=(hock[1] + toe[1]) / 2 + .02, rot=22, bevel=.025)
+            for x, y, r in ((*knee, .17), (*hock, .15)):
+                cyl(x, y, .16, r, .22, d2, bevel=.035), cyl(x, y, .28, r * .62, .05, trim, bevel=.012), bolts([(x, y)], .32, r * .36, 'brass')
+            poly([(-.34, -.1), (-.3, .1), (.0, .17), (.5, .1), (.74, -.02), (.74, -.1)], .12, .34, shell if not far else 'dark', x=toe[0] + .02, y=-2.22, bevel=.05)  # long flat foot
+            seam([(-.22, -.03), (-.2, .06), (.02, .11), (.44, .05), (.6, -.03)], .295, x=toe[0] + .02, y=-2.22)
+            box(toe[0] + .16, -2.33, .12, 1.0, .06, .38, 'rubber', bevel=.015)
+            if not far:
+                chevrons(toe[0] + .42, -2.2, .3, .26, .09, 3, 'gAmber')
+            poly([(-.3, .24), (.22, .3), (.38, .06), (.22, -.22), (-.24, -.2)], .26, .1, shell, x=hip[0] + .06, y=hip[1] + .06, rot=-34, bevel=.03)
+            tile(hip[0] + .13, hip[1] - .0, .32, .36, .34, -34, (3, 3), .08)
+    with at(0, -.3):
+        body = pivot('body')
+    with under(body):
+        # cargo frame, slung low behind
+        with at(-1.12, -.16, -.1, rot=4):
+            for y in (-.56, .62):
+                tube([(.5, y * .8, .3), (-.54, y, .3), (-.62, y * .5, .3)], .045, 'gun'), tube([(.5, y * .8, -.3), (-.54, y, -.3)], .045, 'dark')
+            tube([(-.56, -.56, .3), (-.6, .62, .3)], .045, 'gun', smooth=False)
+            for y, r, m in ((.4, .25, 'olive'), (-.02, .2, 'suede')):  # bedrolls
+                cyl(-.1, y, .08, r, .86, m, axis='x', bevel=.06)
+                for x in (-.4, .2):
+                    tor(-.1 + x, y, .08, r + .015, .03, 'leather', axis='x')
+                for t in (.45, .75):
+                    tor(.33, y, .08, r * t, .014, 'cream', axis='x')
+            box(-.12, -.4, .1, .76, .34, .5, 'wood', bevel=.03)  # crate
+            for x in (-.44, .2):
+                box(x, -.4, .12, .08, .36, .52, shell, bevel=.012)
+            cyl(-.12, -.4, .36, .11, .02, 'pCream', bevel=.004), poly(star_pts(.08, .034), .375, .015, 'pepper', x=-.12, y=-.4, bevel=.002)
+            rope([(-.5, .66, .2), (-.3, .3, .36), (-.36, -.1, .36), (-.5, -.56, .3)], .04), rope([(.14, .66, .2), (.24, .3, .36), (.2, -.1, .36), (.1, -.56, .34)], .04)
+            with at(-.62, -.1, .34, rot=-4):  # a tin mug and a lamp swing from it
+                lathe([(.09, -.28), (.1, -.27), (.12, -.06), (.13, -.05)], 'foil'), tor(-.14, -.16, 0, .07, .02, 'foil'), tor(0, -.06, 0, .12, .014, 'steel', axis='y'), tube([(0, .06, 0), (0, -.06, .02)], .018, 'leather')
+            tube([(-.6, -.46, .3), (-.52, -.6, .3), (-.44, -.58, .3), (-.44, -.7, .3)], .026, 'gun')
+            lathe([(.05, 0), (.1, .03), (.1, .2), (.05, .24)], glow, x=-.44, y=-.98, z=.3), tor(-.44, -.74, .3, .05, .014, 'gun'), cyl(-.44, -.99, .3, .11, .04, 'gun', axis='y', bevel=.01), cyl(-.44, -.75, .3, .09, .04, 'gun', axis='y', bevel=.01)
+        hull = [(-.82, .2), (-.4, .56), (.5, .6), (1.02, .3), (.96, -.2), (.4, -.5), (-.46, -.42), (-.84, -.14)]
+        poly(hull, 0, .8, 'dark', bevel=.16)
+        poly([(px * .97, py * .96) for px, py in hull], .39, .14, trim, bevel=.05)
+        poly([(-.76, .18), (-.38, .5), (.46, .54), (.94, .28), (.9, .04), (.2, .1), (-.5, -.02), (-.78, -.02)], .5, .14, shell, bevel=.05)
+        seam([(-.66, .15), (-.34, .41), (.42, .44), (.82, .24), (.8, .12), (.2, .18), (-.46, .06), (-.66, .06)], .575)
+        for pts, r in (([(-.7, -.12, .46), (-.2, -.1, .54), (.36, -.02, .5)], .1), ([(-.62, -.26, .44), (-.1, -.26, .52), (.46, -.16, .48)], .11), ([(-.44, -.4, .4), (.0, -.42, .46), (.5, -.32, .42)], .09)):  # ribs of dried meat
+            tube(pts, r, 'jerky', r_end=r * .7)
+        tile(-.4, -.24, .6, .4, .34, 6, (3, 3), .09)
+        poly([(-.2, -.13), (.18, -.17), (.22, .12), (-.16, .16)], .585, .03, 'foil', x=.08, y=-.3, rot=-8, bevel=.008)
+        rivets([(.2, -.42), (.26, -.2), (-.08, -.18), (-.1, -.4)], .605, .024, 'brass')
+        chevrons(.32, .31, .585, .34, .14, 3, 'gAmber')
+        box(-.32, .27, .585, .24, .08, .03, glow, rot=20, bevel=.012)
+        bolts([(-.6, .1), (.72, .2), (.48, .44), (-.26, .4)], .59, .04, 'chrome')
+        cyl(.8, -.14, .48, .2, .16, 'dark', bevel=.03), lens(.8, -.14, .57, .14, glow, 'steel', 6)
+        for x, y, h, a in ((-.62, .42, .95, 16), (-.44, .5, .74, 10)):  # whip aerials
+            with at(x, y, -.1, rot=a):
+                cyl(0, .06, 0, .07, .14, 'gun', axis='y', bevel=.02), tube([(0, .1, 0), (0, h * .6, 0), (.05, h, 0)], .024, shell, r_end=.012), ball(.05, h, 0, .035, glow)
+        hose([(.46, -.36, .46), (.86, -.5, .46), (1.02, -.2, .48)], .05, 'rubber', 'steel')
+        with at(.98, .1, .72):
+            gun = pivot('weapon')
+        with under(gun):
+            with at(s=.86):
+                arm(shell, tip, glow, .18, 1.02)
+    return body, gun
+
+
 def bread_shell(s, burnt='crust', crumb='bread', d=.6):
     """A thick slice worn as a carapace: domed crust, airy crumb, bolted corners."""
     pts = [(-.8, -.86), (.8, -.86), (.82, .3), (1.0, .54), (.94, .88), (.56, 1.05), (0, 1.0), (-.56, 1.05), (-.94, .88), (-1.0, .54), (-.82, .3)]
@@ -531,20 +608,11 @@ def _():
 
 @pilot('hare')
 def _():
-    body, gun, wings = nightwing('steel', 'cream', 'gRed', 'gun')
+    body, gun = longhaul('drab', 'dark', 'gWhite')
     with under(body):
-        for x, y, r in ((-.42, -.48, 6), (0, -.56, 0), (.42, -.48, -6)):  # hardtack plate carrier
-            with at(x, y, .44, rot=r):
-                poly(rr(.4, .44, .06), 0, .16, 'bread', bevel=.04)
-                poly(rr(.31, .35, .05), .08, .04, 'crumb', bevel=.015)
-                with merged():
-                    for i in range(3):
-                        for j in range(3):
-                            cyl(-.09 + i * .09, -.1 + j * .1, .105, .018, .01, 'crustD', seg=10, bevel=0)
-        tube([(-.7, -.26, .4), (0, -.36, .56), (.7, -.26, .4)], .05, 'olive', flat=.6)
-        with at(0, .15, .35):
+        with at(.3, .86, .28, s=.86):
             head = pivot('head')
-        with under(head):
+        with under(head), at(s=.86):
             fuse('furCream', ([(-.26, .4, -.05), (-.44, 1.0, 0), (-.78, 1.5, .05)], .21, .12), voxel=.03)
             tube([(-.3, .56, .15), (-.44, 1.0, .19), (-.7, 1.38, .16)], .1, 'fleshL', r_end=.035, flat=.5)
             fuse('furCream', ([(.2, .4, -.1), (.3, .95, -.08), (.7, 1.14, 0), (.96, .76, .05)], .2, .12), voxel=.03)
@@ -552,23 +620,25 @@ def _():
             with at(.44, 1.06, .1, rot=-60):  # ear clamp radio
                 box(0, 0, 0, .26, .36, .32, 'dark', bevel=.05)
                 vent(0, -.03, .17, .16, .18, 3)
-                ball(0, .13, .17, .03, 'gRed')
+                ball(0, .13, .17, .035, 'gWhite')
                 cyl(.08, .3, .04, .018, .3, 'steel', axis='y')
             fuse('furCream', (0, 0, .05, (.61, .63, .5)), (-.26, -.24, .16, (.3, .26, .3)), (.44, -.24, .2, (.24, .22, .26)), voxel=.036)
             fuse('furWhite', (.14, -.2, .42, (.22, .19, .17)), (.4, -.2, .42, (.2, .18, .16)), (.27, -.34, .34, (.18, .13, .14)), voxel=.026)
             ball(.32, -.08, .6, (.085, .06, .05), 'flesh')
             eye(-.1, .15, .48, .19, 'pepper', 'furCream')
-            monocle(.42, .22, .44, .17, 'gRed', 'steel')
+            monocle(.42, .22, .44, .17, 'gWhite', 'steel')
             mouth([(.32, -.13, .62), (.3, -.24, .6)], r=.02)
             for x in (.235, .335):
                 box(x, -.37, .52, .085, .17, .05, 'white', bevel=.018)
             for a in (-1, 0, 1):
                 for s in (-1, 1):
                     tube([(.28 + s * .14, -.18, .6), (.28 + s * .36, -.2 + a * .1, .6), (.28 + s * .56, -.2 + a * .18, .46)], .009, 'gun')
-            lathe([(.5, 0), (.48, .1), (.36, .24), (.14, .32), (.01, .33)], 'olive', x=-.02, y=.36, z=.04, rot=6, soft=True)  # field cap
-            tor(-.02, .39, .04, .5, .035, 'oliveD', axis='y', rot=6)
-            poly(star_pts(.11, .05), .54, .03, 'gRed', x=-.06, y=.5, bevel=.006)
+            lathe([(.5, 0), (.48, .1), (.36, .24), (.14, .32), (.01, .33)], 'drab', x=-.02, y=.36, z=.04, rot=6, soft=True)  # field cap
+            tor(-.02, .39, .04, .5, .035, 'leather', axis='y', rot=6)
+            poly(star_pts(.11, .05), .54, .03, 'gAmber', x=-.06, y=.5, bevel=.006)
             stitches([(-.5, .1), (-.38, -.04), (-.44, -.2)], .42, 'meat', .09, .015, cross=.05)
+            rope([(-.46, -.42, .3), (-.1, -.6, .46), (.36, -.52, .44)], .05), tube([(-.5, -.34, .28), (-.08, -.5, .42), (.4, -.42, .4)], .1, 'olive', flat=.7)  # scarf, tied with cord
+            poly(soft([(-.13, .1), (.12, .08), (.02, -.3), (-.1, -.46), (-.2, -.24)], 3), .4, .05, 'olive', x=-.34, y=-.5, rot=-20, bevel=.015)
 
 
 @pilot('sushi')

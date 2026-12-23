@@ -33,7 +33,7 @@ test('a run starts with a rack, a weapon, 13 scrap and five offers', () => {
     } else { assert.equal(run.items.length, pack.length); assert.equal(run.stash.length, 0); assert.ok(cells >= 12 && cells <= 14, `${cells} slots`); }
     assert.ok(worn(run.items).some(i => ITEMS[i.id].weapon));
     assert.equal(run.scrap, 13 + run.items.filter(i => i.id === 'tipjar').length); assert.equal(run.shop.length, 5);
-    assert.ok(run.shop.every(o => (!ITEMS[o.id].tier || run.items.some(i => i.id === 'cooler')) && (!ITEMS[o.id].cls || ITEMS[o.id].cls === cls)));
+    assert.ok(run.shop.every(o => (!ITEMS[o.id].tier || run.items.some(i => i.id === 'cooler')) && (!ITEMS[o.id].cls || ITEMS[o.id].cls === cls || run.items.some(i => i.id === 'goodwill'))));
     legal(run);
   }
 });
@@ -478,4 +478,39 @@ test('eggs come with the nest, and hatch a round sooner in it', () => {
   assert.deepEqual(seen(false), []); assert.equal(seen(true).length, 3);
   const rounds = nest => { const run = bare('gecko'); run.items.push({ uid: 900, id: 'crate', x: 1, y: 0, r: 0, gl: [] }, { uid: 901, id: 'crate', x: 3, y: 0, r: 0, gl: [] }, { uid: 902, id: 'crate', x: 5, y: 0, r: 0, gl: [] }); const egg = rack(run, 'teaegg', 1, 2); if (nest) rack(run, 'cocknest', 4, 1); let n = 0; while (egg.id === 'teaegg' && n < 9) { run.round++; R.enterShop(run); n++; } assert.equal(egg.id, 'teacock'); return n; };
   assert.deepEqual([rounds(false), rounds(true)], [2, 1]);
+});
+
+test('Trussing Cord comes back, a Goodwill Pack finds common gear', () => {
+  const again = id => { let n = 0; for (let seed = 1; seed <= 200; seed++) { const run = bare('hare', seed); run.items = run.items.filter(i => !isMain(i)); if (id) run.items.push(R.make(run, id, 3, 2)); run.scrap = 9; run.shop = [{ id: 'cord', sale: false }]; R.buy(run, 0); n += run.shop[0]?.id === 'cord'; } return n; };
+  assert.equal(again(), 0); const n = again('repaircase'); assert.ok(n > 120 && n < 160, `${n} of 200`);
+  const run = bare('hare'); assert.equal(run.items.filter(isMain).length, 1);
+  for (let seed = 1; seed <= 20; seed++) { const run = R.newRun('hare', seed, 0); run.stash = []; run.round = 2; run.scrap = 0; R.enterShop(run); assert.deepEqual([run.stash.length, ITEMS[run.stash[0].id].rarity, run.scrap], [1, 'c', R.GOLD[1] - 1]); }
+});
+
+test('a supply drop leaves gear worth ten scrap, sometimes with salvage', () => {
+  let wrecks = 0;
+  for (let seed = 1; seed <= 100; seed++) {
+    const run = bare('hare', seed); run.stash = []; run.round = 6; run.scrap = 7; run.shop = [{ id: 'supplydrop', sale: false }]; const it = R.buy(run, 0);
+    assert.ok(run.stash.includes(it) && it.id !== 'supplydrop'); assert.equal(run.stash.reduce((n, i) => n + ITEMS[i.id].cost, 0) + run.scrap, 10); wrecks += run.stash.some(i => R.isSalvage(i.id));
+  }
+  assert.ok(wrecks > 8 && wrecks < 35, `${wrecks} of 100`);
+});
+
+test('onion rings have a flavour, and pass it on', () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 60; seed++) { const run = bare('hare', seed), it = give(run, 'onionring'); assert.equal(it.fl.length, 1); seen.add(it.fl[0]); }
+  assert.equal(seen.size, 6);
+  const run = bare('hare'), a = rack(run, 'onionring', 3, 2), b = rack(run, 'onionring', 4, 2); a.fl = ['broth']; b.fl = ['spice'];
+  assert.equal(R.fuse(run)[0].id, 'goldring'); const ring = run.items.find(i => i.id === 'goldring');
+  assert.deepEqual(ring.fl.slice(0, 2), ['broth', 'spice']); assert.equal(new Set(ring.fl).size, 3); assert.deepEqual(R.buildOf(run).items.find(i => i.id === 'goldring').fl, ring.fl);
+});
+
+test('a Jar of Riches grows two glands and counts gear that has one', () => {
+  const run = bare('hare'); run.stash = []; run.round = 2; run.scrap = 0; rack(run, 'richesjar', 4, 2); const fork = rack(run, 'fork', 3, 2); R.enterShop(run);
+  assert.equal(run.stash.filter(i => ITEMS[i.id].tier === 1).length, 2); assert.equal(run.scrap, R.GOLD[1], 'one more, and one spent by the Goodwill Pack');
+  const hull = () => new Fight(R.buildOf(run), R.buildOf(run), 1).sides[0].maxHp, plain = hull(); fork.gl.push('blood1'); assert.ok(hull() >= plain + 3);
+});
+
+test('every pilot has five cores of their own and racks that hold their gear', () => {
+  for (const cls in CLASSES) { const c = CLASSES[cls]; assert.equal(new Set(c.cores).size, 5); for (const id of c.cores) assert.ok(ITEMS[id].core && ITEMS[id].cls === cls, id); c.packs.forEach((p, k) => legal(R.newRun(cls, 5, k))); }
 });

@@ -2,7 +2,7 @@ import { ITEMS, CLASSES, RARITY, RECIPES } from '../data/items.js';
 import { describe, describeSocket, tagsOf, STATUS, TYPES, PLACES } from '../core/text.js';
 import { placeOf } from '../core/arms.js';
 import { keeps, sellValue } from '../core/run.js';
-import { itemImg, tiled } from './art.js';
+import { itemImg, tiled, socketSpot } from './art.js';
 import { shape } from '../core/grid.js';
 
 /** h('button.big', {onclick}, 'text', child...) */
@@ -55,12 +55,14 @@ export function boxOf(el) {
 }
 
 // ---------------------------------------------------------------- item card
+/** The flavours of a ring, in its bottom corner. */
+export const tastes = (it, cell) => h('div.gems.tastes', { style: socketSpot(it.id, it.r, cell) }, ...it.fl.map(k => icon(k)));
 const names = ids => [...new Set(ids)].map(id => ITEMS[id].name + (ids.filter(i => i === id).length > 1 ? ` ×${ids.filter(i => i === id).length}` : '')).join(' and ');
 export function card(it, opt = {}) {
   const d = ITEMS[it.id];
   const stat = (name, label, value) => h('div.stat', icon(name), h('b', String(value)), h('span', label));
   const seen = new Set();
-  const lines = describe(it.id).map(([where, text]) => {
+  const lines = describe(it.id, it).map(([where, text]) => {
     for (const m of text.matchAll(/\{(\w+)\}/g)) if (STATUS[m[1]] && !['hull', 'charge', 'armor'].includes(m[1])) seen.add(m[1]);
     return h('p', where && h('em', where + ': '), ...rich(text));
   });

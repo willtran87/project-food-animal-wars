@@ -116,7 +116,7 @@ Battles are live 3D (see [3D battles](#3d-battles)). The items and status icons 
 | `surfaces.py` | Materials: worn metal, paint, crust, meat, fur, glass and so on |
 | `kit.py`, `parts.py` | Modelling helpers, from bolts and hoses to barrels, jars and lenses |
 | `models_*.py` | The items, grouped by kind |
-| `pilots.py` | The pilots, their four frames and their poses |
+| `pilots.py` | The pilots, their five frames and their poses |
 | `pixel.py` | Lighting, palette, outlines and the reduction to pixels |
 
 `blender` below means Blender 5.1.
@@ -127,7 +127,7 @@ Battles are live 3D (see [3D battles](#3d-battles)). The items and status icons 
 | Preview a few items | add `-- --only fork,skillet` to the line above |
 | Rebuild `items.blend` from the scripts | `blender -b --factory-startup -P tools/blender/build_items.py` |
 | Rebuild and export the pilots | `blender -b --factory-startup -P tools/blender/pilots.py` |
-| Rebuild one pilot and leave the others alone | add `-- --only gecko` to the line above |
+| Rebuild one pilot and leave the others alone | add `-- --only hare` to the line above |
 | Check that every pilot pose fits its frame | add `-- --check` instead |
 | Update shapes after changing an item's footprint | `npm run footprints`, then rebuild and export |
 
@@ -139,18 +139,18 @@ Fonts are Jersey 10 and Barlow Semi Condensed, both under the SIL Open Font Lice
 
 ## 3D battles
 
-Every battle is fought by two of four mechs: Toast, Berry, Sushi and Chili Gecko. The next opponent's mech and weapons load while you pack. If the computer can't show 3D, or a model fails to load, that battle is played with the pixel-art pilots instead.
+Every battle is fought by two of five mechs: Toast, Berry, Sushi, Chili Gecko and Ration Hare. The next opponent's mech and weapons load while you pack. If the computer can't show 3D, or a model fails to load, that battle is played with the pixel-art pilots instead.
 
-Three more mechs are modelled and move, but nobody pilots them yet: Ration Hare, Truffle Boar and Citrus Eel. Their items and packs are steps 5 to 7 of `docs/item-parity.md`. Until then they are only in the mech viewer.
+Two more mechs are modelled and move, but nobody pilots them yet: Truffle Boar and Citrus Eel. Their items and packs are steps 6 and 7 of `docs/item-parity.md`. Until then they are only in the mech viewer.
 
 Two test pages show the mechs without playing a run. Run `npm start`, then open:
 
 | Page | What it shows |
 | --- | --- |
 | http://localhost:8174/mech.html | The Toast mech up close; `mech.html?mech=` with `berry`, `sushi`, `gecko`, `hare`, `boar` or `eel` shows the others. Add `&light` for the lighter model that battles use |
-| http://localhost:8174/mech-battle.html | A test battle: Toast, Berry, Sushi or Chili Gecko on each side, with four ready-made packs for each mech |
+| http://localhost:8174/mech-battle.html | A test battle: Toast, Berry, Sushi, Chili Gecko or Ration Hare on each side, with four ready-made packs for each mech |
 
-Each mech carries the weapons and shields that touch its starting rack: up to two guns on the shoulders and two weapons, or a weapon and a shield, in the hands. All 86 weapons have a model. Cans are thrown: the mech lifts one, lets go, and the hand stays empty. A worn shield always looks like the mech's own, whichever shield is packed. Sushi also has rocket pods on its shoulders. They fire when an item that isn't a weapon does damage, such as wasabi, and a shoulder gun takes a pod's place.
+Each mech carries the weapons and shields that touch its starting rack: up to two guns on the shoulders and two weapons, or a weapon and a shield, in the hands. All 92 weapons have a model. Cans are thrown: the mech lifts one, lets go, and the hand stays empty. The Returning Rib and Returning Shiv are thrown too, and fly back to the hand. A worn shield always looks like the mech's own, whichever shield is packed. Sushi also has rocket pods on its shoulders. They fire when an item that isn't a weapon does damage, such as wasabi, and a shoulder gun takes a pod's place.
 
 A shield's own block works against every weapon, guns included. In the picture, a worn shield is raised for every blow it helps to stop: damage taken off by its own block, and damage taken off by armor. Whatever gets past still hits the body. Toast holds its shield by a bar in the fist; Berry's shield grows out of its forearm; Sushi grips a slice of maki roll in a steel hoop. The other four mechs hold theirs by a bar in the fist, like Toast. The arm poses are in `frames.js`, under `guard`.
 
@@ -176,7 +176,7 @@ The first visit after a shader changes is slower, because the computer has to bu
 | `toast.py` | The Toast mech: joints and every part |
 | `berry.py` | The Berry mech, with its rifle, thorn blade and shield |
 | `sushi.py` | The Sushi mech: four legs, rocket pods, cryo cannon, swordfish saber and shield |
-| `gecko.py`, `hare.py`, `boar.py`, `eel.py` | The Chili Gecko, and the three mechs without a pilot yet, each with its shield. Camera views and stance are at the top of each file |
+| `gecko.py`, `hare.py`, `boar.py`, `eel.py` | The Chili Gecko, the Ration Hare, and the two mechs without a pilot yet, each with its shield. Camera views and stance are at the top of each file |
 | `chassis.py` | Mechanical parts those four share: springs, louvres, weapon sockets, shield handles |
 | `tissue.py` | Their food: chili, dried meat and pressed grain, truffle and gills, citrus |
 | `organic.py` | Berries, brambles, leaves, wing skin, salmon, rice and roe |
@@ -187,6 +187,7 @@ The first visit after a shader changes is slower, because the computer has to bu
 | `galley.py` | Mops, ladles, lashes, fangs and light cutters, and what they become |
 | `banquet.py` | The grand weapons, the odd ones, and the cans |
 | `ember.py` | What the Chili Gecko sets alight: blades, drills, a lash, a ladle and a mortar |
+| `haul.py` | What the Ration Hare ties together: the long drill, shears, two that fly back, a ladle and a thorn cannon |
 | `export.py` | Bakes the materials to textures and writes the model |
 | `build.py` | Runs all of it |
 | `pack_art.py` | Item pictures, icons and the shop room, in the same style as the mechs |

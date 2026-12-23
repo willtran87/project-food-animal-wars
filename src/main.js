@@ -99,9 +99,9 @@ const pick = ({ w, h: ht }) => ({ w, h: ht });
 class Title {
   mount() {
     const saved = read(SAVE);
-    this.views = Object.keys(CLASSES).map(c => new PilotView(c, 0, 384));
+    this.views = Object.keys(CLASSES).map(c => new PilotView(c, 0, 336));
     const picks = Object.entries(CLASSES).map(([id, c], i) => h('button.pick', { onclick: () => { sfx('click'); this.start(id, saved); } },
-      this.views[i].el, h('h2', c.name), h('p', c.blurb), h('div.kit', ...c.packs.map(([[id]]) => itemImg(id, 0, 15)), h('span', 'Three starting packs'))));
+      this.views[i].el, h('h2', c.name), h('p', c.blurb), h('div.kit', ...c.packs.map(([[id]]) => itemImg(id, 0, 15)), h('span', '3 starting packs'))));
     this.el = h('div.screen.title',
       h('h1', 'Ark Pilots', h('span', 'Backpack Wars')),
       h('p.lead', 'Pack your racks, fuse your gear, and let the frame do the fighting.'),

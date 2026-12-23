@@ -24,6 +24,12 @@ MATS = {
     'cloth':  ('cloth', '948460', {}),   'olive': ('cloth', '71703f', {}),  'oliveD': ('cloth', '484a2a', {}),
     'feltT':  ('cloth', '2a5a56', {}),   'feltR': ('cloth', '6e2420', {}),   'feltN': ('cloth', '2a3f70', {}),   'feltD': ('cloth', '33444a', {}),
     'rubber': ('rubber', '2a3335', {}),
+    # the Hare's field kit
+    'drab':   ('paint', '66744a', dict(chip='b98a5a')), 'sand': ('paint', 'c8ae7c', dict(chip='6a5236')), 'foil': ('metal', 'd9ddd8', dict(rough=.2, grime=.45)),
+    'mercury': ('metal', 'c4d4e2', dict(rough=.07, grime=.25, wear='ffffff')), 'jerky': ('meat', '7a2a1a', {}), 'straw': ('cloth', 'd8b970', {}), 'twine': ('cloth', 'e9d9b2', {}), 'twineR': ('cloth', 'b8382a', {}),
+    'gold': ('metal', 'f2b63c', dict(rough=.22, grime=.35, wear='fff0b0', dirt='6a3a10')), 'silver': ('gloss', '5f86b4', dict(sss=.12, rough=.05, speck=0, core='a9cbe8')),
+    'liningN': ('cloth', '262f40', {}), 'liningR': ('cloth', '472a28', {}), 'liningT': ('cloth', '25413e', {}), 'liningO': ('cloth', '3b3c25', {}), 'felt': ('gloss', '9a6630', dict(sss=.05, rough=.92, speck=.35)), 'feltDk': ('gloss', '5c3a1c', dict(sss=0, rough=.95, speck=.2)),
+    'batter': ('crust', 'dd922f', {}), 'onion': ('gloss', 'f3e6c0', dict(sss=.5, rough=.25, speck=.05)), 'kale': ('leaf', '3c7a34', {}), 'kaleL': ('leaf', '86b84c', {}), 'rib': ('gloss', 'dcebb4', dict(sss=.4, rough=.35, speck=.05)),
     # food
     'cookie': ('crust', 'd79a4e', {}),   'clay': ('bone', 'b9683c', {}), 'smoke': ('gloss', '6f6a68', dict(sss=.5, rough=.85, speck=0)),
     'roast': ('gloss', 'b85a1c', dict(sss=.3, rough=.12, speck=.3, core='f2a23c')),

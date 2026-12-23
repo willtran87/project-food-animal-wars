@@ -22,11 +22,14 @@ const NOZZLE = { worn: true, low: [[-.55, -.8, .1], [-.35, -.62, .7]], up: [[-.6
 // Thrown: wound up beside the head, then whipped forward over the shoulder until the hand is empty.
 const THROW = { low: [[-.62, -.78, .1], [-.42, -.6, .68], [-.3, .1, .95]], up: [[-.84, -.22, -.2], [-.34, .78, .5], [-.1, .9, -.3]], toss: [[-.2, .1, .97], [.12, -.22, .97], [.1, -.55, .83]] };
 
+// The same throw, for what comes back: caught at arm's length.
+const RETURN = { low: [[-.62, -.78, .1], [-.42, -.6, .68], [-.3, .35, .89]], up: [[-.84, -.4, -.1], [-.42, .35, .84], [-.42, .4, .82]], toss: [[-.2, .02, .98], [.12, -.1, .99], [.1, -.1, .99]] };
+
 /**
  * tip: the business end, as a node ('' is the weapon itself) and a place on it.
  * move and gap: for blows, how the arm moves and how far from its target the mech stops when it lunges.
  * held: for guns in the hand, and for what is thrown out of it. slide: how far the part called barrel is thrown back by a shot, and in which direction.
- * flight: seconds a shot is in the air, if it is not a straight one. spin: axis its wheel turns around. fires: burners, as [x, y, z, size].
+ * flight: seconds a shot is in the air, if it is not a straight one. back: seconds it takes to come back to the hand that threw it. spin: axis its wheel turns around. fires: burners, as [x, y, z, size].
  */
 export const WEAPONS = {
   cannon: { tip: ['barrel', 0, 0, 4.6] },
@@ -108,6 +111,12 @@ export const WEAPONS = {
   moltendrill: { tip: ['moltendrillSpin', 0, 0, 5.6], move: 'ram', gap: 10.4, spin: 'z' },
   blazingdrill: { tip: ['blazingdrillSpin', 0, 0, 5.9], move: 'ram', gap: 10.7, spin: 'z' },
   ...Object.fromEntries(['longbow', 'urchinbow', 'fourleafbow', 'nightshadebow'].map(id => [id, { tip: ['', 0, .14, 2.2], held: BOW, slide: [0, 0, .7] }])),
+  longdrill: { tip: ['longdrillSpin', 0, 0, 8.1], move: 'ram', gap: 12.8, spin: 'z' },
+  shears: { tip: ['', 0, 0, 5.2], move: 'thrust', gap: 8.7 },
+  magpieladle: { tip: ['', 0, -.3, 5.8], move: 'swing', gap: 9.6 },
+  returnrib: { tip: ['', 0, -1.1, 2], held: RETURN, flight: .26, back: .4 },
+  returnshiv: { tip: ['', 0, -1.1, 2], held: RETURN, flight: .24, back: .34 },
+  thorncannon: { tip: ['barrel', 0, .06, 5.6], slide: [0, 0, -1] },
   can: { tip: ['', 0, 0, 1.6], held: THROW, flight: .36 },
   peabomb: { tip: ['', 0, 0, 1.6], held: THROW, flight: .36 },
   expired: { tip: ['', 0, 0, 1.6], held: THROW, flight: .36 },

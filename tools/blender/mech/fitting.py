@@ -40,7 +40,7 @@ BANDS = {
     'gatling': ['x', (0, .38, GAP, 1.1, *G(0, 2)), (.38, 1, 1.1, 3 - GAP, .3, 1.7)],
 }
 BANDS['breadhammer'] = grip(.7, .92, 2, 1, .2, .8)
-for _k in ('spikedladle', 'brambleladle', 'mochiladle', 'fireladle'):
+for _k in ('spikedladle', 'brambleladle', 'mochiladle', 'fireladle', 'magpieladle'):
     BANDS[_k] = BANDS['ladle']
 BANDS['splitter'] = [(0, .42, GAP, 1.0, 1.14, 1.86), (.42, 1, 1.0, 3 - GAP, *G(0, 3))]
 BOWS = 'longbow', 'urchinbow', 'fourleafbow', 'nightshadebow'  # they stand like a C; whatever lies in its middle looks like the arrow
@@ -104,6 +104,20 @@ def curl(u, edges):
     past = np.maximum(0, y - start - R * math.pi / 2) * (1.5 - R - GAP) / (3.0 - start - R * math.pi / 2)
     out = np.stack((1.5 - R + (R + x) * np.cos(a) - past, np.minimum(y, start) + (R + x) * np.sin(a), p[:, 2]), 1)
     return out
+
+
+def elbow(u, edges):
+    """Weapons that were made with a square bend, see crook() in haul.py: pulled straight, then laid into three slots that form a corner."""
+    from haul import ARM, C, F0, R
+    x, y = u[:, 0], u[:, 1]
+    y0 = C - R
+    a = np.clip(np.arctan2(y - y0, R - x), 0, math.pi / 2)
+    first, last = (y < y0) & (x < R), (x >= R) & (y > y0)
+    s = np.where(first, y, np.where(last, y0 + R * math.pi / 2 + x - R, y0 + a * R))
+    d = np.where(first, -x, np.where(last, y - C, np.hypot(x - R, y - y0) - R))
+    p = curl(np.stack((d, s, u[:, 2]), 1), edges)
+    p[:, 0] = 2 - p[:, 0]
+    return p
 
 
 def plus(p):
@@ -177,7 +191,7 @@ def refit(key, keep, flat, W, H, deps):
     if lying:
         u = u[:, [1, 0, 2]]
     a, b = (H, W) if lying else (W, H)
-    p = curl(u, E) if key == 'talons' else warp(u, E, bands or [(0, 1, *G(0, b), *G(0, a))], CHUNKY.get(key, WIDER))
+    p = curl(u, E) if key == 'talons' else elbow(u, E) if key in ('returnrib', 'returnshiv') else warp(u, E, bands or [(0, 1, *G(0, b), *G(0, a))], CHUNKY.get(key, WIDER))
     if lying:
         p = p[:, [1, 0, 2]]
     if key == 'carvingstation':

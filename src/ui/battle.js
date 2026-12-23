@@ -3,7 +3,7 @@ import { ITEMS } from '../data/items.js';
 import { Fight, DT, BUFFS, DEBUFFS } from '../core/fight.js';
 import { shape, isBag } from '../core/grid.js';
 import { STATUS } from '../core/text.js';
-import { h, icon, stage, card, note, showTip, hideTip, hint, boxOf } from './dom.js';
+import { h, icon, stage, card, tastes, note, showTip, hideTip, hint, boxOf } from './dom.js';
 import { itemImg, itemUrl, tiled, socketSpot, PilotView } from './art.js';
 import { sfx } from './sound.js';
 
@@ -89,6 +89,7 @@ export class Battle {
       const cool = unit.cd ? h('i.cool', { style: `-webkit-mask-image:url(${itemUrl(it.id, it.r)});mask-image:url(${itemUrl(it.id, it.r)})` }, h('u')) : null;
       if (cool) el.append(cool);
       if (it.gl?.length) el.append(h('div.gems', { style: socketSpot(it.id, it.r, C) }, ...it.gl.map(g => h('i', itemImg(g, 0, C * .3)))));
+      if (it.fl) el.append(tastes(it, C));
       el.addEventListener('pointerenter', () => showTip(card(it, { brief: true }), boxOf(el)));
       el.addEventListener('pointerleave', hideTip);
       u.units.set(unit.uid, { unit, el, bar: cool?.firstChild, x: BX[i] + (it.x + sh.w / 2) * C, y: BY + (it.y + sh.h / 2) * C });

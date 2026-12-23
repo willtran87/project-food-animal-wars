@@ -1,5 +1,5 @@
 // Tooltip text generated from the same effect data the fight runs. {key} tokens become status icons in the UI.
-import { ITEMS, CLASSES } from '../data/items.js';
+import { ITEMS, CLASSES, FLAVOURS, flavourFx } from '../data/items.js';
 import { isStart } from './grid.js';
 import { glandFx, CHILLED, CORNER } from './fight.js';
 
@@ -37,6 +37,7 @@ const NOUNS = {
   shield: ['shield', 'shields'], armor: ['piece of armor', 'armor'], can: ['can', 'cans'], dumpling: ['dumpling', 'dumplings'], basic: ['Common melee weapon', 'Common melee weapons'], forged: ['fused weapon', 'fused weapons'],
   plate: ['plate', 'plates'], common: ['Common item', 'Common items'], made: ['fused item', 'fused items'], page: ['cookbook or sachet', 'cookbooks and sachets'],
   opener: ['item with a battle start effect', 'items with a battle start effect'], cockatrice: ['cockatrice', 'cockatrices'], sachet: ['sachet', 'sachets'], thorny: ['item that gives {barbs}', 'items that give {barbs}'],
+  grafted: ['item with a gland', 'items with a gland'], salvage: ['piece of salvage', 'pieces of salvage'],
 };
 const who = (of = 'any', n = 2) => NOUNS[of]?.[n > 1 ? 1 : 0] || (TAGS[of] ? `${TAGS[of]} item${n > 1 ? 's' : ''}` : `${ITEMS[of].name}${n > 1 ? 's' : ''}`);
 /** What an effect calls the slots it looks at. */
@@ -50,7 +51,7 @@ function amount(v) {
   if (typeof v !== 'object') return v;
   if (Array.isArray(v)) return v.join('–');
   const src = v.per.startsWith('foe:') ? `your opponent’s {${v.per.slice(4)}}` : `your {${v.per}}`;
-  return `${v.x}x ${src} (max ${v.max})`;
+  return `${v.x < 1 ? `${pct(v.x)} of` : `${v.x}x`} ${src} (max ${v.max})`;
 }
 
 /** An amount and its unit, for amounts that count something. */
@@ -75,7 +76,13 @@ function action([k, x, y, z]) {
   switch (k) {
     case 'gain': return `gain ${each(y, `{${x}}`)}${z ? ` for ${z}s` : ''}`;
     case 'each': return `gain ${x} of every buff`;
-    case 'suffer': return `take ${y} {${x}}`;
+    case 'suffer': return `take ${y} {${x}}${z ? ` for ${z}s` : ''}`;
+    case 'regen': return `{charge} refills ${pct(x)} faster`;
+    case 'cash': return `spend up to ${x} {charge} and gain ${y} random buffs for each`;
+    case 'tilt': return `gain ${x[1]} {${x[0]}} if fewer items stand to the left of this, ${y[1]} {${y[0]}} if fewer stand to the right, or both in balance`;
+    case 'rushEnd': return `the {dia} item triggers ${pct(x)} faster for ${y}s (max ${pct(x * z)})`;
+    case 'hurryQuiet': return `a random item that is not Loud moves ${x}s closer to triggering`;
+    case 'redo': return 'this triggers again';
     case 'inflict': return `inflict ${each(y, `{${x}}`)}${z ? ` for ${z}s` : ''}`;
     case 'least': if (typeof y === 'object') return `gain ${x.map(b => `${y[b]} {${b}}`).join(', ').replace(/, (?=[^,]*$)/, ' or ')}, whichever you have least of`;
       return `gain ${y} ${list(x.map(b => `{${b}}`)).replace(' and ', ' or ')}, whichever you have least of`;
@@ -170,6 +177,7 @@ function mods(f) {
   if (f.block) out.push(`+${pct(f.block)} chance to block`);
   if (f.plate) out.push(`${pct(f.plate)} of their damage becomes {armor}`);
   if (f.reuse) out.push('can be thrown again and again');
+  if (f.stop) out.push(f.stop === 1 ? 'block twice as much damage' : `block ${pct(f.stop)} more damage`);
   if (f.extra) out.push(`+${f.extra} use${f.extra > 1 ? 's' : ''}`);
   if (f.twinHex) out.push(`${pct(f.twinHex)} chance to double a debuff`);
   if (f.thrift) out.push(`you get back ${pct(f.thrift)} of the buffs they spend`);
@@ -192,6 +200,7 @@ const SELF = {
   chill: v => `Your items deal ${pct(v)} more damage at ${CHILLED} {frost} on your opponent. Weapon hits do not count`,
   barbsRanged: () => 'Your {barbs} also hurt ranged attackers', weaponSlow: v => `All weapons on both sides are ${pct(v)} slower`,
   rageLong: v => `Cornered lasts ${v}s longer`, rageTough: v => `While Cornered, take ${pct(v)} less damage`, secondWind: () => 'Half a second after Cornered ends, it starts once more',
+  expose: v => `Your opponent takes ${pct(v)} more damage`,
   wounded: v => `You start the battle with only ${pct(1 - v)} of your {hull}`,
   beltLoop: () => 'When one plate is left on a Kaiten Belt, all the others come back', beltFirst: () => 'The first plate it serves counts twice',
   tough: v => `Take ${pct(v)} less damage`, plated: v => `While you have {armor}, take ${pct(v)} less damage`, soon: v => `Meltdown starts ${v}s sooner`,
@@ -239,31 +248,33 @@ function when(f, def) {
 }
 
 const OPENS = {
-  scrap: n => `gain ${n} scrap`, gland: () => 'grow a budding gland', find: n => `find a random item worth up to ${n} scrap`,
+  scrap: n => `gain ${n} scrap`, gland: n => n > 1 ? `grow ${n} budding glands` : 'grow a budding gland', find: n => `find a random item worth up to ${n} scrap`,
   melt: v => `melt ${v === 'all' ? 'this and the' : 'the'} {star} items into different gear of the same total value`,
   pack: v => `get gear worth ${pct(v - 1)} more, instead of scrap`,
   prize: n => `grow a budding gland if ${n} Godly or Unique items stand on this`, fee: n => `pay ${n} scrap`, age: n => `it sells for ${n} scrap more`,
-  make: (id, f) => `${f.chance ? `${pct(f.chance)} chance to ` : ''}pay ${f.price} scrap for a ${ITEMS[id].name}`,
+  make: (id, f) => `${f.chance ? `${pct(f.chance)} chance to ` : ''}pay ${f.price} scrap for a ${ITEMS[id]?.name || 'random Common item'}`,
   burn: n => `everything that stands wholly on this burns into one item worth up to ${n} scrap more. Weapons, shields and gear with fusing off stay`,
   smash: v => `each Tip Jar has a ${pct(v)} chance to break and leave gear behind`,
 };
 const BUY = {
   open: () => 'it opens and becomes a random fortune', gland: () => 'comes with a budding gland', get: ids => `comes with ${list([ids].flat().map(id => `a ${ITEMS[id].name}`))}`,
+  crate: n => `it opens and leaves gear worth ${n} scrap, now and then with a piece of salvage`,
   split: (tags, f) => `splits into two random ${tags.map(t => TAGS[t]).join(' or ')} items worth ${f.from} to ${f.to} scrap each`,
 };
 const HATCH = {
-  sale: v => `+${pct(v)} chance that an offer is half price`, salvage: v => `+${pct(v)} chance of salvage when the hatch opens`, limit: n => `you can own ${n} more piece of salvage`,
+  sale: v => `+${pct(v)} chance that an offer is half price`, salvage: v => `+${pct(v)} chance of salvage when the hatch opens`, limit: n => `you can own ${n} more ${who('salvage', n)}`,
   lift: () => 'every restock moves one offer up a rarity', swap: v => `${pct(v)} chance of a swap offer with each restock`,
   racks: v => `${pct(v)} of offers become racks`, rackSale: v => `+${pct(v)} chance that a rack is half price`,
   saleOf: v => list(Object.entries(v).map(([of, n]) => `+${pct(n)} chance that ${`a ${who(of, 1)}`} is half price`)),
   dig: n => `Scrap Magnets find gear worth up to ${n} scrap more`, forged: () => 'fused gear is offered too', refill: () => 'when you buy food, another food takes its place',
   donor: v => `when you buy a gadget, ${pct(v)} chance that a fortune takes its place`, swapUp: n => `swaps give up to ${n} scrap more`, dumplets: v => `${pct(v)} of offers become Dumplets`,
-  eggs: v => `${pct(v)} of offers become eggs`, sooner: () => 'eggs hatch a round sooner',
+  eggs: v => `${pct(v)} of offers become eggs`, sooner: () => 'eggs hatch a round sooner', cord: v => `when you buy a ${ITEMS.cord.name}, ${pct(v)} chance that another takes its place`,
 };
 const STOCK = { gland: 'Glands are', egg: 'All eggs are', all: 'Every pilot’s gear is', plate: 'Plates are', none: 'Your own pilot’s gear is no longer', critters: 'Every pilot’s critters are' };
 const cap = t => t.replace(/^[a-z]/, c => c.toUpperCase());
 
 export function line(f, def) {
+  if (f.flavour) return def.flavours > 1 ? `Tastes of ${def.flavours} things at once, and of the first one twice. Keeps the flavours of the rings it is made from.` : `Comes in one of ${Object.keys(FLAVOURS).length} flavours, and you see which after you buy it. Battle start: gain ${list(Object.entries(FLAVOURS).map(([k, [, n]]) => `${n} {${k}}`)).replace(/ and (?=[^,]*$)/, ' or ')}.`;
   if (f.idle) return 'Does nothing in battle. Sells for its full price.';
   if (f.drop) return 'A starting pack. It swaps itself for random racks and gear before the first shop.';
   if (f.award) return 'Your reward for starting a run after ten wins.';
@@ -282,8 +293,9 @@ export function line(f, def) {
     return f.kit ? `With exactly one ${list(f.kit.map(k => ({ boots: 'pair of boots' }[k] || k)))}: ${t[0].toLowerCase() + t.slice(1)}.` : f.per ? `${t} for each ${slot(f)} ${who(f.of, 1)}.` : `${t}.`;
   }
   if (f.boost) return Object.keys(f.boost).every(k => ['speed', 'speedPer', 'cap'].includes(k)) ? `This triggers ${mods(f.boost)}.` : `${cap(mods(f.boost))}.`;
+  if (f.aura === 'worn') return `With exactly ${f.exactly} ${who(f.of)} on the mech: ${mods(f)}.`;
   if (f.aura) {
-    const t = { '*': `{star} ${who(f.of)}`, '+': `The {dia} ${who(f.of, 1)}`, in: `Items inside`, all: `All your ${who(f.of)}` }[f.aura];
+    const t = { '*': `{star} ${who(f.of)}`, '+': `The {dia} ${who(f.of, 1)}`, in: f.of === 'any' ? 'Items inside' : `${who(f.of)} inside`, all: `All your ${who(f.of)}` }[f.aura];
     return `${t[0].toUpperCase() + t.slice(1)}: ${mods(f)}.`;
   }
   if (f.per) return f.other ? `10% faster for each {star} food of another kind.` : `${cap(mods(f))} for each ${f.distinct ? 'different ' : ''}${slot(f)} ${who(f.of, 1)}.`;
@@ -297,7 +309,8 @@ export function line(f, def) {
   return `${f.rage ? `While Cornered, ${when(f, def).replace(/^[A-Z]/, c => c.toLowerCase())}` : when(f, def)}${only}${state}: ${chance}${cost}${list(bits)}.${f.consume ? ' Used once.' : f.on === 'below' || f.on === 'reach' || f.once ? ' Once per battle.' : ''}`;
 }
 
-export function describe(id) {
+/** it: the copy to describe, for gear that comes in flavours. */
+export function describe(id, it) {
   const def = ITEMS[id];
   if (def.gland) return [
     ...def.slot.weapon.map(f => ['In a weapon', line(f, def)]),
@@ -318,7 +331,7 @@ export function describe(id) {
   if (def.throw) out.push(['', 'Thrown once per battle.']);
   if (def.twice) out.push(['', 'Attacks twice.']);
   if (def.pierce) out.push(['', def.pierce >= 1 ? 'Ignores armor.' : `Ignores ${pct(def.pierce)} of armor.`]);
-  out.push(...def.fx.map(f => ['', line(f, def)]));
+  out.push(...def.fx.map(f => f.flavour && it?.fl ? [list(it.fl.map(k => FLAVOURS[k][0])), line(flavourFx(it.fl), def)] : ['', line(f, def)]));
   if (def.uses) out.push(['', `${def.uses} uses per battle.`]);
   if (/"rage/.test(JSON.stringify(def.fx))) out.push(['Cornered', `the first time your {hull} drops below 50%, for ${CORNER}s.`]);
   return out;

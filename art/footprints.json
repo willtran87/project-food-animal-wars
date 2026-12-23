@@ -95,6 +95,18 @@
   "name": "Burnt Offering Tray",
   "bag": true
  },
+ "goodwill": {
+  "w": 3,
+  "h": 2,
+  "name": "Goodwill Pack",
+  "bag": true
+ },
+ "repaircase": {
+  "w": 3,
+  "h": 2,
+  "name": "Field Repair Case",
+  "bag": true
+ },
  "fork": {
   "w": 1,
   "h": 2,
@@ -1121,6 +1133,12 @@
   "w": 1,
   "h": 1,
   "name": "Emberline Patch",
+  "bag": false
+ },
+ "patchhare": {
+  "w": 1,
+  "h": 1,
+  "name": "Longhaul Patch",
   "bag": false
  },
  "fleetpass": {
@@ -2687,6 +2705,154 @@
   "name": "Sachet: Ice Chips",
   "bag": false
  },
+ "cord": {
+  "w": 1,
+  "h": 1,
+  "name": "Trussing Cord",
+  "bag": false
+ },
+ "braidcord": {
+  "w": 2,
+  "h": 1,
+  "name": "Braided Cord",
+  "bag": false
+ },
+ "quartershield": {
+  "w": 2,
+  "h": 2,
+  "name": "Quartermaster's Shield",
+  "bag": false
+ },
+ "longdrill": {
+  "w": 1,
+  "h": 5,
+  "name": "Very Long Drill",
+  "bag": false
+ },
+ "shears": {
+  "w": 2,
+  "h": 3,
+  "name": "Kitchen Shears",
+  "bag": false
+ },
+ "magpieladle": {
+  "w": 1,
+  "h": 4,
+  "name": "Magpie Ladle",
+  "bag": false
+ },
+ "returnrib": {
+  "w": 2,
+  "h": 2,
+  "name": "Returning Rib",
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    0,
+    1
+   ]
+  ]
+ },
+ "returnshiv": {
+  "w": 2,
+  "h": 2,
+  "name": "Returning Shiv",
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    0,
+    1
+   ]
+  ]
+ },
+ "thorncannon": {
+  "w": 4,
+  "h": 2,
+  "name": "Blackthorn Cannon",
+  "bag": false
+ },
+ "heartwall": {
+  "w": 2,
+  "h": 3,
+  "name": "Heartwood Bulkhead",
+  "bag": false
+ },
+ "quartercoat": {
+  "w": 2,
+  "h": 3,
+  "name": "Quartermaster's Coat",
+  "bag": false
+ },
+ "greensling": {
+  "w": 2,
+  "h": 2,
+  "name": "Greens Dumpling",
+  "bag": false
+ },
+ "travellersum": {
+  "w": 2,
+  "h": 2,
+  "name": "Traveller's Dim Sum",
+  "bag": false
+ },
+ "ridercock": {
+  "w": 3,
+  "h": 2,
+  "name": "Cockatrice Rider",
+  "bag": false
+ },
+ "onionring": {
+  "w": 1,
+  "h": 1,
+  "name": "Onion Ring",
+  "bag": false
+ },
+ "goldring": {
+  "w": 1,
+  "h": 1,
+  "name": "Golden Onion Ring",
+  "bag": false
+ },
+ "richesjar": {
+  "w": 1,
+  "h": 2,
+  "name": "Jar of Riches",
+  "bag": false
+ },
+ "supplydrop": {
+  "w": 1,
+  "h": 1,
+  "name": "Supply Drop",
+  "bag": false
+ },
+ "greens": {
+  "w": 1,
+  "h": 2,
+  "name": "Field Greens",
+  "bag": false
+ },
+ "giantgreens": {
+  "w": 2,
+  "h": 3,
+  "name": "Giant Greens",
+  "bag": false
+ },
  "siege": {
   "w": 4,
   "h": 2,
@@ -2855,6 +3021,36 @@
   "w": 1,
   "h": 2,
   "name": "Freezer Burn",
+  "bag": false
+ },
+ "marketscale": {
+  "w": 2,
+  "h": 2,
+  "name": "Market Scale",
+  "bag": false
+ },
+ "banjo": {
+  "w": 3,
+  "h": 1,
+  "name": "Campfire Banjo",
+  "bag": false
+ },
+ "prospecthat": {
+  "w": 2,
+  "h": 2,
+  "name": "Prospector's Hat",
+  "bag": false
+ },
+ "aspic": {
+  "w": 2,
+  "h": 2,
+  "name": "Quicksilver Aspic",
+  "bag": false
+ },
+ "snapper": {
+  "w": 2,
+  "h": 1,
+  "name": "Old Snapper",
   "bag": false
  },
  "frame3": {
@@ -3143,6 +3339,24 @@
   "w": 1,
   "h": 1,
   "name": "Hot Crust",
+  "bag": false
+ },
+ "bothhands": {
+  "w": 1,
+  "h": 1,
+  "name": "Both Hands Full",
+  "bag": false
+ },
+ "promotion": {
+  "w": 1,
+  "h": 1,
+  "name": "Field Promotion",
+  "bag": false
+ },
+ "sleight": {
+  "w": 1,
+  "h": 1,
+  "name": "Sleight of Hand",
   "bag": false
  }
 }

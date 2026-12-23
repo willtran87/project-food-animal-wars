@@ -82,9 +82,12 @@ export function inside(items, bag) {
   return items.filter(it => !isBag(it) && cellsOf(it).some(c => set.has(k(c.x, c.y))));
 }
 
+/** Some gear looks for neighbours with a gland in them. */
+const GRAFTS = new Set(Object.values(ITEMS).filter(d => d.fx.some(f => f.of === 'grafted')).map(d => d.id));
 /** What gear counts as when a neighbour changes its tags: Map of uid -> definition. Empty in most packs. */
 export function identities(items) {
   const out = new Map();
+  if (items.some(i => GRAFTS.has(i.id))) for (const it of items) if (it.gl?.length) out.set(it.uid, { ...ITEMS[it.id], tags: [...ITEMS[it.id].tags, 'grafted'] });
   for (const it of items) for (const f of ITEMS[it.id].fx) if (f.retag || f.also) for (const { item } of starLinks(items, it, out)) if (item && matches(ITEMS[item.id], f.of)) {
     const d = out.get(item.uid) || ITEMS[item.id];
     out.set(item.uid, { ...d, tags: f.also ? [...d.tags, f.also] : [...d.tags.filter(t => t !== f.of), f.retag] });
@@ -111,6 +114,7 @@ const wantsRoom = it => ITEMS[it.id].fx.some(f => amounts(f).some(v => v.per ===
 /** Does this item's star do anything for a neighbour of that kind? */
 export function starWants(it, def, c = '*') {
   return ITEMS[it.id].fx.some(f => {
+    if (c === '+' && f.do?.some(([act]) => act === 'rushEnd')) return def.type !== 'bag';
     if ([f.at, f.aura, f.per].includes('+') !== (c === '+')) return false;
     if (f.shop?.melt) return def.type !== 'bag';
     if (f.lend) return !!f.star && def.id === f.lend;
