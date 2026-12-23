@@ -9,11 +9,11 @@
 .mech, .deck, .mech button, .deck button, .fighting .modal :is(h2, h3, button) { font-family: "Barlow Semi Condensed", sans-serif; }
 
 /* the lamps in the roof would otherwise shine through the names */
-.battle.mech::before { content: ""; position: absolute; inset: -110px -50vw auto; height: 270px; background: linear-gradient(transparent, #0b1014b8 42%, #0b1014a6 62%, transparent); transition: opacity .35s; }
+.battle.mech::before { content: ""; position: absolute; inset: 0 -50vw auto; height: 170px; background: linear-gradient(#0b1014c4, #0b1014a6 45%, transparent); transition: opacity .35s; }
 .battle.mech.ko::before { opacity: 0; }
 
 /* hull and charge */
-.mech .plateau { top: 18px; width: 620px; }
+.mech .plateau { top: 14px; width: calc(50% - 180px); }
 .mech .id b { font: 600 27px/1 "Barlow Semi Condensed"; }
 .mech .id span { color: #c9cfca; }
 .mech .bar { background: #0b1014cc; box-shadow: 0 0 0 1px #59646c; margin-top: 8px; }
@@ -27,14 +27,16 @@
 .mech .ch > span { display: none; }
 .mech .ch .fill { background: repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--n) - 3px), #0b1014 calc(100% / var(--n) - 3px) calc(100% / var(--n))), #ffd27a; }
 .mech .plate { background: #3f5560; font: 600 20px/1 "Barlow Semi Condensed"; }
-.mech .clock { top: 12px; text-shadow: 0 2px 6px #000; }
+.mech .clock { left: 50%; top: 8px; margin-left: -100px; text-shadow: 0 2px 6px #000; }
 .mech .clock b { font: 600 50px/1 "Barlow Semi Condensed"; font-variant-numeric: tabular-nums; }
 .mech .clock span { background: none; font-size: 17px; }
 
-/* racks */
-.mech .mini { top: 596px; width: 360px; height: 280px; background: var(--panel); outline: 1px solid var(--line); }
-.mech .mini .cells { background: radial-gradient(circle, #3d4951 1.5px, transparent 2px) 0 0 / 40px 40px; position: absolute; inset: 0; }
-.mech .combatant > .chips { top: 114px; width: 620px; gap: 5px; }
+/* racks: only the part of the grid that is in use, as large as fits (EDGE and RIM in battle3d.js, RACK in framing.js) */
+.mech .mini { box-sizing: border-box; top: auto; bottom: 20px; width: calc(var(--w) * var(--cell) + 16px); height: calc(var(--h) * var(--cell) + 16px); border: 8px solid transparent; background: var(--panel) border-box; outline: 1px solid var(--line); }
+.mech .s0 .mini { left: 20px; } .mech .s1 .mini { right: 20px; }
+.mech .mini .cells { background: radial-gradient(circle, #3d4951 1.5px, transparent 2px) 0 0 / var(--cell) var(--cell); position: absolute; inset: 0; }
+.mech .slots { position: absolute; width: calc(9 * var(--cell)); height: calc(7 * var(--cell)); }
+.mech .combatant > .chips { top: 108px; width: calc(50% - 180px); gap: 5px; }
 .mech .chip { background: var(--panel); outline: 1px solid var(--line); padding: 3px 9px 3px 6px; }
 .mech .chip b { font: 600 20px/1 "Barlow Semi Condensed" !important; }
 .mech .chip .ic { width: 24px !important; height: 24px !important; }
@@ -51,7 +53,7 @@
 .mech.ko canvas.fx { opacity: 0; transition: opacity .3s .45s; }
 
 /* buttons */
-.mech .controls { bottom: 24px; opacity: 0; pointer-events: none; }
+.mech .controls { bottom: 20px; opacity: 0; pointer-events: none; }
 .mech.live .controls { opacity: 1; pointer-events: auto; }
 .mech .controls button, .deck button { background: var(--panel); outline: 1px solid var(--line); padding: 9px 18px; font-size: 19px; font-weight: 600; line-height: 1.2; }
 .mech .controls button:hover, .deck button:hover { background: #2a333a; outline-color: var(--glow); }

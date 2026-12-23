@@ -24,7 +24,10 @@ export class Battle {
   }
 
   // What the 3D battle replaces: where things sit, who stands in the arena, and how blows look.
-  get board() { return BOARD; }
+  /** The racks of side i: the size of a slot, which part of the grid is shown (from x0, y0, w by h slots), and where that part is on the screen. */
+  tray(i) { return { cell: BOARD.cell, x0: 0, y0: 0, w: COLS, h: ROWS, x: BOARD.x[i], y: BOARD.y }; }
+  /** How large the screen is, in stage units. */
+  size = { w: 1600, h: 900 };
   spot(i) { return SPOT[i]; }
   font(size) { return `${size}px "Jersey 10"`; }
   /** Where damage that was stopped is written. */
@@ -82,9 +85,10 @@ export class Battle {
   unmount() { removeEventListener('keydown', this.key); hideTip(); this.el.remove(); }
 
   sideUi(i, who) {
-    const s = this.fight.sides[i], { cell: C, x: BX, y: BY } = this.board;
+    const s = this.fight.sides[i], tray = this.tray(i), C = tray.cell;
     const u = { hpFill: h('i.fill'), hpLag: h('i.lag'), hpText: h('b'), armor: h('div.plate', icon('armor'), h('b')), chFill: h('i.fill'), chText: h('b'), chips: h('div.chips'), units: new Map(), sparks: new Map() };
-    u.board = h('div.mini', h('div.cells'));
+    u.grid = h('div.slots', { style: `left:${-tray.x0 * C}px;top:${-tray.y0 * C}px` });
+    u.board = h('div.mini', { style: `--cell:${C}px;--w:${tray.w};--h:${tray.h}` }, h('div.cells'), u.grid);
     const rel = relations(s.units.map(x => x.it)), hoses = h('div.layer'), els = new Map(), still = this.app.settings.still;
     const focus = it => { hoses.replaceChildren(wires(rel, C, { it, still, gear: s.units.map(x => x.it) })); outline(u.board, els, rel, it); };
     for (const bags of [true, false]) for (const unit of s.units) if (isBag(unit.it) === bags) {
@@ -98,11 +102,11 @@ export class Battle {
       el.addEventListener('pointerenter', () => { focus(it); showTip(card(it, { brief: true }), boxOf(u.board)); });
       el.addEventListener('pointerleave', () => { focus(null); hideTip(); });
       els.set(it.uid, el);
-      u.units.set(unit.uid, { unit, el, bar: cool?.firstChild, x: BX[i] + (it.x + sh.w / 2) * C, y: BY + (it.y + sh.h / 2) * C });
-      u.board.append(el);
+      u.units.set(unit.uid, { unit, el, bar: cool?.firstChild, get x() { return tray.x + (it.x - tray.x0 + sh.w / 2) * C; }, get y() { return tray.y + (it.y - tray.y0 + sh.h / 2) * C; } });
+      u.grid.append(el);
     }
     focus(null);
-    u.board.append(hoses);
+    u.grid.append(hoses);
     u.el = h(`section.combatant.s${i}`,
       h('div.plateau', h('div.id', h('b', who.name), h('span', who.sub)),
         h('div.bar.hp', u.hpLag, u.hpFill, h('span', icon('hull'), u.hpText), u.armor),
@@ -212,7 +216,7 @@ export class Battle {
       case 'meltdown':
         this.el.classList.add('melting');
         this.clockNote.textContent = 'Meltdown';
-        this.float({ x: 800, y: 400 }, 'Meltdown', '#f0774a', 84, null, 1.8);
+        this.float({ x: this.size.w / 2, y: this.size.h * .44 }, 'Meltdown', '#f0774a', 84, null, 1.8);
         sfx('melt');
         break;
       case 'over': for (const i of e.winner === 'draw' ? [0, 1] : [1 - e.winner]) this.fallen(i); break;
@@ -222,26 +226,26 @@ export class Battle {
 
   /** An arc on its way: it jumps from cell to cell, grows, and fades where it ends. */
   spark(e) {
-    const u = this.ui[e.side], C = this.board.cell, old = u.sparks.get(e.arc), gone = e.x === undefined || e.x < 0 || e.y < 0 || e.x >= COLS || e.y >= ROWS;
+    const u = this.ui[e.side], C = this.tray(e.side).cell, old = u.sparks.get(e.arc), gone = e.x === undefined || e.x < 0 || e.y < 0 || e.x >= COLS || e.y >= ROWS;
     if (gone) { u.sparks.delete(e.arc); if (old) { old.classList.add('out'); setTimeout(() => old.remove(), 220); } return; }
     const el = old || spark(), at = `translate(${(e.x + .5) * C}px,${(e.y + .5) * C}px) scale(${(.8 + e.n * .09).toFixed(2)})`;
     el.style.transform = at;
-    if (!old) { u.sparks.set(e.arc, el); u.board.append(el); }
+    if (!old) { u.sparks.set(e.arc, el); u.grid.append(el); }
     if (e.to && !this.app.settings.still) sfx('zap');
   }
   /** Everything in a zone comes under current at once. */
   flash(e, src) {
     if (!src) return;
-    const { it } = src.unit, C = this.board.cell, el = h('div.layer.flash', ...shape(it.id, it.r).zone.map(c => h('i', { style: `left:${(it.x + c.x) * C}px;top:${(it.y + c.y) * C}px;width:${C}px;height:${C}px` })));
-    this.ui[e.side].board.append(el);
+    const { it } = src.unit, C = this.tray(e.side).cell, el = h('div.layer.flash', ...shape(it.id, it.r).zone.map(c => h('i', { style: `left:${(it.x + c.x) * C}px;top:${(it.y + c.y) * C}px;width:${C}px;height:${C}px` })));
+    this.ui[e.side].grid.append(el);
     sfx('zap'); setTimeout(() => el.remove(), 500 / Math.min(2, this.speed));
   }
   /** A tower reaches out to one item, wherever it stands. */
   strike(e) {
-    const u = this.ui[e.side], C = this.board.cell, [a, b] = [e.uid, e.to].map(id => u.units.get(id)?.unit.it);
+    const u = this.ui[e.side], C = this.tray(e.side).cell, [a, b] = [e.uid, e.to].map(id => u.units.get(id)?.unit.it);
     if (!a || !b) return;
     const el = strike(a, b, C);
-    u.board.append(el);
+    u.grid.append(el);
     sfx('zap'); setTimeout(() => el.remove(), 260);
   }
 
@@ -252,10 +256,11 @@ export class Battle {
   }
   float(p, text, color, size, ic = null, life = .9) {
     if (this.floats.length > 46) this.floats.shift();
-    const wide = (text.length * .5 + (ic ? 1 : 0)) * size, out = p.x < 800 ? -1 : 1;
+    const wide = (text.length * .5 + (ic ? 1 : 0)) * size, out = p.x < this.size.w / 2 ? -1 : 1;
     let x = p.x + (Math.random() - .5) * 44, y = p.y - 40 + (Math.random() - .5) * 24;
     // numbers that come up together step aside and down, so that a 5 and a 7 don't read as 57
     for (const f of this.floats) if (f.t < .2 && Math.abs(f.y - y) < (f.size + size) * .4 && Math.abs(f.x - x) < (f.wide + wide) / 2 + 12) { x = f.x + out * ((f.wide + wide) / 2 + 14); y = f.y + size * .55; }
+    x = Math.max(wide / 2 + 24, Math.min(this.size.w - wide / 2 - 24, x)); // the racks are at the edge of the window, what rises from them stays inside
     this.floats.push({ x, y, wide, text, color, size, ic, t: 0, life });
   }
   spray(p, color, n) {
@@ -265,7 +270,7 @@ export class Battle {
 
   effects(dt) {
     const g = this.g;
-    g.clearRect(0, 0, 1600, 900);
+    g.clearRect(0, 0, this.size.w, this.size.h);
     this.shots = this.shots.filter(s => (s.t += dt) < s.len);
     for (const s of this.shots) {
       const k = s.t / s.len, x = s.x0 + (s.x1 - s.x0) * k, y = s.y0 + (s.y1 - s.y0) * k, dir = Math.sign(s.x1 - s.x0);

@@ -4,18 +4,37 @@ import { ITEMS } from '../data/items.js';
 import { worn } from '../core/grid.js';
 import { foretell } from './loadout.js';
 import { escort } from './roster.js';
-import { stage } from '../ui/dom.js';
+import { slotFor, used } from './framing.js';
 
-const BOARD = { cell: 40, x: [24, 1216], y: 596 };
+const EDGE = 20, RIM = 8; // the racks: how far from the corner of the window, and the border round them
+const SPARE = { x: 260, y: 210 }; // how far the bars and racks move out of the 1600x900 stage at most, to the edges of a window of another shape
 
 export class MechBattle extends Battle {
   constructor(app, foe, seed, done, arena) {
     super(app, foe, seed, done);
     this.arena = arena; this.hold = true; this.wait = []; this.links = [];
   }
-  get board() { return BOARD; }
+  tray(i) {
+    if (!this.trays) {
+      const parts = this.fight.sides.map(s => used(s.units.map(u => u.it))), cell = slotFor(parts), size = () => this.size;
+      this.trays = parts.map((p, k) => ({ ...p, cell, get x() { return k ? size().w - EDGE - RIM - p.w * cell : EDGE + RIM; }, get y() { return size().h - EDGE - RIM - p.h * cell; } }));
+    }
+    return this.trays[i];
+  }
+  mount() { super.mount(); this.stretch(); addEventListener('resize', this.stretch); }
+  unmount() { removeEventListener('resize', this.stretch); super.unmount(); }
+  /** The arena fills the window, whatever its shape, so the bars and racks go to its edges too. */
+  stretch = () => {
+    const k = Math.min(innerWidth / 1600, innerHeight / 900), x = Math.min(SPARE.x, (innerWidth / k - 1600) / 2), y = Math.min(SPARE.y, (innerHeight / k - 900) / 2);
+    this.size = { w: 1600 + 2 * x, h: 900 + 2 * y };
+    this.el.style.inset = `${-y}px ${-x}px`;
+    Object.assign(this.fx, { width: this.size.w, height: this.size.h });
+    const rack = Math.max(...this.trays.map(t => t.w * t.cell)) + 2 * RIM + EDGE; // the mechs get what is left between the bars, the buttons and the racks
+    this.arena.room = { up: this.size.h / 2 - 128, down: this.size.h / 2 - 78, side: this.size.w / 2 - 30, feet: this.size.w / 2 - rack + 70 };
+    this.arena.shot = null; // look again: the window may have changed in the middle of a fight
+  };
   font(size) { return `600 ${Math.round(size * 1.2)}px "Barlow Semi Condensed"`; }
-  onStage(p) { const b = stage().getBoundingClientRect(), k = b.width / 1600, q = this.arena.project(p); return { x: (q.x - b.left) / k, y: (q.y - b.top) / k }; }
+  onStage(p) { const b = this.el.getBoundingClientRect(), k = b.width / this.size.w, q = this.arena.project(p); return { x: (q.x - b.left) / k, y: (q.y - b.top) / k }; }
   spot(i) { return this.onStage(this.arena.mechs[i].chest); }
   scenery() {
     const gear = [this.mine, this.foe].map(b => worn(b.items));

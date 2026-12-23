@@ -12,12 +12,14 @@ import { FRAMES } from './frames.js';
 import { DRONES } from './roster.js';
 import { Drone } from './drones.js';
 import { twin, weld } from './weld.js';
+import { fill, outline } from './framing.js';
 
 const V = (...a) => new THREE.Vector3(...a);
 const RGB = (r, g, b) => new THREE.Color(r, g, b);
 const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 const APART = 7.5, TURN = 1.18, VIEW = 47 / 2 * Math.PI / 180; // half the distance between the mechs, and how far each turns from the camera towards the other; half the camera's height of view
 const BACK = 24.6; // how far back the camera can go before it is among the hangar's columns
+const SETTLE = .8; // seconds until a mech has taken its stance
 const SUPPORT = .16; // seconds that support fire is in the air
 const COLD = RGB(2.4, 3.6, 5), ICE = RGB(.7, 1.05, 1.5), GLINT = RGB(3.2, 2.7, 1.9), GREEN = RGB(1.1, 3.2, .5), WASABI = RGB(2.6, 5.2, .7);
 const gearFile = id => `gear/${id}`; // every weapon and drone has a model file of its own
@@ -132,7 +134,7 @@ export class Arena {
     const m = this.mechs[side], plan = mounts(items), key = JSON.stringify(Object.values(plan.slots).map(i => i?.id));
     m.reset();
     m.yaw = (side ? -1 : 1) * TURN; m.next = .15 + side * .5; m.dodged = 0;
-    this.ko = null; this.live = false; this.push = 0; this.freeze = 0;
+    this.ko = null; this.live = false; this.push = 0; this.freeze = 0; this.shot = null;
     m.plan = plan;
     if (m.wears !== key) { m.wears = key; m.equip(this.kit, plan.slots); this.fx.sparks(m.chest, V(0, 1, 0), 30, HOT, { speed: 9 }); this.hangar.puff(m.chest, { size: 3, grow: 1.4, life: .7, alpha: .22 }); }
     this.meltGoal = 0; this.block = [0, 0];
@@ -395,6 +397,23 @@ export class Arena {
     this.hangar.reflect(this.camera);
     this.view.composer.render(real);
   }
+  /** What the bars, buttons and racks leave free, see fill() in framing.js. The battle screen knows. */
+  room = { up: 330, down: 370, side: 780, feet: 470 };
+  /** Finds the picture that both mechs fill, seen from `pos` towards `look`. They are measured while they take their stance; then it stays, so that the picture does not breathe with every swing. */
+  compose(pos, look, far, real) {
+    if (this.live && this.shot?.age > SETTLE) return; // on a slow start the fight may begin before they stand
+    const eye = this.eye ??= new THREE.PerspectiveCamera(), unit = 450 / Math.tan(VIEW) / far, points = [], p = V();
+    eye.position.copy(pos); eye.lookAt(look); eye.updateMatrixWorld();
+    const see = o => {
+      if (!o.visible) return;
+      if (o.isMesh && !o.material.transparent) for (const q of outline(o.geometry)) { p.set(...q).applyMatrix4(o.matrixWorld); const low = p.y < 3; p.applyMatrix4(eye.matrixWorldInverse); points.push({ x: -p.x / p.z * unit, y: -p.y / p.z * unit, low }); }
+      o.children.forEach(see);
+    };
+    for (const m of this.mechs) see(m.model);
+    if (!points.length) return;
+    const { zoom, lift } = fill(points, this.room), next = { zoom, lift: lift / zoom / unit * pos.distanceTo(look) }, k = this.shot && !this.calm ? 1 - Math.exp(-real * 5) : 1;
+    this.shot = { zoom: lerp(this.shot?.zoom ?? 1, next.zoom, k), lift: lerp(this.shot?.lift ?? 0, next.lift, k), age: (this.shot?.age ?? 0) + real };
+  }
   /** Camera work: keep both mechs in view, lean in on heavy hits, then the knockout and the winner. */
   frame(real) {
     const e = 1 - (1 - this.intro) ** 3, sway = this.calm ? 0 : 1, at = this.camera.position, [a, b] = this.mechs, where = m => m.pos.clone().add(m.drift);
@@ -403,6 +422,9 @@ export class Arena {
     const look = V(mid.x * .6 - (1 - e) * 3, 3.8 + tall * .3 + Math.max(a.air, b.air) * .35, -1);
     let ease = 3.2, roll = 0;
     const far = Math.max(1, (pos.z + 1.2) / (BACK + 1.2)); pos.z = Math.min(pos.z, BACK); // against the hangar wall, widen the lens instead
+    this.compose(V(0, 4.2, pos.z), V(0, look.y, -1), far, real);
+    const shot = this.ko && !this.calm || !this.shot ? { zoom: 1, lift: 0 } : this.shot;
+    look.y -= shot.lift; // the lower it looks, the higher they stand
     this.push *= Math.exp(-real * 2.8);
     if (this.ko && !this.calm) {
       const { side, t, both } = this.ko, s = side ? 1 : -1, won = this.mechs[1 - side];
@@ -418,7 +440,7 @@ export class Arena {
     this.ease = lerp(this.ease, ease, 1 - Math.exp(-real * (ease > this.ease ? 30 : 5)));
     const k = 1 - Math.exp(-real * this.ease);
     at.copy(this.seen.pos.lerp(pos, k)); this.focus.copy(this.seen.look.lerp(look, k)); this.roll = lerp(this.roll, roll, k);
-    this.camera.zoom = lerp(this.camera.zoom, 1 / far, k); this.camera.updateProjectionMatrix();
+    this.camera.zoom = lerp(this.camera.zoom, shot.zoom / far, k); this.camera.updateProjectionMatrix();
   }
   /** Where a point in the arena appears, in window pixels. */
   project(p) { const q = p.clone().project(this.camera); return { x: (q.x + 1) / 2 * innerWidth, y: (1 - q.y) / 2 * innerHeight }; }
