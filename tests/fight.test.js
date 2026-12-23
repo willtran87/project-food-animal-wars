@@ -92,6 +92,13 @@ test('the same seed always gives the same battle', () => {
   assert.equal(play(), play());
 });
 
+test('gear can add hull, as a share and per star', () => {
+  assert.equal(new Fight(build(['frame3', 'fork'], 100), build([], 100), 1).sides[0].maxHp, 112);
+  const jar = [{ uid: 1, id: 'tipjar', x: 1, y: 0, r: 0, gl: [] }, { uid: 2, id: 'hardtack', x: 2, y: 0, r: 0, gl: [] }, { uid: 3, id: 'whetstone', x: 0, y: 0, r: 0, gl: [] }];
+  const s = new Fight({ hp: 100, items: jar }, build([], 100), 1).sides[0];
+  assert.equal(s.maxHp, 103); assert.equal(s.hp, 103);
+});
+
 test('every item runs in battle without breaking state', () => {
   for (const id of Object.keys(ITEMS)) {
     if (ITEMS[id].type === 'bag') continue;
@@ -117,7 +124,7 @@ test('every gland works in weapons, in armor and loose', () => {
 });
 
 test('recorded opponents are legal builds', async () => {
-  const { test: check, isBag } = await import('../src/core/grid.js');
+  const { test: check, isBag, isMain } = await import('../src/core/grid.js');
   assert.equal(GHOSTS.length, 18);
   for (const list of GHOSTS) {
     assert.ok(list.length >= 20);
@@ -126,7 +133,7 @@ test('recorded opponents are legal builds', async () => {
       for (const it of items) {
         const t = check(items.filter(o => o !== it), it);
         assert.ok(ITEMS[it.id] && t.ok, `${it.id} at ${it.x},${it.y}`);
-        assert.ok(!ITEMS[it.id].cls || ITEMS[it.id].cls === cls, `${cls} owns ${it.id}`);
+        if (ITEMS[it.id].core || isMain(it)) assert.equal(ITEMS[it.id].cls, cls, `${cls} owns ${it.id}`); // patches bring in other pilots' gear, but not these
         assert.ok(it.gl.length <= ITEMS[it.id].sockets);
       }
       assert.ok(items.some(isBag) && shape(items[0].id));

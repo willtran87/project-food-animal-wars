@@ -1,12 +1,13 @@
 // Drafts bot runs in parallel, ranks every build in a tournament and writes src/data/ghosts.js.
-//   node tools/breed-ghosts.mjs [bots per worker] [--report]   (--report prints balance data, writes nothing)
+//   node tools/breed-ghosts.mjs [bots per worker] [--report] [--rounds n]   (--report prints balance data, writes nothing; --rounds stops early, for a quick look)
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { ITEMS } from '../src/data/items.js';
+import { ITEMS, CLASSES } from '../src/data/items.js';
+import { worn } from '../src/core/grid.js';
 import { Fight, rng } from '../src/core/fight.js';
-import { ROUNDS } from '../src/core/run.js';
+import { ROUNDS, CORE_ROUND } from '../src/core/run.js';
 import { Bot } from './bot.mjs';
 
 const CLS = ['toast', 'berry', 'sushi'];
@@ -16,12 +17,12 @@ const starter = (cls, weapon) => ({ cls, items: [
 ] });
 
 if (!isMainThread) {
-  const { k, bots, seed } = workerData;
+  const { k, bots, seed, last } = workerData;
   if (workerData.job === 'draft') {
     const rand = rng(seed + k);
     const pop = Array.from({ length: bots }, (_, i) => new Bot(CLS[(i + k) % 3], seed + k * 1000 + i));
     const rounds = [];
-    for (let r = 0; r < ROUNDS; r++) {
+    for (let r = 0; r < last; r++) {
       const prev = r ? rounds[r - 1] : [starter('toast', 'fork'), starter('berry', 'peashooter'), starter('sushi', 'skillet')];
       const panel = [...prev].sort(() => rand() - .5).slice(0, 6);
       for (const b of pop) { if (r) b.advance(); b.shop(panel); }
@@ -43,13 +44,13 @@ if (!isMainThread) {
     parentPort.postMessage(out);
   }
 } else {
-  const report = process.argv.includes('--report');
+  const report = process.argv.includes('--report'), last = report && Number(process.argv[process.argv.indexOf('--rounds') + 1]) || ROUNDS;
   const bots = Number(process.argv[2]) || 9, workers = Math.max(2, Math.min(20, availableParallelism() - 4));
   const me = fileURLToPath(import.meta.url);
   const go = data => new Promise((ok, no) => { const w = new Worker(me, { workerData: data }); w.once('message', ok); w.once('error', no); });
   let t0 = Date.now();
-  const drafts = await Promise.all(Array.from({ length: workers }, (_, k) => go({ job: 'draft', k, bots, seed: 4200 })));
-  const rounds = Array.from({ length: ROUNDS }, (_, r) => drafts.flatMap(d => d[r]));
+  const drafts = await Promise.all(Array.from({ length: workers }, (_, k) => go({ job: 'draft', k, bots, seed: 4200, last })));
+  const rounds = Array.from({ length: last }, (_, r) => drafts.flatMap(d => d[r]));
   console.log(`${workers} workers drafted ${rounds[0].length} runs in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
   t0 = Date.now();
   const buckets = Array.from({ length: workers }, () => []);
@@ -67,12 +68,21 @@ if (!isMainThread) {
   const show = r => r.map(([id, w, n]) => `${id} ${p(w).trim()}% (${n})`).join(', ');
   console.log('strongest:', show(rows.slice(0, 16)));
   console.log('weakest:', show(rows.slice(-16)));
+  const each = (title, ids, from, to) => console.log(title, ids.map(id => {
+    const v = rounds.slice(from - 1, to).flatMap(l => l.filter(b => b.items.some(i => i.id === id)).map(b => b.rate));
+    return `${id} ${p(avg(v)).trim()}% (${v.length})`;
+  }).join(', '));
+  each('starting racks, rounds 1-4:', Object.values(CLASSES).flatMap(c => c.packs.map(k => k[0][0])), 1, 4);
+  each('starting racks, rounds 5-18:', Object.values(CLASSES).flatMap(c => c.packs.map(k => k[0][0])), 5, 18);
+  each('cores:', Object.values(CLASSES).flatMap(c => c.cores), CORE_ROUND, ROUNDS);
+  each('tunings:', Object.values(ITEMS).filter(d => d.type === 'tuning').map(d => d.id), 3, ROUNDS);
   console.log('rarely built:', Object.values(ITEMS).filter(d => (use[d.id]?.length || 0) < 12).map(d => d.id).join(' '));
 
   if (!report) {
     const pack = b => [b.cls, Math.round(b.rate * 100), b.items.map(i => [i.id, i.x, i.y, i.r, ...i.gl])];
+    const arms = l => l.some(i => ITEMS[i.id].weapon), shown = b => arms(worn(b.items)) || !arms(b.items); // no bare hands while the weapons lie on other racks
     const out = rounds.map(list => {
-      const s = [...list].sort((a, b) => a.rate - b.rate), n = Math.min(24, s.length);
+      const s = list.filter(shown).sort((a, b) => a.rate - b.rate), n = Math.min(24, s.length);
       return Array.from({ length: n }, (_, i) => pack(s[Math.round(i * (s.length - 1) / (n - 1))]));
     });
     writeFileSync(new URL('../src/data/ghosts.js', import.meta.url),

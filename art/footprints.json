@@ -53,6 +53,24 @@
   "name": "Bento Cradle",
   "bag": true
  },
+ "pantry": {
+  "w": 4,
+  "h": 2,
+  "name": "Pantry Locker",
+  "bag": true
+ },
+ "belfry": {
+  "w": 4,
+  "h": 2,
+  "name": "Belfry Frame",
+  "bag": true
+ },
+ "icebox": {
+  "w": 4,
+  "h": 2,
+  "name": "Ice Locker",
+  "bag": true
+ },
  "fork": {
   "w": 1,
   "h": 2,
@@ -215,10 +233,34 @@
   "name": "Overclock Gauntlets",
   "bag": false
  },
+ "warhelm": {
+  "w": 2,
+  "h": 1,
+  "name": "Spotter's Helm",
+  "bag": false
+ },
+ "reactive": {
+  "w": 2,
+  "h": 3,
+  "name": "Reactive Plating",
+  "bag": false
+ },
+ "carapace": {
+  "w": 2,
+  "h": 3,
+  "name": "Crab Carapace",
+  "bag": false
+ },
  "boots": {
   "w": 2,
   "h": 1,
   "name": "Magboots",
+  "bag": false
+ },
+ "thrusters": {
+  "w": 2,
+  "h": 1,
+  "name": "Thruster Boots",
   "bag": false
  },
  "whetstone": {
@@ -281,10 +323,22 @@
   "name": "Ash Censer",
   "bag": false
  },
- "tipjar": {
+ "brinicle": {
   "w": 1,
-  "h": 1,
-  "name": "Tip Jar",
+  "h": 2,
+  "name": "Brinicle",
+  "bag": false
+ },
+ "fermenter": {
+  "w": 1,
+  "h": 2,
+  "name": "Ferment Vat",
+  "bag": false
+ },
+ "dice": {
+  "w": 1,
+  "h": 2,
+  "name": "Loaded Wishbone",
   "bag": false
  },
  "coral": {
@@ -341,6 +395,12 @@
   "name": "Dinner Bell",
   "bag": false
  },
+ "fusion": {
+  "w": 1,
+  "h": 2,
+  "name": "Cold Fusion Cell",
+  "bag": false
+ },
  "heart": {
   "w": 2,
   "h": 2,
@@ -351,6 +411,102 @@
   "w": 1,
   "h": 2,
   "name": "Black Box",
+  "bag": false
+ },
+ "timer": {
+  "w": 1,
+  "h": 1,
+  "name": "Egg Timer",
+  "bag": false
+ },
+ "mother": {
+  "w": 2,
+  "h": 2,
+  "name": "Sourdough Mother",
+  "bag": false
+ },
+ "tipjar": {
+  "w": 1,
+  "h": 2,
+  "name": "Tip Jar",
+  "bag": false
+ },
+ "punchcard": {
+  "w": 1,
+  "h": 1,
+  "name": "Mess Punch Card",
+  "bag": false
+ },
+ "mealpass": {
+  "w": 1,
+  "h": 1,
+  "name": "Officer's Mess Card",
+  "bag": false
+ },
+ "cooler": {
+  "w": 2,
+  "h": 1,
+  "name": "Organ Cooler",
+  "bag": false
+ },
+ "magnet": {
+  "w": 1,
+  "h": 2,
+  "name": "Scrap Magnet",
+  "bag": false
+ },
+ "slop": {
+  "w": 2,
+  "h": 1,
+  "name": "Slop Pot",
+  "bag": false
+ },
+ "coupons": {
+  "w": 1,
+  "h": 1,
+  "name": "Ration Coupons",
+  "bag": false
+ },
+ "stew": {
+  "w": 2,
+  "h": 2,
+  "name": "Perpetual Stew",
+  "bag": false
+ },
+ "sealed": {
+  "w": 2,
+  "h": 2,
+  "name": "Sealed Rations",
+  "bag": false
+ },
+ "patchtoast": {
+  "w": 1,
+  "h": 1,
+  "name": "Bulwark Patch",
+  "bag": false
+ },
+ "patchberry": {
+  "w": 1,
+  "h": 1,
+  "name": "Nightwing Patch",
+  "bag": false
+ },
+ "patchsushi": {
+  "w": 1,
+  "h": 1,
+  "name": "Tidewalker Patch",
+  "bag": false
+ },
+ "fleetpass": {
+  "w": 1,
+  "h": 1,
+  "name": "Fleet Pass",
+  "bag": false
+ },
+ "straytag": {
+  "w": 1,
+  "h": 1,
+  "name": "Stray Tag",
   "bag": false
  },
  "leechpod": {
@@ -375,6 +531,18 @@
   "w": 2,
   "h": 2,
   "name": "Slime Dumpling",
+  "bag": false
+ },
+ "ratking": {
+  "w": 2,
+  "h": 2,
+  "name": "Rat King",
+  "bag": false
+ },
+ "queen": {
+  "w": 2,
+  "h": 2,
+  "name": "Hornet Queen",
   "bag": false
  },
  "hardtack": {
@@ -425,6 +593,30 @@
   "name": "Royal Honeycomb",
   "bag": false
  },
+ "pudding": {
+  "w": 2,
+  "h": 1,
+  "name": "Field Pudding",
+  "bag": false
+ },
+ "smoked": {
+  "w": 1,
+  "h": 1,
+  "name": "Smoked Pepper",
+  "bag": false
+ },
+ "truffle": {
+  "w": 1,
+  "h": 1,
+  "name": "Black Truffle",
+  "bag": false
+ },
+ "cobbler": {
+  "w": 2,
+  "h": 2,
+  "name": "Royal Cobbler",
+  "bag": false
+ },
  "thermos": {
   "w": 1,
   "h": 2,
@@ -453,6 +645,24 @@
   "w": 1,
   "h": 2,
   "name": "Marinade Bomb",
+  "bag": false
+ },
+ "firewater": {
+  "w": 1,
+  "h": 2,
+  "name": "Firewater",
+  "bag": false
+ },
+ "marrowbroth": {
+  "w": 1,
+  "h": 2,
+  "name": "Marrow Broth",
+  "bag": false
+ },
+ "phoenix": {
+  "w": 1,
+  "h": 2,
+  "name": "Phoenix Broth",
   "bag": false
  },
  "blood1": {
@@ -569,6 +779,12 @@
   "name": "Crust Maul",
   "bag": false
  },
+ "crunch": {
+  "w": 2,
+  "h": 1,
+  "name": "Buttered Croutons",
+  "bag": false
+ },
  "blaster": {
   "w": 2,
   "h": 1,
@@ -611,6 +827,12 @@
   "name": "Sonic Shrieker",
   "bag": false
  },
+ "nighteye": {
+  "w": 2,
+  "h": 1,
+  "name": "Night Eye",
+  "bag": false
+ },
  "roe": {
   "w": 1,
   "h": 1,
@@ -651,6 +873,12 @@
   "w": 2,
   "h": 2,
   "name": "Miso Reactor",
+  "bag": false
+ },
+ "hotroe": {
+  "w": 2,
+  "h": 1,
+  "name": "Wasabi Roe",
   "bag": false
  },
  "siege": {
@@ -729,6 +957,138 @@
   "w": 2,
   "h": 2,
   "name": "Splicer Claw",
+  "bag": false
+ },
+ "proofer": {
+  "w": 2,
+  "h": 2,
+  "name": "Proofing Oven",
+  "bag": false
+ },
+ "anchor": {
+  "w": 2,
+  "h": 2,
+  "name": "Anchor Crust",
+  "bag": false
+ },
+ "brood": {
+  "w": 2,
+  "h": 2,
+  "name": "Brood Nest",
+  "bag": false
+ },
+ "spur": {
+  "w": 2,
+  "h": 2,
+  "name": "Overdrive Spur",
+  "bag": false
+ },
+ "cistern": {
+  "w": 2,
+  "h": 2,
+  "name": "Broth Cistern",
+  "bag": false
+ },
+ "riptide": {
+  "w": 2,
+  "h": 2,
+  "name": "Riptide Engine",
+  "bag": false
+ },
+ "frame3": {
+  "w": 1,
+  "h": 1,
+  "name": "House Special",
+  "bag": false
+ },
+ "frame10": {
+  "w": 1,
+  "h": 1,
+  "name": "Second Helping",
+  "bag": false
+ },
+ "envelope": {
+  "w": 1,
+  "h": 1,
+  "name": "Sealed Envelope",
+  "bag": false
+ },
+ "hotline": {
+  "w": 1,
+  "h": 1,
+  "name": "Hot Line",
+  "bag": false
+ },
+ "ironstomach": {
+  "w": 1,
+  "h": 1,
+  "name": "Iron Stomach",
+  "bag": false
+ },
+ "prickly": {
+  "w": 1,
+  "h": 1,
+  "name": "Prickly Crust",
+  "bag": false
+ },
+ "knifework": {
+  "w": 1,
+  "h": 1,
+  "name": "Knife Work",
+  "bag": false
+ },
+ "longreach": {
+  "w": 1,
+  "h": 1,
+  "name": "Long Reach",
+  "bag": false
+ },
+ "coldchain": {
+  "w": 1,
+  "h": 1,
+  "name": "Cold Chain",
+  "bag": false
+ },
+ "overtime": {
+  "w": 1,
+  "h": 1,
+  "name": "Overtime Pay",
+  "bag": false
+ },
+ "rackdeal": {
+  "w": 1,
+  "h": 1,
+  "name": "Rack Contract",
+  "bag": false
+ },
+ "tasting": {
+  "w": 1,
+  "h": 1,
+  "name": "Tasting Menu",
+  "bag": false
+ },
+ "lastorders": {
+  "w": 1,
+  "h": 1,
+  "name": "Last Orders",
+  "bag": false
+ },
+ "doublecrust": {
+  "w": 1,
+  "h": 1,
+  "name": "Double Crust",
+  "bag": false
+ },
+ "nightshift": {
+  "w": 1,
+  "h": 1,
+  "name": "Night Shift",
+  "bag": false
+ },
+ "slowsimmer": {
+  "w": 1,
+  "h": 1,
+  "name": "Slow Simmer",
   "bag": false
  }
 }

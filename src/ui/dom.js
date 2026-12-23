@@ -1,6 +1,7 @@
-import { ITEMS, RARITY, RECIPES } from '../data/items.js';
-import { describe, describeSocket, STATUS, TYPES } from '../core/text.js';
-import { sellValue } from '../core/run.js';
+import { ITEMS, CLASSES, RARITY, RECIPES } from '../data/items.js';
+import { describe, describeSocket, STATUS, TYPES, PLACES } from '../core/text.js';
+import { placeOf } from '../core/arms.js';
+import { keeps, sellValue } from '../core/run.js';
 import { itemImg } from './art.js';
 import { shape } from '../core/grid.js';
 
@@ -62,9 +63,9 @@ export function card(it, opt = {}) {
     for (const m of text.matchAll(/\{(\w+)\}/g)) if (STATUS[m[1]] && !['hull', 'charge', 'armor'].includes(m[1])) seen.add(m[1]);
     return h('p', where && h('em', where + ': '), ...rich(text));
   });
-  const uses = RECIPES.filter(r => r.parts.includes(it.id));
+  const from = RECIPES.find(r => r.out === it.id);
   return h(`div.card.r-${d.rarity}`,
-    h('header', h('h3', d.name), h('div.kind', `${RARITY[d.rarity].name} ${TYPES[d.type].toLowerCase()}`)),
+    h('header', h('h3', d.name), h('div.kind', `${RARITY[d.rarity].name} ${TYPES[d.type].toLowerCase()}${placeOf(it.id) ? `, ${PLACES[placeOf(it.id)]}` : ''}`), d.cls && h('div.kind', `${CLASSES[d.cls].name} gear`)),
     !opt.brief && portrait(it.id),
     d.weapon && h('div.stats',
       stat('damage', 'damage', `${d.dmg[0]}–${d.dmg[1]}`), stat('charge', 'charge', d.charge || 'free'),
@@ -75,9 +76,24 @@ export function card(it, opt = {}) {
       return g ? h('div.sock', itemImg(g, 0, 26), h('span', ...describeSocket(it.id, g).flatMap(rich))) : h('div.sock.empty', h('i'), h('span', 'Empty socket'));
     })),
     seen.size > 0 && h('dl', ...[...seen].flatMap(k => [h('dt', ...rich(`{${k}}`)), h('dd', STATUS[k][1])])),
-    uses.length > 0 && !opt.brief && h('div.uses', icon('fuse'), h('span', 'Fuses into ', uses.slice(0, 3).map(r => ITEMS[r.out].name).join(', '))),
+    !opt.brief && from && !d.gland && h('div.uses', icon('fuse'), h('span', `Made from ${from.parts.map(p => ITEMS[p].name).join(' and ')}${from.keep.length ? `, next to ${from.keep.map(p => ITEMS[p].name).join(' and ')}` : ''}`)),
+    !opt.brief && recipesWith(it.id, opt.have),
     opt.note && h('div.note', opt.note),
-    !d.core && !opt.brief && h('footer', icon('scrap'), `Sells for ${sellValue(it)}`));
+    !keeps(it) && !opt.brief && h('footer', icon('scrap'), `Sells for ${sellValue(it)}`));
+}
+
+/** What an item can become, and what it still needs. Parts you own come first and are marked. */
+function recipesWith(id, have = []) {
+  const all = RECIPES.filter(r => r.all.includes(id)).map(r => {
+    const left = [...have], needs = [...r.all];
+    needs.splice(needs.indexOf(id), 1);
+    if (left.includes(id)) left.splice(left.indexOf(id), 1);
+    const parts = needs.map(p => { const own = left.includes(p); if (own) left.splice(left.indexOf(p), 1); return { p, own }; });
+    return { r, parts, missing: parts.filter(x => !x.own).length };
+  }).sort((a, b) => a.missing - b.missing);
+  return all.length > 0 && h('div.uses', icon('fuse'), h('ul', ...all.slice(0, 5).map(({ r, parts }) =>
+    h('li', 'With ', ...parts.flatMap(({ p, own }, i) => [i ? ' and ' : null, h(own ? 'b' : 'span', ITEMS[p].name)]), `: ${ITEMS[r.out].name}${r.keep.includes(id) ? ', and this stays' : ''}`)),
+    all.length > 5 && h('li', `and ${all.length - 5} more in the field manual`)));
 }
 
 /** Large picture for a card, two screen pixels per art pixel where it fits. Long weapons lie on their side. */

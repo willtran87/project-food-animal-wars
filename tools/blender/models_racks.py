@@ -180,3 +180,60 @@ def _():
     for s in (-1, 1):
         cyl(s * 1.44, 0, .22, .05, .1, 'brass', axis='y')
         tor(s * 1.42, 0, .22, .07, .018, 'copper')
+
+
+@item('pantry')
+def _():
+    tray(4, 2, 'cloth', 'crustD', stud='brass')
+    rails(4, 2, 'cream', .13, .1, .22, .065, .05)
+    for s in (-1, 1):  # locker doors folded back along the short sides
+        box(s * 1.93, 0, .2, .1, 1.5, .24, 'teal', bevel=.025)
+        vent(s * 1.93, .4, .325, .07, .5, 5)
+        vent(s * 1.93, -.4, .325, .07, .5, 5)
+        cyl(s * 1.9, 0, .33, .055, .05, 'brass', bevel=.012)
+        for x in (-1.35, -.45, .45, 1.35):  # loaf crusts baked into the rail
+            fuse('crust', (x - .16, s * .93, .2, (.17, .075, .1)), (x + .02, s * .93, .21, (.17, .08, .11)), (x + .18, s * .93, .2, (.15, .075, .1)), voxel=.02, amp=.03, freq=8)
+            for k in (-.14, .02, .17):
+                tube([(x + k - .04, s * .89, .3), (x + k + .04, s * .97, .3)], .012, 'crumb', smooth=False)
+        rivets([(x, s * .93) for x in (-1.8, -.9, 0, .9, 1.8)], .22, .03, 'brass')
+    corners(4, 2, 'gun', .3, .235, 'chrome')
+
+
+@item('belfry')
+def _():
+    tray(4, 2, 'plumD', 'ink', stud='chrome')
+    rails(4, 2, 'plumD', .12, .1, .2, .06, .045)
+    for s in (-1, 1):
+        for x in (-1.5, -.9, -.3, .3, .9, 1.5):  # pointed belfry arches
+            tube([(x - .22, s * .93, .23), (x - .12, s * .955, .3), (x, s * .97, .33), (x + .12, s * .955, .3), (x + .22, s * .93, .23)], .03, 'steel', r_end=.018)
+            cone(x, s * .955, .37, .03, .1, 'chrome', axis='z', seg=8)
+        for x in (-1.2, 0, 1.2):  # little bells in the rail
+            lathe([(.022, .1), (.045, .08), (.055, .03), (.075, 0)], 'brass', x=x, y=s * .93 - .04, z=.25)
+            ball(x, s * .93 - .05, .28, .022, 'gViolet')
+        for t in (-1, 1):
+            with at(s * 1.96, t * .96, 0, s=(-s, -t, 1)):
+                poly([(0, 0), (.62, 0), (.44, .09), (.35, .05), (.24, .18), (.17, .12), (.09, .38), (.05, .3), (0, .56)], .22, .04, 'plum', bevel=.012)
+                for a, b in ((.6, .01), (.24, .17), (.01, .54)):
+                    tube([(.03, .03, .26), (a * .55 + .02, b * .5 + .03, .29), (a, b, .25)], .02, 'steel', r_end=.008)
+                ball(.045, .045, .28, .05, 'chrome')
+        stitches([(s * 1.94, -.4), (s * 1.94, .4)], .205, 'berryL', .07, .009)
+
+
+@item('icebox')
+def _():
+    tray(4, 2, 'tealD', 'navy', stud='chrome')
+    rails(4, 2, 'white', .13, .11, .24, .065, .045)
+    tube([(*p, .225) for p in rr(3.76, 1.76, .06)], .016, 'gCyan', closed=True, smooth=False)
+    for s in (-1, 1):
+        for x in (-1.2, 1.2):  # latches and frost
+            box(x, s * .945, .24, .3, .09, .05, 'steel', bevel=.015)
+            box(x, s * .945, .27, .12, .05, .04, 'red', bevel=.01)
+        for x, r in ((-1.62, .1), (-.72, .08), (-.5, .11), (-.2, .07), (.34, .09), (.58, .12), (.8, .07), (1.66, .09)):
+            rock(x, s * .93, .24, (r, r * .55, r * .7), 'ice', jitter=.2)
+        with merged():
+            for x, ln in ((-.62, .12), (-.4, .17), (-.1, .1), (.46, .16), (.68, .11)):
+                cone(x, s * (.86 - ln / 2), .2, .03, ln, 'ice', rot=0 if s < 0 else 180, seg=8)
+        lens(s * 1.93, 0, .22, .05, 'gCyan', 'steel')
+        for y in (-.5, .5):
+            vent(s * 1.935, y, .24, .06, .36, 4, frame='steel')
+    corners(4, 2, 'steel', .24, .24, 'chrome')

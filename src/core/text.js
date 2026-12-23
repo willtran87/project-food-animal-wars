@@ -1,5 +1,5 @@
 // Tooltip text generated from the same effect data the fight runs. {key} tokens become status icons in the UI.
-import { ITEMS } from '../data/items.js';
+import { ITEMS, CLASSES } from '../data/items.js';
 import { glandFx } from './fight.js';
 
 export const STATUS = {
@@ -21,12 +21,13 @@ export const STATUS = {
 
 export const TYPES = {
   melee: 'Melee weapon', ranged: 'Ranged weapon', bag: 'Rack', gadget: 'Gadget', shield: 'Shield', armor: 'Armor',
-  helmet: 'Helmet', gloves: 'Gloves', boots: 'Boots', critter: 'Critter', food: 'Food', flask: 'Flask', gland: 'Gland',
+  helmet: 'Helmet', gloves: 'Gloves', boots: 'Boots', critter: 'Critter', food: 'Food', flask: 'Flask', gland: 'Gland', tuning: 'Tuning',
 };
-const pct = v => `${Math.round(v * 100)}%`;
-const who = (of, n = 2) => ({ any: n > 1 ? 'items' : 'item', weapon: n > 1 ? 'weapons' : 'weapon', food: 'food', flask: n > 1 ? 'flasks' : 'flask', critter: n > 1 ? 'critters' : 'critter' }[of || 'any'] || `${of} items`);
+export const PLACES = { hands: 'one hand', back: 'back' };
+export const pct = v => `${Math.round(v * 1000) / 10}%`;
+const who = (of, n = 2) => ({ any: n > 1 ? 'items' : 'item', weapon: n > 1 ? 'weapons' : 'weapon', food: 'food', flask: n > 1 ? 'flasks' : 'flask', critter: n > 1 ? 'critters' : 'critter', melee: n > 1 ? 'melee weapons' : 'melee weapon', ranged: n > 1 ? 'ranged weapons' : 'ranged weapon' }[of || 'any'] || `${of} items`);
 
-const list = parts => parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
+export const list = parts => parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
 
 function amount(v) {
   if (typeof v !== 'object') return v;
@@ -40,7 +41,7 @@ function action([k, x, y]) {
     case 'suffer': return `take ${y} {${x}}`;
     case 'inflict': return `inflict ${amount(y)} {${x}}`;
     case 'hex': return `inflict ${x} random debuff${x > 1 ? 's' : ''}`;
-    case 'random': return `gain ${x} random buffs`;
+    case 'random': return `gain ${x} random buff${x > 1 ? 's' : ''}`;
     case 'armor': return typeof x === 'object' ? `gain {armor} equal to ${amount(x)}` : `gain ${x} {armor}`;
     case 'heal': return `heal ${x} {hull}`;
     case 'steal': return `steal ${x} {hull}`;
@@ -70,19 +71,21 @@ function action([k, x, y]) {
 function mods(f) {
   const out = [];
   if (f.dmg) out.push(`+${f.dmg} damage`);
+  if (f.hull) out.push(`+${f.hull} {hull}`);
   if (f.acc) out.push(`+${pct(f.acc)} accuracy`);
   if (f.crit) out.push(`+${pct(f.crit)} crit chance`);
   if (f.critPer) out.push(`+${pct(Object.values(f.critPer)[0])} crit chance per {${Object.keys(f.critPer)[0]}}`);
   if (f.critDmg) out.push(`+${pct(f.critDmg)} crit damage`);
   if (f.dmgPer) out.push(`+1 damage per ${Math.round(1 / Object.values(f.dmgPer)[0])} {${Object.keys(f.dmgPer)[0]}}`);
   if (f.speed) out.push(`${pct(f.speed)} faster`);
+  if (f.save) out.push(`${pct(f.save)} less {charge} used`);
   if (f.speedPer) out.push(`${pct(Object.values(f.speedPer)[0])} faster per {${Object.keys(f.speedPer)[0]}} (max ${pct(f.cap)})`);
   return list(out);
 }
 
 const SELF = {
   maxCharge: v => `+${v} maximum {charge}`, regen: v => `{charge} refills ${pct(v)} faster`, healing: v => `All healing +${pct(v)}`,
-  stunResist: v => `Stuns are ${pct(v)} shorter`, overAim: () => 'Accuracy above 100% becomes crit chance',
+  hull: v => `+${pct(v)} {hull}`, stunResist: v => `Stuns are ${pct(v)} shorter`, overAim: () => 'Accuracy above 100% becomes crit chance',
 };
 
 function when(f, def) {
@@ -107,8 +110,24 @@ function when(f, def) {
   }
 }
 
+const OPENS = {
+  scrap: n => `gain ${n} scrap`, gland: () => 'grow a budding gland', find: n => `find a random item worth up to ${n} scrap`,
+  melt: v => `melt ${v === 'all' ? 'this and the' : 'the'} {star} items into different gear of the same total value`,
+  pack: v => `get gear worth ${pct(v - 1)} more, instead of scrap`,
+};
+const HATCH = {
+  sale: v => `+${pct(v)} chance that an offer is half price`, salvage: v => `+${pct(v)} chance of salvage when the hatch opens`, limit: n => `you can own ${n} more piece of salvage`,
+  lift: () => 'every restock moves one offer up a rarity', swap: v => `${pct(v)} chance of a swap offer with each restock`,
+  racks: v => `${pct(v)} of offers become racks`, rackSale: v => `+${pct(v)} chance that a rack is half price`,
+};
+const STOCK = { gland: 'Glands are', all: 'Every pilot’s gear is', none: 'Your own pilot’s gear is no longer' };
+const cap = t => t[0].toUpperCase() + t.slice(1);
+
 export function line(f, def) {
-  if (f.shop) return `On entering the shop: gain ${f.shop.scrap} scrap.`;
+  if (f.blind) return 'Holds a random tuning. You see which one after you buy it.';
+  if (f.shop) return `When the hatch opens: ${list(Object.entries(f.shop).map(([k, v]) => OPENS[k](v)))}.`;
+  if (f.hatch) return Object.entries(f.hatch).map(([k, v]) => `${cap(HATCH[k](v))}.`).join(' ');
+  if (f.stock) return `${STOCK[f.stock] || `${CLASSES[f.stock].name} gear is`} offered in the hatch.`;
   if (f.self) return Object.entries(f.self).map(([k, v]) => SELF[k](v)).join('. ') + '.';
   if (f.boost) return `This triggers ${mods(f.boost)}.`;
   if (f.aura) {
@@ -133,6 +152,7 @@ export function describe(id) {
   ];
   const cells = def.map.join('').split('#').length - 1;
   const out = def.type === 'bag' ? [['', `Adds ${cells} rack slot${cells > 1 ? 's' : ''}.`]] : [];
+  if (def.type === 'bag' && def.cls) out.push(['On the mech', 'weapons and shields that touch this rack. Two in its hands, two on its back.']);
   if (def.pierce) out.push(['', def.pierce >= 1 ? 'Ignores armor.' : `Ignores ${pct(def.pierce)} of armor.`]);
   return out.concat(def.fx.map(f => ['', line(f, def)]));
 }

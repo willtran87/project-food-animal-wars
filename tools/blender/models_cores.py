@@ -161,6 +161,145 @@ def _():
 ICONS = {}
 
 
+@item('proofer')
+def _():
+    poly(rr(1.76, 1.7, .2), .12, .24, 'cream', bevel=.07)
+    seam(rr(1.6, 1.54, .15), .243)
+    bolts([(sx * .77, sy * .74) for sx in (-1, 1) for sy in (-1, 1)], .26, .05, 'chrome')
+    poly(rr(1.24, .96, .12), .25, .12, 'dark', y=.12, bevel=.04)
+    poly(rr(1.08, .8, .08), .3, .06, 'gAmber', y=.12, bevel=.01)
+    for x, s in ((-.3, 1), (.28, .92)):  # loaves rising behind the glass
+        fuse('crust', (x - .09, .02, .36, (.2 * s, .2, .13)), (x + .09, .04, .37, (.2 * s, .22, .15)), voxel=.022, amp=.03, freq=6)
+        for k in (-.1, .02, .14):
+            tube([(x + k - .05, -.06, .49), (x + k + .05, .14, .49)], .018, 'crumb', r_end=.01)
+    for i in range(3):
+        tube([(-.52, .36 - i * .24, .52), (.52, .36 - i * .24, .52)], .02, 'gun', smooth=False)
+    for x in (-.24, .1, .4):
+        tube([(x, .3, .42), (x + .05, .38, .42), (x - .03, .46, .4)], .03, 'white', r_end=.01)
+    box(0, -.46, .34, 1.1, .08, .1, 'steel', bevel=.025)
+    for i, m in enumerate(('red', 'amber', 'red')):
+        cyl(-.42 + i * .3, -.66, .29, .1, .08, m, bevel=.02)
+        box(-.42 + i * .3, -.62, .34, .02, .08, .02, 'ink', bevel=0)
+    gauge(.52, -.66, .27, .13, 'brass', a=20)
+    for s in (-1, 1):
+        lathe([(.13, 0), (.13, .16), (.17, .18), (.17, .22), (.11, .22)], 'gun', x=s * .5, y=.74, z=.2)
+        hose([(s * .7, -.5, .28), (s * .88, -.3, .3), (s * .88, .3, .3), (s * .7, .5, .28)], .05, 'redD', 'brass')
+
+
+@item('anchor')
+def _():
+    poly(rr(1.8, 1.8, .4), .06, .12, 'dark', bevel=.05)
+    seam(rr(1.64, 1.64, .34), .125, 'ink', .013)
+    fuse('crust', (0, .1, .2, (.18, .62, .16)), ([(-.72, -.02, .2), (-.6, -.42, .2), (-.3, -.66, .2), (0, -.74, .22), (.3, -.66, .2), (.6, -.42, .2), (.72, -.02, .2)], .17, .12),
+         ([(-.42, .42, .2), (.42, .42, .2)], .12), (0, -.66, .22, (.24, .2, .18)), voxel=.03, amp=.04, freq=5)
+    for s in (-1, 1):  # flukes
+        poly([(s * .52, -.1), (s * .74, .22), (s * .92, -.14)][::s], .26, .14, 'steel', bevel=.035)
+        cyl(s * .44, .42, .2, .16, .1, 'steel', axis='x', bevel=.025)
+        tube([(s * .2, -.6, .4), (s * .44, -.5, .39), (s * .6, -.3, .37)], .05, 'bread', r_end=.03)
+        for y in (.3, -.1, -.3):
+            tube([(s * -.07 + .02, y - .05, .36), (s * .08, y + .05, .36)], .018, 'crumb', smooth=False)
+    cyl(0, -.24, .34, .27, .1, 'gun', bevel=.03)
+    lens(0, -.24, .41, .17, 'gCyan', 'brass', 8)
+    tor(0, .76, .2, .16, .05, 'chrome')
+    for i, (x, y) in enumerate(((.18, .82), (.4, .78), (.6, .66), (.74, .48))):  # chain
+        tor(x, y, .2, .085, .03, 'steel', rot=-20 - i * 18, squash=1.35 if i % 2 else .8)
+    scatter(0, -.1, .36, .5, .5, 14, .02, 'crumb')
+    bolts([(sx * .72, sy * .72) for sx in (-1, 1) for sy in (-1, 1)], .15, .05, 'brass')
+
+
+@item('brood')
+def _():
+    lump(0, -.02, .1, (.88, .82, .16), 'plumD', .08, 4)
+    for i in range(34):  # woven bramble nest
+        a = i * 2.39
+        r = .62 + .2 * math.sin(i * 1.7)
+        b = a + 1.1
+        tube([(r * math.cos(a), r * .92 * math.sin(a), .2 + .06 * (i % 3)), (.76 * math.cos((a + b) / 2), .7 * math.sin((a + b) / 2), .3 + .05 * (i % 3)), (r * math.cos(b), r * .92 * math.sin(b), .2)], .034, 'leatherD' if i % 3 else 'leafD', r_end=.016)
+        if i % 2:
+            cone(.84 * math.cos((a + b) / 2), .78 * math.sin((a + b) / 2), .32, .022, .11, 'jam', rot=math.degrees((a + b) / 2) - 90, seg=8)
+    for x, y, r, a in ((-.28, .18, .26, 20), (.28, .2, .27, -16), (0, -.2, .29, 4), (-.4, -.22, .17, 50), (.42, -.2, .18, -40)):  # eggs
+        ball(x, y, .34, (r * .82, r, r * .78), 'berryL' if r > .2 else 'berry', rot=a)
+        shine(x - r * .3, y + r * .4, .34 + r * .66, r * .16, r * .1, 30)
+    tube([(-.08, -.02, .54), (.0, -.12, .58), (-.04, -.2, .58), (.06, -.3, .56)], .016, 'ink', smooth=False)  # one is hatching
+    for s in (-1, 1):
+        ball(.0 + s * .06, -.17, .575, .034, 'gRed')
+    ball(-.28, .2, .52, (.07, .09, .03), 'gViolet')
+    ball(.3, .22, .53, (.07, .09, .03), 'gViolet')
+    for x, y, a in ((-.74, .44, 40), (.78, .3, -60), (.3, -.74, 160)):
+        veg(x, y, .36, .8, a)
+    hose([(-.6, -.56, .3), (-.2, -.78, .34), (.3, -.7, .34), (.62, -.5, .3)], .05, 'redD', 'steel')
+
+
+@item('spur')
+def _():
+    gear(0, 0, .14, .62, 14, 'steel', .16, 0, 'gun', 7)
+    for i in range(7):  # rowel spikes
+        a = math.tau * i / 7
+        with at(.72 * math.cos(a), .72 * math.sin(a), .16, rot=math.degrees(a) - 90):
+            cone(0, .04, 0, .09, .34, 'chrome', seg=10)
+            cyl(0, -.12, 0, .1, .06, 'brass', axis='y', bevel=.015)
+    tor(0, 0, .24, .44, .05, 'brass')
+    for i in range(8):  # current jumps round the ring
+        a = math.tau * i / 8
+        b = a + .4
+        tube([(.5 * math.cos(a), .5 * math.sin(a), .28), (.42 * math.cos(a + .15), .42 * math.sin(a + .15), .31), (.52 * math.cos(a + .25), .52 * math.sin(a + .25), .31), (.45 * math.cos(b), .45 * math.sin(b), .28)], .018, 'gViolet', smooth=False)
+    cyl(0, 0, .28, .34, .14, 'plumD', bevel=.04)
+    lens(0, 0, .37, .21, 'gRed', 'brass', 8)
+    poly([(.1, .3), (-.2, -.03), (-.03, -.03), (-.09, -.3), (.2, .06), (.04, .06)], .49, .02, 'gWhite', bevel=.004, rot=0)
+    for s in (-1, 1):
+        cord([(s * .3, -.14, .32), (s * .5, -.4, .3), (s * .34, -.66, .24), (s * .1, -.8, .2)], .036)
+    box(0, -.84, .16, .34, .12, .18, 'dark', bevel=.03)
+    bolts([(-.1, -.84), (.1, -.84)], .27, .03, 'brass')
+
+
+@item('cistern')
+def _():
+    poly(rr(1.76, 1.76, .22), .06, .12, 'dark', bevel=.045)
+    bolts([(sx * .77, sy * .77) for sx in (-1, 1) for sy in (-1, 1)], .15, .05, 'brass')
+    for x, h, m in ((-.46, 1.24, 'soup'), (.46, 1.24, 'soup')):  # twin tanks
+        vessel([(.26, 0), (.34, .06), (.34, h - .1), (.24, h)], x, -.62, .26, m, .8 if x < 0 else .62)
+        for y in (-.56, .52):
+            cyl(x, y, .26, .37, .11, 'tealD', axis='y', bevel=.03)
+            rivets([(x - .18, y), (x, y), (x + .18, y)], .64, .026, 'brass')
+        for k in range(4):
+            r = .03 + .012 * (k % 3)
+            ball(x + (-.12, .1, -.04, .14)[k], -.36 + k * .2, .52, r, 'butter')
+        cyl(x, .7, .26, .12, .16, 'brass', axis='y', bevel=.02)
+    tube([(-.46, .78, .28), (-.4, .88, .3), (.4, .88, .3), (.46, .78, .28)], .05, 'copper')
+    tube([(-.46, -.7, .28), (-.36, -.84, .3), (.36, -.84, .3), (.46, -.7, .28)], .05, 'copper')
+    valve(0, .86, .38, .13, 'red')
+    cyl(0, 0, .3, .17, .3, 'steel', bevel=.03)
+    gauge(0, .0, .47, .17, 'brass', a=60)
+    for y in (.34, -.34):
+        lens(0, y, .3, .07, 'gCyan', 'brass')
+    veg(-.5, .28, .6, .42, 60)
+    tor(.42, -.1, .6, .06, .022, 'lime')
+
+
+@item('riptide')
+def _():
+    cyl(0, 0, .1, .9, .2, 'tealD', bevel=.06, seg=72)
+    tor(0, 0, .22, .84, .06, 'steel')
+    cyl(0, 0, .2, .76, .04, 'navy', bevel=.005, seg=64)
+    for i in range(6):  # impeller drives the whirl
+        a = math.tau * i / 6
+        pts = [((.18 + .1 * k) * math.cos(a + k * .19), (.18 + .1 * k) * math.sin(a + k * .19), .3 - k * .012) for k in range(6)]
+        tube(pts, .075, 'chrome' if i % 2 else 'gCyan', r_end=.02, flat=.5)
+    for k in range(3):
+        r = .34 + k * .15
+        tor(0, 0, .26, r, .012, 'ice', arc=200, start=k * 110)
+    for i in range(12):
+        a = math.tau * i / 12
+        bolts([(.84 * math.cos(a), .84 * math.sin(a))], .29, .034, 'brass')
+    cyl(0, 0, .32, .2, .16, 'dark', bevel=.035)
+    lens(0, 0, .42, .13, 'gCyan', 'steel', 6)
+    for x, y, r in ((-.56, .3, .07), (.5, .42, .08), (.44, -.48, .06), (-.4, -.5, .08), (.02, .62, .05)):
+        rock(x, y, .29, r, 'ice', jitter=.25)
+    for s in (-1, 1):
+        hose([(s * .7, .62, .22), (s * .92, .7, .2), (s * .93, .1, .16), (s * .88, -.3, .18)], .05, 'dark', 'brass')
+    poly(soft([(-.3, -.02), (0, .1), (.3, .02), (.4, .12), (.38, -.08), (.28, -.04), (0, -.1)], 4), .3, .05, 'salmon', x=.06, y=-.5, rot=18, bevel=.015)
+
+
 def icon(name):
     def deco(fn):
         ICONS[name] = fn

@@ -18,6 +18,7 @@ Then open http://localhost:8174. You need Python 3 for the local server and a cu
 | Right-click an offer | Hold it for the next round |
 | Right-click gear | Remove its last gland |
 | F over racked gear | Turn fusing off or on for that item |
+| Ctrl+Z, Ctrl+Y | Take back a move, or make it again |
 | Space, 1, 2, 4 in battle | Pause, or set the speed |
 
 ## Rules
@@ -26,13 +27,36 @@ Then open http://localhost:8174. You need Python 3 for the local server and a cu
 | --- | --- |
 | Gold, health, stamina, block | Scrap, hull, charge, armor |
 | Bags and gems | Racks and glands |
+| Treasures and badges | Salvage and patches |
+| Skills in rounds 3 and 10 | Tunings in rounds 3 and 10 |
 | Empower, heat, luck, mana | Spice, Sizzle, Lock-On, Broth |
 | Regeneration, spikes, vampirism | Regrowth, Barbs, Siphon |
 | Blind, cold, poison | Ashblind, Frost, Rot |
 | Fatigue | Meltdown |
 | Subclass at round 8 | Frame core at round 8 |
+| Customer Card and trade offers | Mess Punch Card and swap offers |
+| Box of Riches, Piggybank, Shovel | Organ Cooler, Tip Jar, Scrap Magnet |
 
-These numbers come from the [Backpack Battles wiki](https://backpackbattles.wiki.gg/): scrap and hull per round, shop odds, restock, sale and resale prices, 5 charge refilling at 1 per second, stack effects, how speed-ups and slow-downs combine, double damage on crits, and the meltdown damage sequence from 17 seconds.
+### What the hatch offers
+
+| Round | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12+ |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Common | 90% | 84% | 75% | 64% | 45% | 29% | 20% | 20% | 20% | 20% | 20% | 20% |
+| Rare | 10% | 15% | 20% | 25% | 35% | 40% | 35% | 30% | 28% | 25% | 23% | 20% |
+| Epic | 0% | 1% | 5% | 10% | 15% | 20% | 25% | 25% | 25% | 25% | 23% | 20% |
+| Legendary | 0% | 0% | 0% | 1% | 5% | 10% | 15% | 15% | 15% | 15% | 17% | 20% |
+| Godly | 0% | 0% | 0% | 0% | 0% | 1% | 5% | 10% | 12% | 15% | 17% | 20% |
+| Salvage, once per round | 30% | 20% | 20% | 7% | 7% | 7% | 7% | 7% | 7% | 7% | 7% | 7% |
+
+- Each offer has a 10% chance to be half price. The game shows the current chances under Restock, with whatever your gear adds.
+- Salvage changes the hatch or the whole kit. You can own one piece at a time. In rounds 1 to 3 it is always a patch, which adds another crew's gear to your offers.
+- Rounds 3 and 10 open with five tunings, round 8 with five frame cores. Buy one or skip, and the usual offers follow.
+- Glands are only offered while an Organ Cooler is racked.
+- Gear that works for the shop does so when the hatch opens, and only while it is racked.
+- Some recipes need a helper next to the parts. It is not used up.
+- One spare core comes back at round 8, and one more if you go on after ten wins.
+
+These numbers come from the [Backpack Battles wiki](https://backpackbattles.wiki.gg/): scrap and hull per round, shop odds, salvage chances, restock, sale and resale prices, 5 charge refilling at 1 per second, stack effects, how speed-ups and slow-downs combine, double damage on crits, and the meltdown damage sequence from 17 seconds.
 
 These are this game's own choices, because the wiki did not settle them:
 
@@ -41,7 +65,10 @@ These are this game's own choices, because the wiki did not settle them:
 - Recipes fuse after the battle, when the next shop opens.
 - Cooldowns vary by up to 7% each time, so identical items drift apart.
 - Rot and meltdown ignore armor.
-- The first shop always offers a weapon.
+- Skipping tunings or frame cores is free.
+- Gear made or found by other gear goes to storage.
+- Undo covers moves, not purchases or sales.
+- A mech wears the weapons and shields that touch the starting rack: at most two things in its hands and two weapons on its back, so that each has its own place in the 3D battle. A shield takes a hand. Weapons on other racks have no limit; they fight as support fire from off stage. `worn()` in `src/core/grid.js` decides what is worn, and `src/core/arms.js` lists what goes where.
 
 Opponents are not live players. They are 432 builds drafted by bots under the same shop rules, 24 per round, and ranked by win rate. Matchmaking picks stronger ones as you win and weaker ones as you lose.
 
@@ -64,8 +91,8 @@ Tooltips are written from the same data the fight runs, so they cannot disagree 
 
 1. Edit its entry in `src/data/items.js`.
 2. Run `npm test`.
-3. Run `node tools/breed-ghosts.mjs 6 --report` to see win rates by class and item. It takes about 2 minutes and changes nothing.
-4. Run `npm run ghosts` to rebuild the opponents. It takes about 3 minutes.
+3. Run `node tools/breed-ghosts.mjs 6 --report` to see win rates by class and item. It takes about 3 minutes and changes nothing.
+4. Run `npm run ghosts` to rebuild the opponents. It takes about 4 minutes.
 
 ## Art
 
@@ -109,7 +136,7 @@ Two test pages show the mechs without playing a run. Run `npm start`, then open:
 | http://localhost:8174/mech.html | The Toast mech up close; `mech.html?mech=berry` and `mech.html?mech=sushi` show the others |
 | http://localhost:8174/mech-battle.html | A test battle: Toast, Berry or Sushi on each side, with four ready-made packs for each mech |
 
-Each mech carries what its pack holds: up to two guns on the shoulders and two weapons, or a weapon and a shield, in the hands. All 32 weapons have a model. When a pack holds more than the mech can carry, the spare weapons take turns with one on the mech, and the one that fires next is drawn in time. A worn shield always looks like the mech's own, whichever shield is packed. Sushi also has rocket pods on its shoulders. They fire when an item that isn't a weapon does damage, such as wasabi, and a shoulder gun takes a pod's place.
+Each mech carries the weapons and shields that touch its starting rack: up to two guns on the shoulders and two weapons, or a weapon and a shield, in the hands. All 32 weapons have a model. A worn shield always looks like the mech's own, whichever shield is packed. Sushi also has rocket pods on its shoulders. They fire when an item that isn't a weapon does damage, such as wasabi, and a shoulder gun takes a pod's place.
 
 A shield's own block works against every weapon, guns included. In the picture, a worn shield is raised for every blow it helps to stop: damage taken off by its own block, and damage taken off by armor. Whatever gets past still hits the body. Toast holds its shield by a bar in the fist; Berry's shield grows out of its forearm; Sushi grips a slice of maki roll in a steel hoop. The arm poses are in `frames.js`, under `guard`.
 
@@ -151,7 +178,7 @@ The first visit after a shader changes is slower, because the computer has to bu
 | Save all weapons as one Blender file | `blender -b --factory-startup -P tools/blender/mech/build.py -- armoury` |
 | Render a still in Blender | `blender -b --factory-startup -P tools/blender/mech/build.py -- toast --look output/toast --views hero,back` (add `--hide cryo` to leave a part out) |
 
-To redo the item pictures, run these three in order. The first two can run at the same time. To redo only some of them, add `--only` and the item names, separated by commas, to the first two; `output/pack` must already hold the others:
+To redo the item pictures, run these three in order. The first two can run at the same time. To redo only some of them, add `--only` and the item names, separated by commas, to the first two, and start with an empty `output/pack`:
 
 ```
 blender -b art/items.blend -P tools/blender/mech/pack_art.py -- items --out output/pack

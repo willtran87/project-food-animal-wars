@@ -1,7 +1,8 @@
 // Field manual (item list, recipes, rules) and settings.
 import { ITEMS, RARITY, RECIPES, CLASSES } from '../data/items.js';
-import { STATUS, TYPES } from '../core/text.js';
+import { STATUS, TYPES, pct } from '../core/text.js';
 import { shape } from '../core/grid.js';
+import { GOLD, HEALTH, ODDS, SALE, SALVAGE, ROUNDS, TUNE_ROUNDS, CORE_ROUND } from '../core/run.js';
 import { h, icon, rich, card, modal, showTip, hideTip, boxOf } from './dom.js';
 import { itemImg } from './art.js';
 import { audio, setVolume, sfx } from './sound.js';
@@ -23,20 +24,34 @@ export function openManual(cls) {
     'How to play': () => h('div.rules',
       ...[
         ['Racks and gear', 'Racks give you space. Gear only works while it stands on a rack. Move racks around the 9 by 7 bench to make room.'],
-        ['The hatch', 'Each round you get scrap and five offers. Restocking costs 1 scrap four times, then 2. Hold an offer to keep it. Gear sells for half its price.'],
+        ['The hatch', 'Each round you get scrap and five offers. Restocking costs 1 scrap four times, then 2. Hold an offer to keep it. Gear sells for half its price. The numbers under Restock are the chances of each rarity.'],
+        ['Tunings and frame cores', 'Rounds 3 and 10 open with tunings and round 8 with frame cores. Buy one, or skip. The usual offers come after that. They need a place on your racks like other gear.'],
+        ['Salvage', 'Now and then the hatch opens with a piece of salvage: rare gear that often changes the hatch itself. You can own one piece at a time. A patch from another crew adds their gear to your offers.'],
+        ['Gear that works for the shop', 'A tip jar, magnet, cooler or melting pot does its job when the hatch opens, if it is racked. A punch card improves your offers and brings people who want to swap for your gear.'],
+        ['Your mech', 'It wears the weapons and shields that touch your starting rack, the one with the gold outline: two in its hands and two on its back. A shield takes one hand. Weapons on other racks fight too, but from off stage.'],
         ['Battles', 'You do not control the fight. Every item runs on its own cooldown at the same time as your opponent’s.'],
         ['Charge', 'You hold 5 {charge} and refill 1 per second. A weapon spends it to attack. Without enough, the attack is skipped and its cooldown starts over.'],
         ['Accuracy and crits', 'Weapons roll to hit, then roll to crit for double damage. {lock} and {ash} shift accuracy by 5% per stack.'],
         ['Star slots', 'Hover gear to see its {star} slots. A matching item in that slot feeds the effect. One neighbour fills one slot.'],
-        ['Fusing', 'Put the parts of a recipe next to each other. They become the new item after the battle.'],
-        ['Glands', 'Drop a gland on gear with an open socket. It does something different in weapons, in armor and loose in a rack. Two of a kind fuse into a stronger one.'],
+        ['Fusing', 'Put the parts of a recipe next to each other. They become the new item after the battle. Some recipes also need a helper beside them, which is not used up. A fuse mark on an offer means it completes a recipe with your gear.'],
+        ['Glands', 'Drop a gland on gear with an open socket. It does something different in weapons, in armor and loose in a rack. Two of a kind fuse into a stronger one. Only an Organ Cooler brings glands to the hatch.'],
         ['Meltdown', 'After 17 seconds both reactors fail. Damage starts at 1 per second, grows quickly and ignores {armor}.'],
-        ['Winning', 'Win 10 battles before you lose 5. After that you can stop, or keep going to round 18. At round 8 you choose a frame core.'],
+        ['Packing', 'Ctrl+Z takes back a move and Ctrl+Y makes it again. Store all clears your racks. R turns what you are holding.'],
+        ['Winning', 'Win 10 battles before you lose 5. After that you can stop, or keep going to round 18. You get one spare core back at round 8, and one if you go on after ten wins.'],
       ].map(([t, p]) => h('section', h('h3', t), h('p', ...rich(p)))),
       h('section.keys', h('h3', 'Effects'), h('dl', ...Object.entries(STATUS).filter(([k]) => !['hull', 'charge'].includes(k)).flatMap(([k, [, text]]) => [h('dt', ...rich(`{${k}}`)), h('dd', text)])))),
     Recipes: () => h('div.recipes', ...RECIPES.filter(r => !ITEMS[r.out].gland && fits(ITEMS[r.out])).map(r =>
-      h('div.recipe', ...r.parts.flatMap((p, i) => [i ? h('span', '+') : null, thumb(p, 60)]), h('span', '='), thumb(r.out, 78), h('b', ITEMS[r.out].name))),
+      h('div.recipe', ...r.parts.flatMap((p, i) => [i ? h('span', '+') : null, thumb(p, 60)]), ...r.keep.flatMap(p => [h('span', '+'), h('div.stays', thumb(p, 60), 'stays')]),
+        h('span', '='), thumb(r.out, 78), h('b', ITEMS[r.out].name))),
       h('p', 'Two matching glands also fuse into the next size up.')),
+    Chances: () => h('div.chart', h('table',
+      h('tr', ...['Round', 'Scrap', 'Hull', ...Object.keys(ODDS).map(k => RARITY[k].name), 'Salvage'].map((t, i) => h(`th${i > 2 && i < 8 ? `.r-${Object.keys(ODDS)[i - 3]}` : ''}`, t))),
+      ...Array.from({ length: ROUNDS }, (_, i) => h('tr', h('th', String(i + 1)), h('td', String(GOLD[i])), h('td', String(HEALTH[i])),
+        ...Object.values(ODDS).map(by => h('td', `${by[Math.min(i, by.length - 1)]}%`)), h('td', pct(SALVAGE[Math.min(i, SALVAGE.length - 1)]))))),
+      h('div', h('p', `Each offer has a ${pct(SALE)} chance to be half price.`),
+        h('p', 'Rarity counts for each offer. Salvage counts once, when the hatch opens. In rounds 1 to 3 it can only be a patch.'),
+        h('p', `Tunings come in rounds ${TUNE_ROUNDS.join(' and ')}, frame cores in round ${CORE_ROUND}.`),
+        h('p', 'Gear on your racks can raise these chances. Point at the numbers under Restock to see yours.'))),
     Items: () => h('div.catalog', ...Object.keys(TYPES).map(t => {
       const list = Object.values(ITEMS).filter(d => d.type === t && fits(d)).sort((a, b) => RARITY[a.rarity].order - RARITY[b.rarity].order);
       return list.length && h('section', h('h3', TYPES[t]), h('div.thumbs', ...list.map(d => thumb(d.id))));

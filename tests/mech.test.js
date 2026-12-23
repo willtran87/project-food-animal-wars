@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mounts, foretell, MODELS } from '../src/mech/loadout.js';
+import { MODELS, placeOf, surplus } from '../src/core/arms.js';
+import { mounts, foretell } from '../src/mech/loadout.js';
 import { MOVES, WEAPONS } from '../src/mech/weapons.js';
 import { GHOSTS } from '../src/data/ghosts.js';
 import { ICONS } from '../src/data/atlas.js';
@@ -8,7 +9,7 @@ import { existsSync } from 'node:fs';
 import { PACKS, build } from '../src/mech/packs.js';
 import { FRAMES } from '../src/mech/frames.js';
 import { ITEMS } from '../src/data/items.js';
-import { test as check, floating, fusions } from '../src/core/grid.js';
+import { test as check, floating, fusions, worn } from '../src/core/grid.js';
 import { Fight } from '../src/core/fight.js';
 
 const pack = (...ids) => ids.map((id, i) => ({ uid: i + 1, id, x: 0, y: 0, r: 0 }));
@@ -21,18 +22,8 @@ test('the mech wears only what is packed', () => {
 });
 
 test('a shield keeps the left hand, and a lone gun clears the swinging arm', () => {
-  const m = mounts(pack('baguette', 'gatling', 'buckler', 'drill'));
-  assert.deepEqual(ids(m), { handR: 'drill', shoulderL: 'gatling', shield: 'buckler' });
-  assert.equal(m.of.get(1), 'handR'); // the smaller club takes turns with the drill
-  assert.deepEqual(m.racks.handR.map(i => i.id), ['drill', 'baguette']);
-});
-
-test('weapons without a free mount take turns on the least busy one', () => {
-  const m = mounts(pack('gatling', 'gatling', 'gatling', 'mortar'));
-  assert.deepEqual([...m.of.values()].sort(), ['shoulderL', 'shoulderL', 'shoulderR', 'shoulderR']);
-  assert.equal(new Set(Object.values(m.slots).filter(Boolean).map(i => i.uid)).size, 2);
-  const busy = mounts(pack('gatling', 'siege', 'cannon')); // the gatling fires all the time, so the cannon waits for the siege gun
-  assert.equal(busy.of.get(3), busy.of.get(2));
+  assert.deepEqual(ids(mounts(pack('gatling', 'buckler', 'drill'))), { handR: 'drill', shoulderL: 'gatling', shield: 'buckler' });
+  assert.deepEqual(ids(mounts(pack('buckler', 'mirror'))), { shield: 'mirror' }); // a second shield fills the other hand
 });
 
 test('every weapon in the game has a model, a mount and a way to use it', () => {
@@ -52,11 +43,12 @@ test('every item has a picture for each quarter turn, and every icon has one', (
   ICONS.forEach(name => there(`icon-${name}`));
 });
 
-test('every recorded opponent can be dressed, with each weapon on a mount', () => {
+test('every recorded opponent can be dressed, with each weapon on a mount of its own', () => {
   for (const round of GHOSTS) for (const [, , gear] of round) {
-    const items = gear.map(([id], i) => ({ uid: i + 1, id })), m = mounts(items);
+    const items = worn(gear.map(([id, x, y, r], i) => ({ uid: i + 1, id, x, y, r }))), m = mounts(items);
+    assert.deepEqual(surplus(items), []);
     for (const it of items) if (ITEMS[it.id].weapon) assert.match(m.of.get(it.uid), /^(hand|shoulder)[LR]$/, it.id);
-    for (const slot in m.racks) assert.equal(m.racks[slot][0], m.slots[slot]);
+    assert.equal(new Set(m.of.values()).size, m.of.size);
   }
 });
 
@@ -93,6 +85,8 @@ test('the test packs are legal, use modelled weapons, and finish', () => {
     for (const it of b.items) assert.ok(!ITEMS[it.id].cls || ITEMS[it.id].cls === PACKS[k].frame, `${k}: ${it.id} belongs to another mech`);
     for (const it of b.items) assert.ok(check(b.items, it).ok, `${k}: ${it.id} does not fit`);
     assert.equal(floating(b.items).length, 0);
+    assert.deepEqual(surplus(worn(b.items)), [], `${k} packs more than a mech can wear`);
+    assert.deepEqual(b.items.filter(i => placeOf(i.id) && !worn(b.items).includes(i)), [], `${k} hides a weapon`);
     assert.equal(fusions(b.items).length, 0);
     for (const it of b.items) if (ITEMS[it.id].weapon) assert.ok(MODELS[it.id], `${k}: ${it.id} has no model`);
     for (const o in PACKS) { const f = new Fight(b, build(o), 5); f.finish(); assert.notEqual(f.over, null, `${k} vs ${o} never ends`); }
@@ -102,14 +96,14 @@ test('the test packs are legal, use modelled weapons, and finish', () => {
 test('a worn shield shows exactly the damage that is stopped', () => {
   let blocked = 0, own = 0;
   for (const k in PACKS) for (const o in PACKS) for (let seed = 1; seed <= 6; seed++) {
-    const f = new Fight(build(k), build(o), seed), worn = [k, o].map(p => mounts(build(p).items).slots.shield?.uid);
+    const f = new Fight(build(k), build(o), seed), worn = [k, o].map(p => build(p).items.filter(i => ITEMS[i.id].type === 'shield').map(i => i.uid));
     const events = [];
     while (f.over === null) { f.step(); const e = f.events.splice(0); foretell(e, worn); events.push(...e); }
     for (const e of events) {
-      if (e.k === 'prevent' && e.uid === worn[e.side]) assert.ok(e.block, 'a block by the shield is not shown');
+      if (e.k === 'prevent' && worn[e.side].includes(e.uid)) assert.ok(e.block, 'a block by the shield is not shown');
       if (e.k !== 'hurt') continue;
-      if (e.block) { assert.notEqual(worn[e.side], undefined); assert.ok(e.soak + e.stop > 0); blocked++; own += e.stop > 0; }
-      else if (!e.tag && worn[e.side] !== undefined && e.type !== 'effect' && e.type !== 'direct') assert.equal(e.soak, 0, `${k} vs ${o}: armor stopped a blow behind the shield's back`);
+      if (e.block) { assert.ok(worn[e.side].length); assert.ok(e.soak + e.stop > 0); blocked++; own += e.stop > 0; }
+      else if (!e.tag && worn[e.side].length && e.type !== 'effect' && e.type !== 'direct') assert.equal(e.soak, 0, `${k} vs ${o}: armor stopped a blow behind the shield's back`);
     }
     for (const e of events) if (e.k === 'swing' && e.miss) assert.ok(!e.block);
   }

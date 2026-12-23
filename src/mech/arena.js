@@ -4,7 +4,8 @@ import { Hangar } from './hangar.js';
 import { Mech, loadMech } from './mech.js';
 import { Particles } from './fx.js';
 import { createView } from './render.js';
-import { mounts, MODELS } from './loadout.js';
+import { MODELS } from '../core/arms.js';
+import { mounts } from './loadout.js';
 import { WEAPONS } from './weapons.js';
 import { SHOTS, LANDS, shell, HOT, WHITE, SICK, ARC, CORN } from './shots.js';
 import { FRAMES } from './frames.js';
@@ -14,6 +15,7 @@ const RGB = (r, g, b) => new THREE.Color(r, g, b);
 const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 const APART = 7.5, TURN = 1.18, VIEW = 47 / 2 * Math.PI / 180; // half the distance between the mechs, and how far each turns from the camera towards the other; half the camera's height of view
 const BACK = 24.6; // how far back the camera can go before it is among the hangar's columns
+const SUPPORT = .16; // seconds that support fire is in the air
 const COLD = RGB(2.4, 3.6, 5), ICE = RGB(.7, 1.05, 1.5), GLINT = RGB(3.2, 2.7, 1.9), GREEN = RGB(1.1, 3.2, .5), WASABI = RGB(2.6, 5.2, .7);
 const gearFile = id => `gear/${id}`; // every weapon has a model file of its own
 
@@ -116,17 +118,18 @@ export class Arena {
     this.view.resize();
   }
 
-  /** Dress a mech for a pack and stand it back up. */
+  /** Dress a mech and stand it back up. items: the gear it wears. */
   setPack(side, items) {
-    const m = this.mechs[side], plan = mounts(items), key = JSON.stringify([plan.slots, plan.racks]);
+    const m = this.mechs[side], plan = mounts(items), key = JSON.stringify(Object.values(plan.slots).map(i => i?.id));
     m.reset();
     m.yaw = (side ? -1 : 1) * TURN; m.next = .15 + side * .5; m.dodged = 0;
     this.ko = null; this.live = false; this.push = 0; this.freeze = 0;
     m.plan = plan;
-    if (m.wears !== key) { m.wears = key; m.equip(this.kit, plan.slots, plan.racks); this.fx.sparks(m.chest, V(0, 1, 0), 30, HOT, { speed: 9 }); this.hangar.puff(m.chest, { size: 3, grow: 1.4, life: .7, alpha: .22 }); }
+    if (m.wears !== key) { m.wears = key; m.equip(this.kit, plan.slots); this.fx.sparks(m.chest, V(0, 1, 0), 30, HOT, { speed: 9 }); this.hangar.puff(m.chest, { size: 3, grow: 1.4, life: .7, alpha: .22 }); }
     this.meltGoal = 0; this.block = [0, 0];
   }
-  slot(side, uid) { return this.mechs[side].plan.of.get(uid) ?? 'chest'; }
+  /** Where on the mech an item is. Nothing for a weapon that the mech does not wear. */
+  slot(side, uid) { return this.mechs[side].plan.of.get(uid); }
 
   // ---------------------------------------------------------------- what the fight reports
   /** Cooldowns, health and status effects, read straight from the fight each frame. */
@@ -134,10 +137,7 @@ export class Arena {
     fight.sides.forEach((s, i) => {
       const m = this.mechs[i], ease = 1 - Math.exp(-dt * 5), fx = m.fx, hp = Math.max(0, s.hp) / s.maxHp;
       for (const slot in m.gear) {
-        const units = m.plan.racks[slot].map(it => s.by.get(it.uid)), left = u => u.cd * (1 - u.p), next = units.reduce((a, b) => left(b) < left(a) ? b : a); // the one that fires next is brought up in time
-        const now = m.gear[slot], idle = now.t >= 1 && now.recoil < .15 && s.stun <= 0 && !m.drop;
-        if (idle && left(next) < .45 && m.draw(slot, next.uid)) this.fx.sparks(m.root(slot), V(0, 1, 0), 6, GLINT, { speed: 6, life: .25 });
-        const g = m.gear[slot], full = Math.max(...units.filter(u => g.uids.includes(u.uid)).map(u => u.p));
+        const g = m.gear[slot], u = s.by.get(m.plan.slots[slot].uid), full = u.cd ? u.p : 0;
         g.wind = m.dead > .2 || s.stun > 0 ? g.wind * (1 - ease) : clamp((full - .4) / .5, 0, 1);
       }
       fx.Frost.value = lerp(fx.Frost.value, Math.min(.6, s.st.frost * .09), ease);
@@ -185,25 +185,32 @@ export class Arena {
   }
 
   /** An item goes off. Returns seconds until the blow lands. */
-  attack(side, uid, { melee, miss, block, quick }) {
+  attack(side, uid, { melee, miss, block, quick, gap }) {
     const m = this.mechs[side], foe = this.mechs[1 - side], slot = this.slot(side, uid);
-    m.draw(slot, uid);
     const g = m.gear[slot];
     if (block) this.block[1 - side] = .6; // the shield comes up while the blow is on its way
     if (melee && g) {
-      m.strike(slot, quick, block ? 1.5 : 0);
+      m.strike(slot, quick, block ? 1.5 : 0, this.calm ? 0 : gap);
       if (!quick && !this.calm) this.skid(m, m.pos.clone().add(m.slide).sub(m.target).setY(.5).normalize(), .8);
       if (miss) this.dodge(1 - side);
       return .1;
     }
-    const from = m.tip(slot), to = block ? foe.n.root.localToWorld(foe.wall.clone()) : foe.chest, wide = block ? .4 : 1;
+    const from = g ? m.tip(slot) : this.offstage(side), to = block ? foe.n.root.localToWorld(foe.wall.clone()) : foe.chest, wide = block ? .4 : 1;
     to.add(V((Math.random() - .5) * 1.2 * wide, (Math.random() - .4) * 2.2 * wide, (Math.random() - .5) * 2.4 * wide));
     const dir = to.clone().sub(from).normalize();
     if (miss) this.dodge(1 - side);
     if (miss) to.addScaledVector(dir, 14).add(V(0, 3 + Math.random() * 2, (Math.random() - .5) * 8));
     if (g) (SHOTS[g.id] || shell)(this, m, g, slot, from, to, dir);
-    else this.fx.tracer(from, to, melee ? COLD : HOT, .12, 1.4, .1);
+    else this.support(from, to, melee);
     return .1;
+  }
+  /** Support fire comes from behind the mech, outside the picture. */
+  offstage(side) { const s = side ? 1 : -1; return this.mechs[side].chest.add(V(s * (15 + Math.random() * 4), 8 + Math.random() * 5, -7 + Math.random() * 5)); }
+  /** A weapon that the mech does not wear: a streak over its shoulder, with a trail that hangs for a moment. */
+  support(from, to, melee) {
+    const c = melee ? COLD : HOT;
+    this.fx.tracer(from, to, c, .2, 3.4, SUPPORT);
+    for (let i = 3; i < 15; i++) this.hangar.puff(from.clone().lerp(to, i / 15), { color: melee ? 0xa9bcc6 : 0xc4ab92, size: .3 + i * .02, grow: 2.2, life: .3 + i * .03, alpha: .2 });
   }
   /** Damage from something that is no weapon: rockets, if the mech has any. Returns seconds until they land. */
   rockets(side, share, block) {
@@ -220,7 +227,7 @@ export class Arena {
     return .22;
   }
   /** Seconds until a shot lands. */
-  flight(side, uid) { return WEAPONS[this.mechs[side].gear[this.slot(side, uid)]?.id]?.flight ?? .1; }
+  flight(side, uid) { const g = this.mechs[side].gear[this.slot(side, uid)]; return g ? WEAPONS[g.id].flight ?? .1 : SUPPORT; }
   light(p, k) { this.hangar.flash.position.copy(p); this.hangar.flash.intensity = Math.max(this.hangar.flash.intensity, k); }
 
   /** The outside of a mech's shield. */

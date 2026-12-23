@@ -1,4 +1,5 @@
 // The 3D arena as the game uses it: made once, filled while the player packs, and on screen only during a battle.
+import { worn } from '../core/grid.js';
 import { fit } from '../ui/dom.js';
 import { Arena } from './arena.js';
 import { MechBattle } from './battle3d.js';
@@ -20,7 +21,7 @@ export async function prepare(mine, foe) {
   const current = arena;
   try {
     await current.ready;
-    await current.prepare(frames, [...mine.items, ...foe.items].map(i => i.id));
+    await current.prepare(frames, [mine, foe].flatMap(b => worn(b.items)).map(i => i.id));
   } catch (e) { // give the graphics card back, so that the next try starts clean
     if (arena === current) { arena.view.renderer.dispose(); arena.view.renderer.forceContextLoss(); arena = null; }
     throw e;

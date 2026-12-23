@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { FRAMES } from './frames.js';
-import { MODELS } from './loadout.js';
+import { MODELS } from '../core/arms.js';
 import { MOVES, WEAPONS } from './weapons.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -79,7 +79,7 @@ function wear(mat, fx, foe, tint, frame) {
   };
 }
 
-const hitTime = g => g.quick ? [.2, .42] : [.13, .3]; // when the arm lands and when it lets go, as parts of the move
+const hitTime = g => g.quick ? [.2, .42] : [.12 / g.len, .255 / g.len]; // when the arm lands and when it lets go, as parts of the move
 /** The turn that brings z to `along` and x as close as possible to `across`. */
 function basis(along, across) {
   const z = along.normalize(), x = across.addScaledVector(z, -across.dot(z)).normalize();
@@ -87,6 +87,8 @@ function basis(along, across) {
 }
 /** 0 to 1 and back: up by `a`, held until `b`, gone at 1. */
 const pulse = (t, a, b) => t >= 1 ? 0 : t < a ? ease(t / a) : t < b ? 1 : 1 - ease((t - b) / (1 - b));
+/** How far up a pulse can start again without a jump, as a part of its way up. */
+const restart = (t, [a, b]) => t < b ? Math.min(t / a, 1) : (1 - t) / (1 - b);
 
 export class Mech {
   constructor(scene, model, opt = {}) {
@@ -115,7 +117,7 @@ export class Mech {
     });
     this.four = this.legs.length > 2;
     this.guns = this.n.cannon ? [{ id: 'cannon', holder: this.n.cannon, barrel: this.n.barrel, rest: this.rest.barrel.p, recoil: 0, wind: 0 }] : [];
-    this.hands = []; this.gear = {}; this.stock = []; this.slide = V(); this.room = 6; this.knock = 0;
+    this.hands = []; this.gear = {}; this.slide = V(); this.room = 6; this.knock = 0;
     this.skates = !!opt.skates; this.drift = V(); this.way = V(); this.vel = V(); this.rate = 3; this.ramp = 1; this.burn = 0; this.air = 0; this.hop = { t: 1, len: 1, h: 0 }; // boosting around the arena
     this.jets = []; this.stun = 0; this.target = null; this.slump = opt.slump ?? 1; this.near = opt.near; this.twist = 0;
     this.pos = V(); this.yaw = opt.yaw ?? 0; this.speed = 0; this.turn = 0;
@@ -165,50 +167,29 @@ export class Mech {
   /** Drop this mech's own copy of a material. */
   forget(src) { const m = this.mats.get(src); this.mats.delete(src); this.lamps = this.lamps.filter(l => l !== m); if (m !== src) m?.dispose(); }
 
-  /** Bolt on what the pack holds. kit: weapon models by item id. slots and racks: see loadout.js. */
-  equip(kit, slots, racks = {}) {
-    for (const g of this.stock) g.holder.removeFromParent();
-    this.stock = []; this.gear = {};
+  /** Bolt on what the pack holds. kit: weapon models by item id. slots: see loadout.js. */
+  equip(kit, slots) {
+    for (const g of Object.values(this.gear)) g.holder.removeFromParent();
+    this.gear = {};
     this.n.shield.visible = !!slots.shield;
     for (const s of ['L', 'R']) if (this.n['pod' + s]) this.n['pod' + s].visible = !slots['shoulder' + s]; // a gun takes the place of the rockets
-    for (const slot of ['shoulderR', 'shoulderL', 'handR', 'handL']) {
-      for (const it of racks[slot] || (slots[slot] ? [slots[slot]] : [])) {
-        const twin = this.stock.find(g => g.slot === slot && g.id === it.id);
-        if (twin) twin.uids.push(it.uid); else this.stock.push(this.mount(kit, slot, it));
-      }
-      const [first, ...spare] = this.stock.filter(g => g.slot === slot);
-      if (first) this.gear[slot] = first;
-      for (const g of spare) g.holder.visible = false;
-    }
-    this.sort();
+    for (const slot of ['shoulderR', 'shoulderL', 'handR', 'handL']) if (slots[slot]) this.gear[slot] = this.mount(kit, slot, slots[slot].id);
+    const on = part => Object.keys(this.gear).filter(slot => slot.startsWith(part)).map(slot => this.gear[slot]);
+    this.guns = on('shoulder'); this.hands = on('hand');
+    for (const g of this.hands) if (g.move === MOVES.swing && this.gear['shoulder' + g.slot.at(-1)]) g.move = MOVES.sweep;
   }
-  mount(kit, slot, { id, uid }) {
+  mount(kit, slot, id) {
     const left = slot.endsWith('L'), gun = slot.startsWith('shoulder'), F = this.frame, m = left ? -1 : 1, W = WEAPONS[id], kind = MODELS[id];
     const holder = new THREE.Group(), flip = new THREE.Group(), model = kit[id].clone(true);
     flip.scale.setScalar(F.size[id] ?? F.size[kind] ?? 1); flip.scale.x *= m; model.position.set(0, 0, 0); model.quaternion.identity();
     holder.add(flip); flip.add(model);
-    const g = { id, slot, uids: [uid], side: m, holder, model, W, move: MOVES[W.move], held: W.held, up: this.skates ? 1 : 0, aimed: 0, recoil: 0, wind: 0, t: 1, len: .5, rate: 0, barrel: model.getObjectByName('barrel'), spin: model.getObjectByName(id + 'Spin') || model.getObjectByName(id + 'Bit') };
+    const g = { id, slot, side: m, holder, model, W, move: MOVES[W.move], held: W.held, up: this.skates ? 1 : 0, aimed: 0, recoil: 0, wind: 0, t: 1, from: 0, wound: 0, press: 0, close: 0, len: .5, rate: 0, barrel: model.getObjectByName('barrel'), spin: model.getObjectByName(id + 'Spin') || model.getObjectByName(id + 'Bit') };
     if (g.barrel) g.rest = g.barrel.position.clone();
     if (gun) { const [x, y, z] = F.gun; holder.position.set(-x * m, y, z); this.n.torso.add(holder); }
     else { const [x, y, z] = kind === 'sleeve' ? F.wrist : F.grip; holder.position.set(-x * m, y, z); this.n['fore' + slot.at(-1)].add(holder); }
     g.fires = (W.fires || []).map(([x, y, z, size]) => { const at = new THREE.Object3D(); at.position.set(x, y, z); model.add(at); return { at, size }; });
     this.dress(model);
     return g;
-  }
-  /** Take a spare weapon in hand, or bring a spare gun to bear. Returns whether anything changed. */
-  draw(slot, uid) {
-    const old = this.gear[slot], g = this.stock.find(o => o.slot === slot && o.uids.includes(uid));
-    if (!g || g === old) return false;
-    old.holder.visible = false; g.holder.visible = true;
-    for (const k of ['up', 'aimed', 'wind', 't', 'len', 'quick', 'short']) g[k] = old[k];
-    g.recoil = 0;
-    this.gear[slot] = g;
-    this.sort();
-    return true;
-  }
-  sort() {
-    this.guns = Object.values(this.gear).filter(g => g.slot.startsWith('shoulder'));
-    this.hands = Object.values(this.gear).filter(g => g.slot.startsWith('hand'));
   }
 
   /** Back to standing, undamaged. */
@@ -246,9 +227,16 @@ export class Mech {
     if (g) { g.recoil = 1; g.rate = 1; g.aimed = 1.2; }
     this.kick = Math.max(this.kick, k);
   }
-  /** Boost in and strike. quick: too fast for a full lunge, so only the arm moves. */
-  /** short: stop this much earlier, because a shield is in the way. */
-  strike(slot, quick, short = 0) { Object.assign(this.gear[slot], { t: 0, len: quick ? .24 : .85, quick, short }); if (!quick) this.burn = 1.3; }
+  /**
+   * Boost in and strike. gap: time until this weapon strikes again; the move is over by then. quick: no time to boost back in
+   * between, so the mech stays close and only the arm moves. A blow on top of another goes on from where the arm is.
+   */
+  strike(slot, quick, short = 0, gap = 0) {
+    const g = this.gear[slot], up = g.t < 1 && g.quick === quick ? restart(g.t, hitTime(g)) : 0;
+    Object.assign(g, { wound: g.wind, len: quick ? .24 : clamp((gap || 9) * .92, .6, .85), quick, short });
+    g.t = g.from = up * hitTime(g)[0];
+    if (quick) g.press = gap * 1.25; else this.burn = 1.3;
+  }
   /** Boost to a spot, as an offset from home. rate: how hard; above 5 is a dodge. leap: height, for a jump on the thrusters. */
   go(x, z, rate = 3, leap = 0) {
     if (leap && this.hop.t >= 1) { this.hop = { t: 0, len: .55 + leap * .22, h: leap }; this.burn = 1.4; }
@@ -257,7 +245,7 @@ export class Mech {
   }
   stagger(k = 1) { this.hit = k; }
   /** The weapon bounces off a shield. */
-  bounce(slot) { const g = this.gear[slot]; if (g?.t < 1) g.t = Math.max(g.t, g.quick ? .5 : .36); this.knock = Math.max(this.knock, .7); this.hit = Math.max(this.hit, .3); }
+  bounce(slot) { const g = this.gear[slot]; if (g?.t < 1) g.t = Math.max(g.t, hitTime(g)[1] + .07); this.knock = Math.max(this.knock, .7); this.hit = Math.max(this.hit, .3); }
   /** A point on the outside of the shield. */
   get face() { return this.n.shield.localToWorld(V(...this.frame.face)); }
 
@@ -333,7 +321,8 @@ export class Mech {
     for (const g of this.hands) {
       if (g.held) continue;
       g.t = Math.min(1, g.t + dt / g.len);
-      const k = g.quick ? 0 : pulse(g.t, .15, .3), far = clamp(dist - g.W.gap - (g.short || 0), g.short ? -3 : 0, 9); // a shield keeps the attacker at a distance
+      g.press = Math.max(0, g.press - dt); g.close = lerp(g.close, g.press ? 1 : 0, 1 - Math.exp(-dt * 9));
+      const k = Math.max(g.close, g.quick ? 0 : pulse(g.t, ...hitTime(g))), far = clamp(dist - g.W.gap - (g.short || 0), g.short ? -3 : 0, 9); // a shield keeps the attacker at a distance
       if (Math.abs(k * far) > Math.abs(dash * reach)) { dash = k; reach = far; }
       twist += g.side * (pulse(g.t, ...hitTime(g)) * .42 - g.wind * .3 * (g.t >= 1 ? 1 : 0));
     }
@@ -439,7 +428,7 @@ export class Mech {
       if (g.barrel) g.barrel.position.copy(g.rest).addScaledVector(V(...g.W.slide), g.recoil);
       g.holder.updateWorldMatrix(false, true);
     } else {
-      const p = g.move, s = g.slot.at(-1), [hit, off] = hitTime(g), k = pulse(g.t, hit, off) * (g.short && p.stops ? .42 : 1), w = g.t < hit ? 1 - g.t / hit : g.wind, hold = 1 - Math.max(this.dead * .85, this.stun * .4); // a club stops at the shield
+      const p = g.move, s = g.slot.at(-1), [hit, off] = hitTime(g), k = pulse(g.t, hit, off) * (g.short && p.stops ? .42 : 1), w = g.t < hit ? g.wound * (hit - g.t) / (hit - g.from) : g.wind, hold = 1 - Math.max(this.dead * .85, this.stun * .4); // a club stops at the shield
       const dir = i => {
         const v = V(...(i === 2 && s === this.near && p.shoulder || p.carry[i])).lerp(V(...p.wound[i]), w).lerp(V(...p.struck[i]), k).normalize();
         v.x *= g.side;

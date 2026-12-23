@@ -1,4 +1,5 @@
 // Test page: pick a mech and a pack for each side, watch them fight by the real rules, fight again.
+import { worn } from '../core/grid.js';
 import { h, stage, fit, modal, hideTip } from '../ui/dom.js';
 import { loadArt } from '../ui/art.js';
 import { sfx, setVolume } from '../ui/sound.js';
@@ -11,7 +12,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const app = { settings: { speed: 1, still }, saveSettings() {}, get className() { return PACKS[pick[0]].name; } };
 const pick = ['cannon', 'rifle'], WHO = ['Your mech', 'Opponent’s mech'];
 const frames = () => pick.map(k => PACKS[k].frame), packs = f => Object.entries(PACKS).filter(([, p]) => p.frame === f), rival = () => FRAMES[frames()[1]].foe;
-const arms = () => pick.flatMap(k => PACKS[k].gear.map(g => g[0])); // both packs: weapons in neither are unloaded
+const arms = () => pick.flatMap(k => worn(build(k).items).map(i => i.id)); // both mechs: weapons on neither are unloaded
 let battle, seed = 1 + Math.floor(Math.random() * 1e6), panel;
 
 const arena = new Arena(frames());

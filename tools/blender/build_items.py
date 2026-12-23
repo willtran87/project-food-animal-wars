@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bpy  # noqa: E402
 import kit  # noqa: E402
-import models_armour, models_food, models_gadgets, models_pilots_gear, models_racks, models_weapons  # noqa: E402,E401,F401
+import models_armour, models_food, models_gadgets, models_pilots_gear, models_racks, models_shop, models_weapons  # noqa: E402,E401,F401
 import models_cores  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))

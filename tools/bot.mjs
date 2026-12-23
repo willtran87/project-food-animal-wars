@@ -1,28 +1,38 @@
 // A drafting bot that plays by the real shop rules and judges purchases by simulating fights.
 import { ITEMS, RECIPES } from '../src/data/items.js';
-import { COLS, ROWS, shape, cellsOf, isBag, starWants } from '../src/core/grid.js';
+import { COLS, ROWS, shape, cellsOf, isBag, isMain, starWants } from '../src/core/grid.js';
+import { LIMIT, placeOf } from '../src/core/arms.js';
 import { Fight, rng } from '../src/core/fight.js';
 import * as R from '../src/core/run.js';
+
+/** What shop gear is worth to a bot in round 1, on top of what it does in a fight. It fades to nothing by round 12. */
+const EARNS = { tipjar: .12, magnet: .12, punchcard: .08, mealpass: .08, cooler: .12, coupons: .1, overtime: .12, rackdeal: .06, tasting: .05, patchtoast: .05, patchberry: .05, patchsushi: .05, fleetpass: .05 };
+/** Pots and sealed rations need a plan. The bots have none. */
+const NEVER = new Set(['slop', 'stew', 'sealed']);
 
 const K = (x, y) => y * 16 + x;
 
 /** Lay gear out on the given racks, maximising star links. Returns {placed, left, score}. */
 export function arrange(bags, gear, rand, tries = 5) {
   const floor = new Set(bags.flatMap(b => cellsOf(b).map(c => K(c.x, c.y))));
+  const rack = bags.find(isMain), main = new Set(rack ? cellsOf(rack).map(c => K(c.x, c.y)) : []);
   const size = it => shape(it.id).cells.length;
   let best = null;
   for (let t = 0; t < tries; t++) {
-    const occ = new Map(), placed = [], left = [];
+    const occ = new Map(), placed = [], left = [], used = { hands: 0, back: 0 };
     let score = 0;
     const order = [...gear].sort((a, b) => size(b) + ITEMS[b.id].cost * .15 - size(a) - ITEMS[a.id].cost * .15 + (rand() - .5) * 3);
     for (const it of order) {
+      const spot = placeOf(it.id);
       let top = null;
       for (let r = 0; r < 4; r++) {
         const s = shape(it.id, r);
         if (r > 1 && s.w === s.h && !s.stars.length && s.cells.length === s.w * s.h) break;
         for (let y = 0; y + s.h <= ROWS; y++) for (let x = 0; x + s.w <= COLS; x++) {
           if (!s.cells.every(c => floor.has(K(x + c.x, y + c.y)) && !occ.has(K(x + c.x, y + c.y)))) continue;
-          let v = rand() * .3;
+          const on = spot && s.cells.some(c => main.has(K(x + c.x, y + c.y)));
+          if (on && used[spot] >= LIMIT) continue;
+          let v = rand() * .3 + (on ? .8 : 0); // a mech should show what it fights with
           const mine = new Set();
           for (const st of s.stars) {
             const o = occ.get(K(x + st.x, y + st.y));
@@ -31,7 +41,7 @@ export function arrange(bags, gear, rand, tries = 5) {
           const cells = new Set(s.cells.map(c => K(x + c.x, y + c.y)));
           for (const o of placed) {
             if (starWants(o, ITEMS[it.id]) && shape(o.id, o.r).stars.some(q => cells.has(K(o.x + q.x, o.y + q.y)))) v += 1;
-            for (const rec of RECIPES) if (rec.parts.includes(o.id) && rec.parts.includes(it.id) && (o.id !== it.id || rec.parts[0] === rec.parts[1])
+            for (const rec of RECIPES) if (rec.all.includes(o.id) && rec.all.includes(it.id) && (o.id !== it.id || rec.all[0] === rec.all[1])
               && cellsOf(o).some(c => cells.has(K(c.x + 1, c.y)) || cells.has(K(c.x - 1, c.y)) || cells.has(K(c.x, c.y + 1)) || cells.has(K(c.x, c.y - 1)))) v += 1.5;
           }
           // hug walls and neighbours so free space stays in one piece
@@ -39,12 +49,13 @@ export function arrange(bags, gear, rand, tries = 5) {
             const n = K(x + c.x + dx, y + c.y + dy);
             if (!cells.has(n) && (!floor.has(n) || occ.has(n))) v += .07;
           }
-          if (!top || v > top.v) top = { v, x, y, r };
+          if (!top || v > top.v) top = { v, x, y, r, on };
         }
       }
       if (!top) { left.push(it); continue; }
       const p = { ...it, x: top.x, y: top.y, r: top.r };
       placed.push(p);
+      if (top.on) used[spot]++;
       score += top.v;
       for (const c of cellsOf(p)) occ.set(K(c.x, c.y), p);
     }
@@ -72,7 +83,7 @@ function spotForBag(bags, bag) {
 export class Bot {
   constructor(cls, seed) {
     this.rand = rng(seed * 7919 + 17);
-    this.run = R.newRun(cls, seed);
+    this.run = R.newRun(cls, seed, this.rand() < .5 ? 0 : 1);
     this.taste = {};
     this.bold = .6 + this.rand() * .8;
   }
@@ -81,6 +92,7 @@ export class Bot {
     const all = this.run.items.concat(this.run.stash);
     return [this.run.items.filter(isBag), all.filter(i => !isBag(i))];
   }
+  earns(id) { return (EARNS[id] || 0) * Math.max(0, 12 - this.run.round) / 11; }
   build(items) { return { cls: this.run.cls, hp: R.HEALTH[this.run.round - 1], round: this.run.round, items }; }
 
   /** Mean hull margin against the panel, -1..1. */
@@ -103,7 +115,7 @@ export class Bot {
 
   shop(panel) {
     const run = this.run;
-    if (run.pick) R.takeCore(run, run.pick[Math.floor(this.rand() * 3)]);
+    if (run.menu) this.refit(panel);
     for (let guard = 0; guard < 26; guard++) {
       let [bags, gear] = this.split();
       const now = arrange(bags, gear, this.rand);
@@ -124,8 +136,8 @@ export class Bot {
         } else {
           const next = arrange(bags, [...gear, it], this.rand, 3);
           if (next.left.some(l => l.uid === 9e6)) return;
-          v = this.judge([...bags, ...next.placed], panel) - base + this.like(o.id);
-          for (const rec of RECIPES) if (rec.parts.includes(o.id) && rec.parts.some(p => p !== o.id && owned.has(p))) v += .06;
+          v = NEVER.has(o.id) ? -1 : this.judge([...bags, ...next.placed], panel) - base + this.like(o.id) + this.earns(o.id);
+          for (const rec of RECIPES) if (rec.all.includes(o.id) && rec.all.some(p => p !== o.id && owned.has(p))) v += .06;
           if (next.left.length > now.left.length) v -= .1;
         }
         v += o.sale ? .04 : 0;
@@ -144,6 +156,7 @@ export class Bot {
       if (run.scrap >= R.rerollCost(run) + 3) { R.reroll(run); continue; }
       break;
     }
+    this.implant(panel);
     // final layout: keep the best of several arrangements by actual fighting strength
     const [bags, gear] = this.split();
     let top = null;
@@ -155,9 +168,31 @@ export class Bot {
     // weak pieces give way when the racks are full
     if (run.round > 4 && this.rand() < .5) {
       const worst = run.items.filter(i => !isBag(i) && !ITEMS[i.id].core)
-        .map(i => ({ i, v: this.judge(run.items.filter(o => o !== i), panel) - top.v })).sort((a, b) => b.v - a.v)[0];
+        .map(i => ({ i, v: this.judge(run.items.filter(o => o !== i), panel) - top.v - this.earns(i.id) })).sort((a, b) => b.v - a.v)[0];
       if (worst && worst.v > .02) R.sell(run, worst.i.uid);
     }
+  }
+
+  /** Rounds 3, 8 and 10: take the tuning or core that helps most, or skip. */
+  refit(panel) {
+    const run = this.run, [bags, gear] = this.split(), base = this.judge(run.items, panel);
+    const rated = run.shop.map((o, i) => {
+      const it = { uid: 9e6, id: o.id, x: 0, y: 0, r: 0, gl: [] }, next = arrange(bags, [...gear, it], this.rand, 3);
+      return { i, price: R.priceOf(o), v: o.id === 'envelope' ? .03 : this.judge([...bags, ...next.placed], panel) - base + this.like(o.id) + this.earns(o.id) };
+    }).filter(o => o.price <= run.scrap).sort((a, b) => b.v - a.v)[0];
+    if (rated && (run.menu === 'core' || rated.v > .02)) R.buy(run, rated.i); else R.reroll(run);
+  }
+
+  /** Glands go where they help most: in a socket, or loose. */
+  implant(panel) {
+    const run = this.run;
+    for (let g; (g = run.stash.concat(run.items).find(i => ITEMS[i.id].gland && !i.seen));) {
+      g.seen = true;
+      const hosts = run.items.filter(i => R.freeSockets(i) > 0).sort((a, b) => ITEMS[b.id].cost - ITEMS[a.id].cost).slice(0, 4), rest = run.items.filter(i => i !== g);
+      const best = hosts.map(h => ({ h, v: this.judge(rest.map(i => i === h ? { ...h, gl: [...h.gl, g.id] } : i), panel) })).sort((a, b) => b.v - a.v)[0];
+      if (best && best.v >= this.judge(run.items, panel)) R.socket(run, g.uid, best.h.uid);
+    }
+    for (const i of run.items.concat(run.stash)) delete i.seen;
   }
 
   snapshot() { return this.build(this.run.items.map(({ uid, id, x, y, r, gl }) => ({ uid, id, x, y, r, gl: [...gl] }))); }

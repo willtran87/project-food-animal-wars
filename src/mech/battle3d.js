@@ -1,6 +1,7 @@
 // The normal battle screen with its pilots replaced by live mechs. Rules, racks, cooldowns, log and report are inherited.
 import { Battle } from '../ui/battle.js';
 import { ITEMS } from '../data/items.js';
+import { worn } from '../core/grid.js';
 import { foretell } from './loadout.js';
 import { stage } from '../ui/dom.js';
 
@@ -15,7 +16,12 @@ export class MechBattle extends Battle {
   font(size) { return `600 ${Math.round(size * 1.2)}px "Barlow Semi Condensed"`; }
   onStage(p) { const b = stage().getBoundingClientRect(), k = b.width / 1600, q = this.arena.project(p); return { x: (q.x - b.left) / k, y: (q.y - b.top) / k }; }
   spot(i) { return this.onStage(this.arena.mechs[i].chest); }
-  scenery() { this.arena.setPack(0, this.mine.items); this.arena.setPack(1, this.foe.items); return []; }
+  scenery() {
+    const gear = [this.mine, this.foe].map(b => worn(b.items));
+    gear.forEach((g, i) => this.arena.setPack(i, g));
+    this.shields = gear.map(g => g.filter(i => ITEMS[i.id].type === 'shield').map(i => i.uid));
+    return [];
+  }
   /** Speed of the mechs: they follow the fight's speed up to a point where they can still be read. */
   get pace() { return Math.min(this.speed, 2.2); }
 
@@ -42,7 +48,7 @@ export class MechBattle extends Battle {
 
   take(quiet) {
     if (this.hold) return;
-    foretell(this.fight.events, this.arena.mechs.map(m => m.plan.slots.shield?.uid));
+    foretell(this.fight.events, this.shields);
     super.take(quiet);
   }
   show(e) {
@@ -62,8 +68,8 @@ export class MechBattle extends Battle {
     return u && e.k === 'hurt' ? this.arena.rockets(e.by, (e.n + e.soak) / this.fight.sides[e.side].maxHp, e.block) : .1;
   }
   swing(e) {
-    const u = this.unit(e), quick = u.unit.def.cd / this.speed < .55 || this.app.settings.still;
-    this.arena.attack(e.side, e.uid, { ...e, quick });
+    const u = this.unit(e), gap = this.fight.speedOf(u.unit) / this.speed * this.pace; // until this weapon goes off again, as the mechs see it
+    this.arena.attack(e.side, e.uid, { ...e, gap, quick: gap < .65 || this.app.settings.still });
     this.links.push({ u, side: e.side, slot: this.arena.slot(e.side, e.uid), t: 0 });
   }
   struck(e) { this.arena.impact(e.side, e, (e.n + e.soak + (e.stop || 0)) / this.fight.sides[e.side].maxHp); }
@@ -78,7 +84,7 @@ export class MechBattle extends Battle {
     this.links = this.links.filter(l => (l.t += dt) < .28);
     g.lineCap = 'round';
     for (const l of this.links) {
-      const p = this.onStage(this.arena.mechs[l.side].root(l.slot)), k = 1 - l.t / .28;
+      const k = 1 - l.t / .28, p = l.slot ? this.onStage(this.arena.mechs[l.side].root(l.slot)) : l.u; // support fire has no place on the mech
       g.globalAlpha = k * .8; g.strokeStyle = ITEMS[l.u.unit.def.id].type === 'melee' ? '#bfe0ea' : '#ffb347'; g.lineWidth = 1 + 3 * k;
       g.beginPath(); g.moveTo(l.u.x, l.u.y); g.lineTo(p.x, p.y); g.stroke();
       g.beginPath(); g.arc(p.x, p.y, 30 - 18 * k, 0, 7); g.stroke();

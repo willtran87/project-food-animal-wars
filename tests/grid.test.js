@@ -70,5 +70,5 @@ test('every item has art in four rotations, and a readable tooltip', () => {
     }
     if (d.recipe) d.recipe.forEach(p => assert.ok(ITEMS[p], `${id} part ${p}`));
   }
-  for (const c of Object.values(CLASSES)) [c.bag, ...c.cores].forEach(id => assert.ok(ITEMS[id], id));
+  for (const c of Object.values(CLASSES)) [...c.packs.flat().map(p => p[0]), ...c.cores].forEach(id => assert.ok(ITEMS[id], id));
 });

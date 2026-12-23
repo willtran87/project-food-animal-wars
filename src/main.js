@@ -2,7 +2,8 @@ import { CLASSES, ITEMS } from './data/items.js';
 import * as R from './core/run.js';
 import { opponent } from './core/match.js';
 import { isBag, shape } from './core/grid.js';
-import { h, icon, stage, fit, modal, hideTip } from './ui/dom.js';
+import { describe, list } from './core/text.js';
+import { h, icon, rich, stage, fit, modal, hideTip, toast } from './ui/dom.js';
 import { loadArt, itemImg, PilotView } from './ui/art.js';
 import { Bench, rationCard } from './ui/bench.js';
 import { Battle } from './ui/battle.js';
@@ -23,13 +24,16 @@ const app = {
   go(screen) { this.screen?.unmount(); hideTip(); this.screen = screen; screen.mount(); },
 
   title() { this.run = null; this.go(new Title()); },
-  begin(cls, seed) { this.run = R.newRun(cls, seed); this.save(); this.go(new Bench(this)); this.scout(); if (!this.settings.seenManual) { this.settings.seenManual = true; this.saveSettings(); openManual(cls); } },
+  begin(cls, seed, pack) { this.run = R.newRun(cls, seed, pack); this.save(); this.go(new Bench(this)); this.scout(); if (!this.settings.seenManual) { this.settings.seenManual = true; this.saveSettings(); openManual(cls); } },
   resume(run) {
     this.run = run;
+    const off = ['shop', 'fight', 'next'].includes(run.phase) ? R.unload(run) : [];
+    if (off.length) this.save();
     if (run.phase === 'fight') this.fight();
     else if (run.phase === 'next') this.next();
     else if (run.phase === 'shop') { this.go(new Bench(this)); this.scout(); }
     else this.finale();
+    if (off.length) toast(`Mechs now wear two things in hand and two on the back. Moved off the starting rack: ${off.map(i => ITEMS[i.id].name).join(', ')}.`);
   },
 
   /** The seed is fixed by the round, so reloading mid-battle replays the same fight. */
@@ -81,12 +85,20 @@ class Muster {
   unmount() { this.el?.remove(); }
 }
 
+/** A starting pack as it will lie on the bench. */
+function spread(pack, C = 58) {
+  const at = pack.map(([id, x, y, r]) => ({ id, x, y, r, ...pick(shape(id, r)) })), x0 = Math.min(...at.map(p => p.x)), y0 = Math.min(...at.map(p => p.y));
+  const w = Math.max(...at.map(p => p.x + p.w)) - x0, ht = Math.max(...at.map(p => p.y + p.h)) - y0;
+  return h('div.spread', h('div', { style: `width:${w * C}px;height:${ht * C}px` }, ...at.map((p, i) => h(`div${i ? '' : '.main-rack'}`, { style: `left:${(p.x - x0) * C}px;top:${(p.y - y0) * C}px;width:${p.w * C}px;height:${p.h * C}px` }, itemImg(p.id, p.r, C)))));
+}
+const pick = ({ w, h: ht }) => ({ w, h: ht });
+
 class Title {
   mount() {
     const saved = read(SAVE);
     this.views = Object.keys(CLASSES).map(c => new PilotView(c, 0, 384));
     const picks = Object.entries(CLASSES).map(([id, c], i) => h('button.pick', { onclick: () => { sfx('click'); this.start(id, saved); } },
-      this.views[i].el, h('h2', c.name), h('p', c.blurb), h('div.kit', itemImg(c.bag, 0, 20), h('span', ITEMS[c.bag].name))));
+      this.views[i].el, h('h2', c.name), h('p', c.blurb), h('div.kit', ...c.packs.map(([[id]]) => itemImg(id, 0, 17)), h('span', 'Two starting packs'))));
     this.el = h('div.screen.title',
       h('h1', 'Ark Pilots', h('span', 'Backpack Wars')),
       h('p.lead', 'Pack your racks, fuse your gear, and let the frame do the fighting.'),
@@ -106,9 +118,13 @@ class Title {
   }
   start(cls, saved) {
     const seed = parseInt(new URLSearchParams(location.search).get('seed'), 16) || undefined;
-    if (!saved || !['shop', 'fight', 'next'].includes(saved.phase)) return app.begin(cls, seed);
-    const shut = modal(h('div.settings', h('h2', 'Start a new run?'), h('p', `Your saved ${CLASSES[saved.cls].name} run in round ${saved.round} will be replaced.`),
-      h('div.acts', h('button.go', { onclick: () => { shut(); app.begin(cls, seed); } }, 'Start new run'), h('button.plain', { onclick: () => shut() }, 'Keep my run'))));
+    const going = saved && ['shop', 'fight', 'next'].includes(saved.phase);
+    const shut = modal(h('div.choose', h('h2', `${CLASSES[cls].name}: choose a starting pack`),
+      h('p', going ? `This replaces your saved ${CLASSES[saved.cls].name} run in round ${saved.round}.` : 'The rack with the gold outline is what your mech wears its weapons from. It stays with you for the whole run.'),
+      h('div.duo', ...CLASSES[cls].packs.map((pack, k) => h('button.core', { onclick: () => { sfx('click'); shut(); app.begin(cls, seed, k); } }, spread(pack), h('h3', ITEMS[pack[0][0]].name),
+        h('div.text', ...describe(pack[0][0]).slice(2).map(([, t]) => h('p', ...rich(t))),
+          h('p', h('b', 'Comes with '), list([...pack.slice(1).filter(([id]) => ITEMS[id].type !== 'bag').map(([id]) => ITEMS[id].name), pack.filter(([id]) => id === 'crate').length === 2 ? 'two crates' : 'a crate'])))))),
+      going && h('div.acts', h('button.plain', { onclick: () => shut() }, 'Keep my run'))), { wide: true });
   }
   unmount() { this.el.remove(); }
 }
@@ -121,7 +137,7 @@ class Finale {
     view.dead = !won;
     view.tick(0);
     const title = run.phase === 'done' ? 'Last pilot standing' : won ? 'Ten wins. The ration card is full.' : 'Out of cores';
-    const text = run.phase === 'done' ? `You reached round ${R.ROUNDS} with ${run.wins} wins.` : won ? 'You can retire here, or keep fighting stronger builds until round 18.' : `You held out for ${run.round} rounds and won ${run.wins}.`;
+    const text = run.phase === 'done' ? `You reached round ${R.ROUNDS} with ${run.wins} wins.` : won ? 'You can retire here, or keep fighting stronger builds until round 18. If you go on, one spare core comes back.' : `You held out for ${run.round} rounds and won ${run.wins}.`;
     const items = run.items.map(it => {
       const s = shape(it.id, it.r), el = h('div.it', { style: `left:${it.x * 48}px;top:${it.y * 48}px;width:${s.w * 48}px;height:${s.h * 48}px` }, itemImg(it.id, it.r, 48));
       if (isBag(it)) el.style.zIndex = 0; else el.style.zIndex = 1;
@@ -130,7 +146,7 @@ class Finale {
     this.el = h('div.screen.finale', h('div.panel', h('h1', title), h('p', text), rationCard(run),
       h('div.last', view.el, h('div.mini', h('div.cells'), ...items)),
       h('div.acts',
-        run.phase === 'won' && h('button.go', { onclick: () => { run.survival = true; app.next(); } }, 'Keep fighting'),
+        run.phase === 'won' && h('button.go', { onclick: () => { R.survive(run); app.next(); } }, 'Keep fighting'),
         h(`button.${run.phase === 'won' ? 'plain' : 'go'}`, { onclick: () => app.abandon() }, run.phase === 'won' ? 'Retire' : 'New run'))));
     stage().append(this.el);
   }

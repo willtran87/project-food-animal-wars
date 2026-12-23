@@ -51,11 +51,12 @@ class Side {
     this.idx = idx; this.build = build;
     this.hp = this.maxHp = build.hp;
     this.armor = 0; this.st = {}; [...BUFFS, ...DEBUFFS].forEach(s => { this.st[s] = 0; });
-    this.maxCharge = 5; this.regen = 1; this.healing = 1; this.stunResist = 0; this.overAim = 0;
+    this.maxCharge = 5; this.regen = 1; this.healing = 1; this.stunResist = 0; this.overAim = 0; this.hull = 0; this.plusHull = 0;
     this.stun = 0; this.invuln = 0; this.guard = 0; this.guardT = 0; this.resist = 0; this.rush = [];
     this.units = build.items.map(it => new Unit(it, this));
     this.by = new Map(this.units.map(u => [u.uid, u]));
     this.link(build.items);
+    this.hp = this.maxHp = Math.round((build.hp + this.plusHull) * (1 + this.hull));
     this.charge = this.maxCharge;
     this.gear = this.units.filter(u => u.cd);
     this.with = {};
@@ -65,6 +66,7 @@ class Side {
   link(items) {
     const boost = (u, m) => {
       for (const s of ['dmg', 'speed', 'acc', 'crit', 'critDmg', 'save']) if (m[s]) u[s] += m[s];
+      if (m.hull) this.plusHull += m.hull;
       for (const s of ['dmgPer', 'speedPer', 'critPer']) if (m[s]) u.dyn.push([s.slice(0, -3), m[s], m.cap]);
     };
     for (const u of this.units) {

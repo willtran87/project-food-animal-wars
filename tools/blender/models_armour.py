@@ -223,3 +223,103 @@ def _():
             box(-.02, -.12, .395, .22, .05, .03, 'gCyan', bevel=.01)
             hose([(-.24, .24, .28), (-.36, .1, .28), (-.34, -.16, .28), (-.22, -.26, .3)], .032, 'copper', 'brass')
             cyl(-.16, -.2, .4, .06, .04, 'steel', bevel=.01)
+
+
+@item('warhelm')
+def _():
+    with at(0, -.14, 0, rx=-12):
+        lathe([(.8, 0), (.79, .1), (.72, .3), (.54, .5), (.28, .6), (.01, .62)], 'tealD', soft=True, seg=72)
+        with merged():
+            for h, r, n in ((.13, .79, 13), (.35, .67, 10)):
+                for i in range(n):
+                    a = math.radians(14 + i * 152 / n)
+                    with at(r * math.cos(a), h, r * math.sin(a), rot=0, ry=90 - math.degrees(a)):
+                        cyl(0, 0, 0, .032, .05, 'ink', bevel=0, seg=14)
+        tor(0, 0, 0, .82, .065, 'brass', axis='y')
+        tube([(0, .03, .84), (0, .3, .74), (0, .52, .5), (0, .62, .16)], .05, 'red', flat=.7)
+    box(0, -.27, .8, 1.16, .17, .05, 'dark', bevel=.03)
+    box(0, -.27, .83, 1.04, .08, .03, 'gRed', bevel=.01)
+    # the relay optic, bolted over one eye
+    barrel(.12, .5, .1, .74, .15, 'teal', bands=(.2, .42), band='brass')
+    lathe([(.15, 0), (.21, .06), (.22, .18), (.19, .2)], 'dark', x=.5, y=.1, z=.74, axis='x')
+    lens(.2, .1, .88, .085, 'gRed', 'steel', 6)
+    cord([(.1, .12, .8), (-.12, .3, .74), (-.42, .26, .62), (-.66, .06, .44)], .026)
+    for s in (-1, 1):
+        cyl(s * .84, -.1, .34, .13, .1, 'steel', axis='x', bevel=.025)
+        bolts([(s * .8, -.1)], .5, .04, 'brass')
+        tube([(s * .6, -.3, .5), (s * .42, -.44, .5), (0, -.47, .52)], .035, 'leather', flat=.5)
+    tube([(-.86, 0, .34), (-.88, .3, .32), (-.86, .46, .3)], .016, 'chrome', r_end=.008)
+    ball(-.86, .46, .3, .035, 'gRed')
+
+
+@item('reactive')
+def _():
+    poly(rr(1.86, 2.86, .26), .06, .14, 'dark', bevel=.05)
+    for y, h, m, z in ((.98, .8, 'cream', .22), (-1.0, .78, 'teal', .22)):
+        poly([(-.88, -h / 2 + .12), (-.76, -h / 2), (.76, -h / 2), (.88, -h / 2 + .12), (.88, h / 2 - .1), (.78, h / 2), (-.78, h / 2), (-.88, h / 2 - .1)], z, .16, m, y=y, bevel=.045)
+        bolts([(sx * .81, y + sy * (h / 2 - .17)) for sx in (-1, 1) for sy in (-1, 1)], z + .095, .042, 'chrome')
+    chevrons(0, 1.06, .31, 1.2, .26, 7, 'rust')
+    # the barrier coil sits in the belly
+    cyl(0, 0, .16, .8, .14, 'gun', bevel=.04)
+    n = 24
+    pts = []
+    for i in range(n * 14 + 1):
+        t = math.tau * i / (n * 14)
+        R = .56 + .13 * math.cos(t * n)
+        pts.append((R * math.cos(t), R * math.sin(t), .3 + .12 * math.sin(t * n)))
+    tube(pts, .036, 'copper', smooth=False)
+    tor(0, 0, .3, .56, .09, 'tealD')
+    lens(0, 0, .34, .25, 'gCyan', 'steel', 8)
+    for a in (30, 90, 150, 210, 270, 330):
+        t = math.radians(a)
+        box(.62 * math.cos(t), .62 * math.sin(t), .42, .3, .12, .1, 'steel', rot=a, bevel=.025)
+        screws([(.66 * math.cos(t), .66 * math.sin(t))], .475, .032)
+    for s in (-1, 1):  # field lines out to the plates
+        for y in (.72, -.72):
+            tube([(s * .4, y * .8, .34), (s * .62, y, .34), (s * .66, y * 1.32, .33)], .03, 'gCyan', r_end=.014)
+        cord([(s * .78, .2, .24), (s * .88, 0, .24), (s * .78, -.24, .24)], .035)
+        box(s * .6, 1.4, .2, .28, .1, .2, 'gun', bevel=.03)
+    vent(0, -1.06, .3, .8, .3, 5)
+
+
+@item('carapace')
+def _():
+    out = [(-.86, .5), (-.74, 1.0), (-.4, 1.3), (0, 1.38), (.4, 1.3), (.74, 1.0), (.86, .5), (.8, -.2), (.6, -.9), (.28, -1.3), (0, -1.38), (-.28, -1.3), (-.6, -.9), (-.8, -.2)]
+    poly(soft(out, 4), .06, .14, 'leatherD', bevel=.06)
+    # shell plates lap from the tail up to the collar, a keel runs down the middle
+    for i, (y, w, d) in enumerate(((-1.14, .3, .2), (-.92, .44, .22), (-.68, .56, .25), (-.42, .66, .28), (-.14, .73, .31), (.16, .77, .34), (.48, .78, .36))):
+        plate_ = soft([(-w, .16), (-w * .5, .22), (0, .24), (w * .5, .22), (w, .16), (w * .92, -.1), (w * .4, -.18), (0, -.22), (-w * .4, -.18), (-w * .92, -.1)], 4)
+        poly(plate_, d - .06, .16, 'pepper' if i % 2 else 'redD', y=y, bevel=.06)
+        tube([(-w * .84, y - .09, d + .01), (-w * .4, y - .155, d + .025), (0, y - .19, d + .03), (w * .4, y - .155, d + .025), (w * .84, y - .09, d + .01)], .015, 'peach')
+        for s in (-1, 1):
+            cone(s * (w + .05), y - .02, .22, .05, .2, 'bone', rot=-s * 112, seg=12)
+            for k in (.34, .56, .76):
+                ball(s * w * k, y + .05 - k * .05, d + .018, .022, 'cream')
+        cone(0, y - .04, d + .06, .05, .13, 'bone', axis='z', seg=10)
+    fuse('pepper', ([(-.56, .84, .3), (-.3, .98, .38), (0, 1.02, .4), (.3, .98, .38), (.56, .84, .3)], .2, .2), voxel=.03, amp=.04, freq=6)  # collar
+    for s in (-1, 1):  # a claw folded over each shoulder
+        fuse('pepper', (s * .56, 1.06, .42, (.22, .17, .15)), ([(s * .64, 1.14, .44), (s * .84, 1.24, .44), (s * .8, 1.38, .4)], .09, .02), ([(s * .5, 1.16, .44), (s * .56, 1.32, .44), (s * .72, 1.38, .4)], .07, .02), voxel=.018)
+        stitches([(s * .3, .8), (s * .12, .82)], .56, 'cream', .08, .016, cross=.05)
+        hose([(s * .16, .92, .56), (s * .34, .72, .6), (s * .3, .5, .46)], .04, 'copper', 'brass')
+    cyl(0, .95, .56, .17, .1, 'brass', bevel=.02)
+    lens(0, .95, .62, .11, 'gAmber', 'brass', 6)
+
+
+@item('thrusters')
+def _():
+    for x in (-.5, .42):
+        with at(x, 0):
+            poly(soft([(-.24, -.24), (.36, -.24), (.42, -.12), (.3, .02), (.12, .1), (.1, .38), (-.24, .38), (-.27, .12)], 5), .2, .36, 'tealD', bevel=.07)
+            poly(soft([(.12, -.24), (.4, -.24), (.44, -.12), (.32, 0), (.16, 0)], 4), .22, .4, 'brass', bevel=.06)
+            box(.06, -.28, .2, .76, .1, .42, 'dark', bevel=.03)
+            for t, k in ((-.18, 1), (.1, .85), (.32, .7)):  # nozzles under the sole
+                lathe([(.07 * k, .1), (.075 * k, .06), (.11 * k, 0)], 'steel', x=t, y=-.4, z=.26)
+                cone(t, -.435, .26, .06 * k, .11, 'gAmber', rot=180, seg=14)
+            cyl(-.07, .42, .2, .2, .08, 'leather', axis='y', bevel=.03)
+            canister_ = (-.09, .14)
+            cyl(canister_[0], canister_[1], .44, .1, .36, 'pAmber', axis='y', bevel=.02)  # the battery, strapped on
+            for y in (.0, .29):
+                cyl(-.09, y, .44, .112, .05, 'dark', axis='y', bevel=.012)
+            poly([(.05, .12), (-.08, -.02), (-.01, -.02), (-.05, -.12), (.08, .03), (.01, .03)], .55, .02, 'ink', x=-.09, y=.14, bevel=.003)
+            cord([(-.09, .34, .46), (.1, .34, .42), (.2, .1, .42), (.24, -.06, .44)], .026)
+            box(.2, -.13, .43, .16, .04, .03, 'gCyan', bevel=.01)

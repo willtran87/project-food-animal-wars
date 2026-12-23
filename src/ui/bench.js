@@ -1,10 +1,11 @@
 // Between-battle screen: serving hatch (shop), racks, storage tray, sell chute.
-import { ITEMS, CLASSES } from '../data/items.js';
+import { ITEMS, CLASSES, RARITY, RECIPES } from '../data/items.js';
 import * as R from '../core/run.js';
-import { COLS, ROWS, shape, cellsOf, test, starLinks, fusions, contents, isBag, findSpot } from '../core/grid.js';
+import { COLS, ROWS, shape, cellsOf, test, starLinks, fusions, contents, isBag, isMain, worn, findSpot } from '../core/grid.js';
+import { LIMIT, carried, placeOf } from '../core/arms.js';
 import { Fight, BUFFS } from '../core/fight.js';
-import { STATUS } from '../core/text.js';
-import { h, icon, rich, card, note, showTip, hideTip, hint, at, boxOf, toast, modal, stage } from './dom.js';
+import { STATUS, pct } from '../core/text.js';
+import { h, icon, rich, card, note, showTip, hideTip, hint, at, boxOf, toast, stage } from './dom.js';
 import { itemImg, itemUrl, PilotView } from './art.js';
 import { sfx } from './sound.js';
 import { openManual, openSettings } from './panels.js';
@@ -12,8 +13,10 @@ import { openManual, openSettings } from './panels.js';
 const C = 64, GX = 440, GY = 112;
 const TRAY = { x: 24, y: 652, w: 1236, h: 234 };
 const inBox = (p, b) => p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h;
-const CHUTE = { x: 1276, y: 652, w: 142, h: 234 };
+const CHUTE = { x: 1276, y: 652, w: 142, h: 234 }, SWAP = 118; // the swap offer takes the lower part of the chute
 const BOARD = { x: GX - 20, y: GY - 20, w: COLS * C + 40, h: ROWS * C + 40 };
+
+const lies = l => l.at.map(p => [p.uid, p.x, p.y, p.r].join()).sort().join(' ');
 
 export function rationCard(run) {
   const punch = Array.from({ length: R.WINS }, (_, i) => h(`span.punch${i < run.wins ? '.done' : ''}`, i < run.wins ? icon('medal') : String(i + 1)));
@@ -21,12 +24,13 @@ export function rationCard(run) {
   return h('div.ration',
     h('div.round', h('b', `Round ${run.round}`), h('span', run.survival ? `Survival, ${run.wins} wins` : `${CLASSES[run.cls].name}`)),
     h('div.punches', { role: 'img', 'aria-label': `${run.wins} of ${R.WINS} wins` }, ...punch),
-    hint(h('div.cores', { role: 'img', 'aria-label': `${run.lives} spare cores left` }, ...cores), () => note('Spare cores', 'Losing a battle burns one core. Lose all five and the run ends.')));
+    hint(h('div.cores', { role: 'img', 'aria-label': `${run.lives} spare cores left` }, ...cores), () => note('Spare cores', 'Losing a battle burns one core. Lose all five and the run ends. One comes back at round 8, and one if you go on after ten wins.')));
 }
 
 export class Bench {
   constructor(app) {
     this.app = app; this.run = app.run; this.drag = null; this.hover = null;
+    this.past = []; this.next = []; this.now = R.layout(this.run);
     this.pilot = new PilotView(this.run.cls, 0, 330);
     this.el = h('div.screen.bench');
     this.down = this.down.bind(this); this.move = this.move.bind(this); this.up = this.up.bind(this);
@@ -39,8 +43,9 @@ export class Bench {
     addEventListener('keydown', this.key); addEventListener('wheel', this.wheel, { passive: false }); addEventListener('contextmenu', this.menu);
     this.draw();
     const made = this.run.fused || [];
-    if (made.length) { sfx('fuse'); made.forEach(m => toast(`Fused: ${ITEMS[m.id].name}`, 'gold')); this.run.fused = []; }
-    if (this.run.pick) this.chooseCore();
+    if (made.length) { sfx('fuse'); made.forEach(m => toast(`Fused: ${ITEMS[m.id].name}${this.run.stash.some(i => i.uid === m.uid) ? ', now in storage' : ''}`, 'gold')); this.run.fused = []; }
+    (this.run.news || []).forEach(n => toast(`${ITEMS[n.id].name}: ${[n.scrap && `+${n.scrap} scrap`, ...n.got.map(id => ITEMS[id].name)].filter(Boolean).join(', ')}`));
+    this.run.news = [];
     let last = performance.now();
     const loop = now => {
       if (!this.el.isConnected) return;
@@ -56,27 +61,45 @@ export class Bench {
     removeEventListener('keydown', this.key); removeEventListener('wheel', this.wheel); removeEventListener('contextmenu', this.menu);
   }
 
-  changed() { this.app.save(); hideTip(); this.draw(); }
+  changed() {
+    const now = R.layout(this.run);
+    if (now.of !== this.now.of) this.past = [], this.next = []; // a move can only be taken back while you own the same gear
+    else if (lies(now) !== lies(this.now)) { this.past.push(this.now); this.next = []; }
+    this.now = now;
+    this.app.save(); hideTip(); this.draw();
+  }
+  /** Take back the last move, or make it again. */
+  undo(from, to) {
+    const was = this.drag ? null : from.pop();
+    if (!was) return;
+    to.push(this.now);
+    R.restore(this.run, was);
+    this.now = R.layout(this.run);
+    sfx('drop');
+    this.app.save(); hideTip(); this.draw();
+  }
 
   // ---------------------------------------------------------------- drawing
   draw() {
     const run = this.run;
+    this.have = [...run.items, ...run.stash].map(i => i.id);
     this.el.replaceChildren(
       rationCard(run),
       h('div.purse', icon('scrap'), h('b', String(run.scrap)), h('span', 'scrap')),
       h('nav.tools', h('button.plain', { onclick: () => openManual(run.cls) }, 'Field manual'), h('button.plain', { onclick: () => openSettings(this.app) }, 'Settings')),
       this.hatch(), this.board(), this.side(), this.tray(), this.advice(),
-      h('div.chute', { 'aria-label': 'Sell chute' }, icon('scrap', 'big'), h('b', 'Sell'), h('span', 'Drop gear here for half its price')),
+      h(`div.chute${run.swap ? '.short' : ''}`, { 'aria-label': 'Sell chute' }, icon('scrap', 'big'), h('b', 'Sell'), h('span', run.swap ? 'For half its price' : 'Drop gear here for half its price')),
+      run.swap ? this.swap() : '',
       h('button.fight', { onclick: () => this.app.fight() }, h('b', 'Fight'), h('span', `Round ${run.round}`)),
     );
   }
 
   hatch() {
-    const run = this.run;
+    const run = this.run, menu = run.menu;
     const slots = run.shop.map((o, i) => {
       if (!o) return h('div.offer.sold', h('span', 'Sold'));
-      const d = ITEMS[o.id], s = shape(o.id), cell = Math.min(80, 150 / s.w, 104 / s.h), price = R.priceOf(o);
-      const el = h(`div.offer.r-${d.rarity}${o.held ? '.held' : ''}${price > run.scrap ? '.dear' : ''}`, {
+      const d = ITEMS[o.id], s = shape(o.id), cell = Math.min(80, 150 / s.w, 104 / s.h), price = R.priceOf(o), salvage = R.isSalvage(o.id);
+      const el = h(`div.offer.r-${d.rarity}${o.held ? '.held' : ''}${price > run.scrap ? '.dear' : ''}${menu ? '.special' : ''}`, {
         tabindex: 0, role: 'button', 'aria-label': `${d.name}, ${price} scrap`, data: { slot: i },
         onpointerdown: e => this.down(e, { from: 'shop', slot: i, it: { uid: -1, id: o.id, x: 0, y: 0, r: 0, gl: [] } }),
         ondblclick: () => this.quickBuy(i),
@@ -85,15 +108,51 @@ export class Bench {
         h('div.pic', itemImg(o.id, 0, cell)),
         h('div.name', d.name),
         h('div.tag', o.sale && h('s', String(d.cost)), icon('scrap'), h('b', String(price))),
-        o.sale && h('div.sale', 'Half price'),
-        h('button.pin', { 'aria-pressed': o.held, 'aria-label': o.held ? 'Release this offer' : 'Hold this offer for next round',
+        (o.sale || salvage) && h(`div.sale${salvage ? '.salvage' : ''}`, salvage ? 'Salvage' : 'Half price'),
+        this.completes(o.id) && h('div.match', { role: 'img', 'aria-label': 'Completes a recipe with your gear' }, icon('fuse')),
+        !menu && h('button.pin', { 'aria-pressed': o.held, 'aria-label': o.held ? 'Release this offer' : 'Hold this offer for next round',
           onpointerdown: e => e.stopPropagation(), ondblclick: e => e.stopPropagation(), onclick: () => this.hold(i) }, o.held ? 'Held' : 'Hold'));
-      return this.tipOn(el, () => card({ id: o.id, gl: [] }));
+      return this.tipOn(el, () => card({ id: o.id, gl: [] }, { have: this.have }));
     });
     const cost = R.rerollCost(run);
-    return h('section.hatch', { 'aria-label': 'Serving hatch' }, ...slots,
+    if (menu) return h('section.hatch', { 'aria-label': menu === 'core' ? 'Frame cores' : 'Tunings' }, ...slots,
+      h('button.reroll', { onclick: () => this.reroll() }, h('b', 'Skip'), h('small', menu === 'core' ? 'Buy no core and see the usual offers' : 'Buy no tuning and see the usual offers')));
+    const p = R.perks(run), odds = Object.entries(R.ODDS).map(([k, by]) => [k, by[Math.min(run.round, by.length) - 1]]);
+    return h('section.hatch', { 'aria-label': 'Serving hatch' }, ...slots, h('div.restock',
       h('button.reroll', { onclick: () => this.reroll(), disabled: run.scrap < cost }, h('b', 'Restock'), h('span', icon('scrap'), String(cost)),
-        h('small', run.rerolls < 4 ? `${4 - run.rerolls} at this price` : 'Held offers stay')));
+        h('small', run.rerolls < 4 ? `${4 - run.rerolls} at this price` : 'Held offers stay')),
+      hint(h('div.odds', { tabindex: 0, 'aria-label': `Chances in round ${run.round}` }, ...odds.map(([k, n]) => h(`span.r-${k}${n ? '' : '.no'}`, String(n)))),
+        () => h('div.card.plain', h('header', h('h3', `Chances in round ${run.round}`)), h('dl.chances',
+          ...odds.flatMap(([k, n]) => [h(`dt.r-${k}`, RARITY[k].name), h('dd', `${n}%`)]),
+          h('dt', 'Half price'), h('dd', pct(p.sale)), h('dt', 'Salvage, when the hatch opens'), h('dd', pct(p.salvage)),
+          ...(p.swap ? [h('dt', 'Swap offer'), h('dd', pct(p.swap))] : [])),
+          p.lift > 0 && h('div.fx', h('p', 'Your punch card moves one offer up a rarity.'))))));
+  }
+
+  /** Would this offer finish a recipe with gear you already own? */
+  completes(id) {
+    return RECIPES.some(r => {
+      if (!r.all.includes(id)) return false;
+      const need = [...r.all], left = [...this.have];
+      need.splice(need.indexOf(id), 1);
+      return need.every(k => left.includes(k) && left.splice(left.indexOf(k), 1));
+    });
+  }
+
+  /** Someone at the hatch wants one of your items and offers another for it. */
+  swap() {
+    const { uid, id } = this.run.swap, it = R.find(this.run, uid);
+    const pic = k => { const s = shape(k); return itemImg(k, 0, Math.min(40, 54 / s.w, 58 / s.h)); };
+    const mark = on => this.el.querySelector(`.it[data-uid="${uid}"]`)?.classList.toggle('wanted', on);
+    const el = h('button.swap', { 'aria-label': `Swap your ${ITEMS[it.id].name} for ${ITEMS[id].name}`, onclick: () => {
+      const got = R.swap(this.run);
+      sfx('fuse');
+      toast(`Swapped ${ITEMS[it.id].name} for ${ITEMS[got.id].name}${this.run.stash.includes(got) ? ', now in storage' : ''}`, 'gold');
+      this.changed();
+    } }, h('div.pair', h('div', pic(it.id)), h('div', pic(id))), h('b', 'Swap'));
+    this.tipOn(el, () => h('div.versus', h('div', h('p', 'You give'), card(it, { brief: true })), h('div', h('p', 'You get'), card({ id, gl: [] }, { brief: true }))));
+    el.addEventListener('pointerenter', () => mark(true)); el.addEventListener('pointerleave', () => mark(false));
+    return el;
   }
 
   /** Cards for racked gear open beside the board, so its star slots stay visible. */
@@ -113,8 +172,9 @@ export class Bench {
     if (d.sockets) el.append(h('div.gems', ...Array.from({ length: d.sockets }, (_, i) => h('i', it.gl[i] && itemImg(it.gl[i], 0, cell * .3)))));
     el.addEventListener('pointerenter', () => { if (this.drag) return; this.hover = { it, from }; if (from === 'grid') this.showStars(it); });
     el.addEventListener('pointerleave', () => { if (this.drag) return; this.hover = null; this.marks?.replaceChildren(); });
-    const recipe = from === 'grid' && this.fus?.find(f => f.parts.some(p => p.uid === it.uid));
-    return this.tipOn(el, () => card(it, { note: recipe ? `Becomes ${ITEMS[recipe.out].name} after this battle. Press F to stop it.` : it.hold ? 'Fusing is off for this item. Press F to allow it.'
+    const has = list => list.some(p => p.uid === it.uid), recipe = from === 'grid' && this.fus?.find(f => has(f.parts) || has(f.kept));
+    return this.tipOn(el, () => card(it, { have: this.have, note: recipe ? `${has(recipe.kept) ? `Helps make ${ITEMS[recipe.out].name} after this battle, and stays.` : `Becomes ${ITEMS[recipe.out].name} after this battle.`} Press F to stop it.` : it.hold ? 'Fusing is off for this item. Press F to allow it.'
+      : from === 'grid' && placeOf(it.id) && !worn(this.run.items).includes(it) ? 'Fights from off stage. To put it on the mech, let it touch the rack with the gold outline.'
       : it.gl?.length ? 'Right-click removes the last gland.' : null }),
       from === 'grid' ? () => ({ ...boxOf(el), x: BOARD.x, w: BOARD.w }) : undefined);
   }
@@ -125,30 +185,42 @@ export class Bench {
     const layer = bags => run.items.filter(i => isBag(i) === bags).map(it => {
       const el = this.piece(it, C, 'grid');
       el.style.left = `${it.x * C}px`; el.style.top = `${it.y * C}px`;
-      if (this.fus.some(f => f.parts.some(p => p.uid === it.uid))) el.classList.add('fusing');
+      if (this.fus.some(f => [...f.parts, ...f.kept].some(p => p.uid === it.uid))) el.classList.add('fusing');
       return el;
     });
     this.marks = h('div.marks');
-    const links = this.fus.map(f => {
-      const mid = p => { const s = shape(p.id, p.r); return [(p.x + s.w / 2) * C, (p.y + s.h / 2) * C]; };
-      const [x0, y0] = mid(f.parts[0]), [x1, y1] = mid(f.parts.at(-1));
+    const links = this.fus.flatMap(f => [...f.parts, ...f.kept].slice(1).map(p => [f.parts[0], p])).map(pair => {
+      const [[x0, y0], [x1, y1]] = pair.map(p => { const s = shape(p.id, p.r); return [(p.x + s.w / 2) * C, (p.y + s.h / 2) * C]; });
       return h('div.fuse', { style: `left:${(x0 + x1) / 2 - 17}px;top:${(y0 + y1) / 2 - 17}px` }, icon('fuse', 'mid'));
     });
-    return h('section.board', { 'aria-label': 'Your racks' }, h('div.cells'), h('div.layer', ...layer(true)), h('div.layer.gear', ...layer(false), ...links), this.marks);
+    const main = run.items.find(isMain);
+    return h('section.board', { 'aria-label': 'Your racks' }, h('div.cells'), h('div.layer', ...layer(true)), h('div.layer.gear', ...layer(false), ...links), main && h('div.main-rack', { style: this.rect(main) }), this.marks);
   }
 
   tray() {
-    const el = h('section.tray', { 'aria-label': 'Storage' }), cell = 44;
-    let x = 14, y = 12, rowh = 0;
     const list = [...this.run.stash].sort((a, b) => shape(b.id, b.r).h - shape(a.id, a.r).h);
-    for (const it of list) {
-      const s = shape(it.id, it.r), w = s.w * cell, ht = s.h * cell;
-      if (x + w > TRAY.w - 24) { x = 14; y += rowh + 8; rowh = 0; }
-      const p = this.piece(it, cell, 'stash');
+    const lay = cell => { // in rows, clear of the buttons on the right
+      let x = 14, y = 12, rowh = 0;
+      const at = list.map(it => {
+        const s = shape(it.id, it.r), w = s.w * cell;
+        if (x + w > TRAY.w - 128) { x = 14; y += rowh + 8; rowh = 0; }
+        const spot = { it, x, y };
+        x += w + 14; rowh = Math.max(rowh, s.h * cell);
+        return spot;
+      });
+      return { cell, at, h: y + rowh };
+    };
+    let rows = lay(44);
+    for (let c = 40; rows.h > TRAY.h - 10 && c >= 16; c -= 4) rows = lay(c);
+    const free = this.run.items.some(i => !isBag(i));
+    const el = h('section.tray', { 'aria-label': 'Storage' }, ...rows.at.map(({ it, x, y }) => {
+      const p = this.piece(it, rows.cell, 'stash');
       p.style.left = `${x}px`; p.style.top = `${y}px`;
-      el.append(p);
-      x += w + 14; rowh = Math.max(rowh, ht);
-    }
+      return p;
+    }), h('div.moves',
+      h('button.plain', { onclick: () => this.undo(this.past, this.next), disabled: !this.past.length, title: 'Ctrl+Z' }, 'Undo'),
+      h('button.plain', { onclick: () => this.undo(this.next, this.past), disabled: !this.next.length, title: 'Ctrl+Y' }, 'Redo'),
+      h('button.plain', { onclick: () => { R.stowAll(this.run); sfx('drop'); this.changed(); }, disabled: !free }, 'Store all')));
     if (!list.length) el.append(h('p.empty', 'Storage. Gear left here does nothing in battle.'));
     return el;
   }
@@ -171,18 +243,22 @@ export class Bench {
       h('div.bay', this.pilot.el),
       h('div.who', h('h2', c.name), h('span', core ? `${c.frame} ${ITEMS[core.id].frame}` : `${c.frame} frame`)),
       h('div.readout',
-        row('hull', 'Hull', String(R.HEALTH[run.round - 1])),
+        row('hull', 'Hull', String(s.maxHp)),
         row('damage', 'Damage per second', guns.length ? (dps * fed).toFixed(1) : 'no weapon', !guns.length),
         row('charge', 'Charge used / refilled', `${use.toFixed(1)} / ${s.regen.toFixed(1)}`, use > s.regen * 1.6),
         row('armor', 'Opening armor', String(s.armor)),
+        row('damage', 'On the mech: hands / back', ['hands', 'back'].map(p => `${carried(worn(run.items), p).length} of ${LIMIT}`).join(' / ')),
         h('div.chips', ...open)));
   }
 
   advice() {
     const { guns, use, regen } = this.stats, run = this.run;
     let t;
-    if (!guns) t = 'You have no weapon racked. Drag one from the hatch onto your racks.';
+    if (run.menu === 'core') t = 'A frame core refits your mech for the rest of the run. Buy one, or skip.';
+    else if (run.menu) t = 'A tuning changes how your whole kit works. Buy one, or skip.';
+    else if (!guns) t = 'You have no weapon racked. Drag one from the hatch onto your racks.';
     else if (this.fus.length) t = `${ITEMS[this.fus[0].out].name} will fuse after this battle.`;
+    else if (!worn(run.items).some(i => ITEMS[i.id].weapon)) t = 'Your mech holds no weapon. Let one touch the rack with the gold outline.';
     else if (use > regen * 1.6) t = 'Your weapons burn {charge} faster than it refills, so some attacks will be skipped.';
     else if (run.stash.length) t = 'Gear in storage does nothing. Rack it, or sell it.';
     else t = ['Press R or right-click while dragging to rotate.', 'Hover an item to see its {star} slots. Fill them with the right neighbours.',
@@ -202,7 +278,7 @@ export class Bench {
     const skip = new Set([d.it.uid, ...(d.riders || []).map(i => i.uid)]);
     const others = run.items.filter(i => !skip.has(i.uid));
     const spot = this.spot();
-    d.target = null; d.host = null;
+    d.target = null; d.host = null; d.full = false;
     const out = [];
     if (spot) {
       const p = d.p, cx = Math.floor((p.x - GX) / C), cy = Math.floor((p.y - GY) / C);
@@ -215,7 +291,8 @@ export class Bench {
         }
       }
       const next = { ...d.it, ...spot, r: d.it.r }, t = test(others, next);
-      const bag = isBag(next), ok = bag ? t.ok : !t.unsupported;
+      const bag = isBag(next), ok = bag ? t.ok : !t.unsupported && !t.full;
+      d.full = !bag && !t.unsupported && t.full;
       const cls = ok ? (t.hits.length ? 'swap' : 'ok') : 'bad';
       for (const c of cellsOf(next)) if (c.x >= 0 && c.y >= 0 && c.x < COLS && c.y < ROWS) out.push(h(`div.spot.${cls}`, { style: `left:${c.x * C}px;top:${c.y * C}px` }));
       if (ok) {
@@ -280,7 +357,7 @@ export class Bench {
   follow() {
     const d = this.drag;
     d.el.style.transform = `translate(${d.p.x - d.ox}px,${d.p.y - d.oy}px)`;
-    this.el.classList.toggle('over-chute', d.from !== 'shop' && inBox(d.p, CHUTE));
+    this.el.classList.toggle('over-chute', d.from !== 'shop' && inBox(d.p, this.chute()));
     this.showDrop();
   }
   rotate() {
@@ -301,11 +378,7 @@ export class Bench {
     d.el.remove();
     this.el.classList.remove('dragging', 'sellable', 'over-chute');
     const run = this.run;
-    const pay = () => {
-      const it = R.buy(run, d.slot);
-      if (!it) { sfx('bad'); toast('Not enough scrap.', 'bad'); }
-      return it;
-    };
+    const pay = () => this.pay(d.slot);
     if (d.host) {
       const g = d.from === 'shop' ? pay() : d.home;
       if (g && R.socket(run, g.uid, d.host.uid)) { R.settle(run); sfx('fuse'); }
@@ -316,22 +389,30 @@ export class Bench {
         sfx(res.ok ? 'drop' : 'bad');
         if (d.from === 'shop') sfx('buy');
       }
-    } else if (d.from !== 'shop' && inBox(d.p, CHUTE)) { this.sell(d.home.uid); return; } else if (inBox(d.p, TRAY)) {
+    } else if (d.full) this.refuse(d.it.id);
+    else if (d.from !== 'shop' && inBox(d.p, this.chute())) { this.sell(d.home.uid); return; } else if (inBox(d.p, TRAY)) {
       if (d.from === 'shop') { if (pay()) sfx('buy'); } else { d.home.r = d.it.r; if (d.from === 'grid') R.stow(run, d.home.uid); sfx('drop'); }
     }
     this.changed();
   }
 
+  chute() { return this.run.swap ? { ...CHUTE, h: CHUTE.h - SWAP } : CHUTE; }
+  pay(i) {
+    const sealed = this.run.shop[i]?.id === 'envelope', it = R.buy(this.run, i);
+    if (!it) { sfx('bad'); toast('Not enough scrap.', 'bad'); }
+    if (it && sealed) toast(`The envelope held ${ITEMS[it.id].name}.`, 'gold');
+    return it;
+  }
   sell(uid) {
     const it = R.find(this.run, uid);
-    if (ITEMS[it.id].core) { sfx('bad'); toast('A frame core cannot be sold.', 'bad'); return this.changed(); }
+    if (R.keeps(it)) { sfx('bad'); toast(`Your ${isMain(it) ? 'starting rack' : 'frame core'} cannot be sold.`, 'bad'); return this.changed(); }
     sfx('sell');
     toast(`Sold ${ITEMS[it.id].name} for ${R.sell(this.run, uid)} scrap.`);
     this.changed();
   }
   quickBuy(i) {
-    const it = R.buy(this.run, i);
-    if (!it) { sfx('bad'); return toast('Not enough scrap.', 'bad'); }
+    const it = this.pay(i);
+    if (!it) return;
     sfx('buy');
     this.quickMove(it, 'stash');
   }
@@ -339,17 +420,28 @@ export class Bench {
     if (from === 'grid') R.stow(this.run, it.uid);
     else {
       const s = findSpot(this.run.items, it);
-      if (s) R.place(this.run, it.uid, s.x, s.y, s.r); else toast('No free space on your racks.', 'bad');
+      if (s) R.place(this.run, it.uid, s.x, s.y, s.r);
+      else toast('No free space on your racks.', 'bad');
     }
     sfx('drop');
     this.changed();
   }
-  hold(i) { const o = this.run.shop[i]; o.held = !o.held; sfx('click'); this.changed(); }
+  /** Say why the mech can't wear this. */
+  refuse(id) {
+    sfx('bad');
+    toast(`The mech’s ${placeOf(id) === 'back' ? 'back is' : 'hands are'} full. Swap one out, or use another rack.`, 'bad');
+  }
+  hold(i) { const o = this.run.shop[i]; if (this.run.menu) return; o.held = !o.held; sfx('click'); this.changed(); }
   reroll() { if (R.reroll(this.run)) { sfx('roll'); this.changed(); } }
 
   key(e) {
     if (document.querySelector('.veil')) return;
     const k = e.key.toLowerCase();
+    if (e.ctrlKey || e.metaKey) {
+      if (k !== 'z' && k !== 'y') return;
+      e.preventDefault();
+      return k === 'y' || e.shiftKey ? this.undo(this.next, this.past) : this.undo(this.past, this.next);
+    }
     if (k === 'r') this.drag ? this.rotate() : null;
     if (k === 'escape' && this.drag) { const d = this.drag; this.drag = null; d.el?.remove(); this.el.classList.remove('dragging', 'sellable', 'over-chute'); this.draw(); }
     if (k === 'f' && this.hover?.from === 'grid' && !isBag(this.hover.it)) { this.hover.it.hold = !this.hover.it.hold; sfx('click'); this.changed(); }
@@ -362,16 +454,5 @@ export class Bench {
       e.preventDefault();
       if (R.eject(this.run, +piece.dataset.uid)) { sfx('pick'); this.changed(); }
     }
-  }
-
-  chooseCore() {
-    const shut = modal(h('div.cores-pick', h('h2', 'Choose a frame core'),
-      h('p', `Your ${CLASSES[this.run.cls].frame} can take one permanent refit. The core is an item, so leave room for it.`),
-      h('div.trio', ...this.run.pick.map(id => h('button.core', { onclick: () => {
-        const it = R.takeCore(this.run, id);
-        const s = findSpot(this.run.items, it);
-        if (s) R.place(this.run, it.uid, s.x, s.y, s.r);
-        sfx('fuse'); shut(); this.changed();
-      } }, h('div.pic', itemImg(id, 0, ITEMS[id].map.length > 2 ? 56 : 80)), card({ id, gl: [] }, { brief: true }))))), { close: false, wide: true });
   }
 }

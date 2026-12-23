@@ -25,11 +25,14 @@ ARGS = sys.argv[sys.argv.index('--') + 1:]
 opt = lambda k, d=None: ARGS[ARGS.index(k) + 1] if k in ARGS else d
 OUT, PX, IPX, TURNS = opt('--out'), 128, 64, int(opt('--turns', 4))
 ONLY = opt('--only')  # a few names, to add pictures to a folder that already has the others
-RACKS = ['shellrack', 'quiver', 'bento', 'crate', 'bandolier', 'sling', 'ribcage', 'flaskrack', 'tin']
+RACKS = ['shellrack', 'quiver', 'bento', 'crate', 'bandolier', 'sling', 'ribcage', 'flaskrack', 'tin', 'pantry', 'belfry', 'icebox']
 GEAR = """hardtack colander coil kiln wishbone spore whetstone chip butter peaches mitts battery pepper jam urchin coolant marrow crouton optic sprig hotsauce goggles elder roe wasabi
     kelp phase miso urchinshield plating ossuary gauntlets boots censer tipjar coral aegis capacitor pump stitcher echo bell heart blackbox leechpod messrat scrambler dumpling paste
     kimchi mystery honey thermos stock ironbroth marinade blood1 blood2 blood3 rime1 rime2 rime3 adrenal1 adrenal2 adrenal3 venom1 venom2 venom3 mirror veil bulkhead lattice kingham
-    bastion furnace razor signal shade mender condenser""".split()
+    bastion furnace razor signal shade mender condenser
+    warhelm reactive carapace thrusters brinicle fermenter dice fusion timer mother punchcard mealpass cooler magnet slop coupons stew sealed patchtoast patchberry patchsushi fleetpass
+    straytag ratking queen pudding smoked truffle cobbler firewater marrowbroth phoenix crunch nighteye hotroe proofer anchor brood spur cistern riptide
+    frame3 frame10 envelope hotline ironstomach prickly knifework longreach coldchain overtime rackdeal tasting lastorders doublecrust nightshift slowsimmer""".split()
 # weapon: cells, camera direction, how far it is turned: 0 points right, 90 points up
 SIDE, FLAT = (-1, -.12, .28), (-1, 0, .10)
 WEAPONS = {

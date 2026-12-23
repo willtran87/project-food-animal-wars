@@ -1,5 +1,6 @@
 // Footprints, rotation, placement rules and star links. Pure functions, no DOM.
 import { ITEMS, RECIPES, matches } from '../data/items.js';
+import { LIMIT, carried, placeOf } from './arms.js';
 
 export const COLS = 9, ROWS = 7;
 
@@ -37,10 +38,21 @@ export function inBounds(it) {
   return cellsOf(it).every(c => c.x >= 0 && c.y >= 0 && c.x < COLS && c.y < ROWS);
 }
 
-/** Can `it` sit at its x/y/r? Returns {ok, hits:[overlapped items], unsupported}. */
+/** The rack a run starts with. Every pilot has their own, and only one. */
+export const isMain = it => isBag(it) && !!ITEMS[it.id].cls;
+/** Weapons and shields that touch the starting rack: the mech wears these, and shows them in battle. */
+export function worn(items) {
+  const rack = items.find(isMain);
+  return rack ? inside(items, rack).filter(it => placeOf(it.id)) : [];
+}
+
+/**
+ * Can `it` sit at its x/y/r? Returns {ok, hits:[overlapped items], unsupported, full}.
+ * full: it would touch the starting rack, but the mech has no hand or no place on its back left for it, even without the overlapped items.
+ */
 export function test(items, it) {
   const others = items.filter(o => o.uid !== it.uid);
-  if (!inBounds(it)) return { ok: false, hits: [], unsupported: true };
+  if (!inBounds(it)) return { ok: false, hits: [], unsupported: true, full: false };
   const occ = occupancy(others, isBag(it));
   const hits = [...new Set(cellsOf(it).map(c => occ.get(k(c.x, c.y))).filter(Boolean))];
   let unsupported = false;
@@ -48,7 +60,8 @@ export function test(items, it) {
     const bags = occupancy(others, true);
     unsupported = cellsOf(it).some(c => !bags.has(k(c.x, c.y)));
   }
-  return { ok: !hits.length && !unsupported, hits, unsupported };
+  const on = placeOf(it.id) ? worn([...others.filter(o => !hits.includes(o)), it]) : [], full = on.includes(it) && carried(on, placeOf(it.id)).length > LIMIT;
+  return { ok: !hits.length && !unsupported && !full, hits, unsupported, full };
 }
 
 /** Gear no longer standing on bags after a rack moved. */
@@ -83,6 +96,7 @@ export function starLinks(items, it) {
 /** Does this item's star do anything for a neighbour of that kind? */
 export function starWants(it, def) {
   return ITEMS[it.id].fx.some(f => {
+    if (f.shop?.melt) return def.type !== 'bag';
     if (f.do?.some(a => (a[0] === 'poke' || a[0] === 'pokeAll') && matches(def, a[1]))) return true;
     if (!(f.aura === '*' || f.per === '*' || f.on === 'star')) return false;
     return matches(def, f.of) && !(f.other && def.id === it.id);
@@ -94,7 +108,7 @@ export function adjacent(a, b) {
   return cellsOf(b).some(c => set.has(k(c.x + 1, c.y)) || set.has(k(c.x - 1, c.y)) || set.has(k(c.x, c.y + 1)) || set.has(k(c.x, c.y - 1)));
 }
 
-/** All fusions that would happen with the current layout: [{out, parts:[items]}]. */
+/** All fusions that would happen with the current layout: [{out, parts:[items], kept:[items]}]. Kept items only have to touch. */
 export function fusions(items) {
   const used = new Set(), out = [];
   const gear = items.filter(it => !isBag(it) && !it.hold);
@@ -102,24 +116,25 @@ export function fusions(items) {
     for (const first of gear) {
       if (first.id !== rec.parts[0] || used.has(first.uid)) continue;
       const set = [first];
-      for (const need of rec.parts.slice(1)) {
+      for (const need of rec.all.slice(1)) {
         const hit = gear.find(o => o.id === need && !used.has(o.uid) && !set.includes(o) && set.some(p => adjacent(p, o)));
         if (hit) set.push(hit);
       }
-      if (set.length === rec.parts.length) {
+      if (set.length === rec.all.length) {
         set.forEach(p => used.add(p.uid));
-        out.push({ out: rec.out, parts: set });
+        out.push({ out: rec.out, parts: set.slice(0, rec.parts.length), kept: set.slice(rec.parts.length) });
       }
     }
   }
   return out;
 }
 
-/** First free spot for an item, trying every rotation. */
+/** First free spot for an item, trying every rotation. Weapons and shields go on the mech if they can. */
 export function findSpot(items, it, rotations = [it.r ?? 0, 0, 1, 2, 3]) {
-  for (const r of new Set(rotations)) for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+  const rack = placeOf(it.id) && items.find(isMain);
+  for (const near of rack ? [true, false] : [false]) for (const r of new Set(rotations)) for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
     const t = { ...it, x, y, r };
-    if (test(items, t).ok) return { x, y, r };
+    if ((!near || inside([t], rack).length) && test(items, t).ok) return { x, y, r };
   }
   return null;
 }
