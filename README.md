@@ -107,7 +107,9 @@ Tooltips are written from the same data the fight runs, so they cannot disagree 
 
 ## Art
 
-Battles are live 3D (see [3D battles](#3d-battles)). The items and status icons are smooth renders of Blender models in the same style. The 9 pilots on the title, bench and end screens are still pixel art, 288 pixels to a frame, rendered from Blender models with Cycles. Everything is lit separately for each rotation, so the light always comes from the top left. The title and battle backdrops are paintings from the old game, reduced to the pixel art's palette. The shop room is a Blender model.
+Battles are live 3D (see [3D battles](#3d-battles)). The items and status icons are smooth renders of Blender models in the same style. The 9 pilots on the title, bench and end screens are still pixel art, 288 pixels to a frame, rendered from Blender models with Cycles. Everything is lit separately for each rotation, so the light always comes from the top left. The backdrops of the end screen and of the battle without 3D are paintings from the old game, reduced to the pixel art's palette. The shop room is a Blender model.
+
+The title screen is a paper theatre: sheets of cut card, each a picture of its own in `assets/title/`, stacked by `title.css` and moved by `src/ui/title.js` in ten steps a second, like stop motion. The pilots there are their normal sprites, cut out with a cream margin by the page, so a new pilot needs no extra picture. The curtain opens once per page load, and not at all with "Reduce motion" on.
 
 `export_items.py` still writes pixel-art versions of the items to `assets/items.png` and `assets/icons.png`, but the game no longer loads those two files. The newer weapons have no pixel-art version: `build_items.py` skips a weapon that only exists as a 3D model in `assets/mechs/gear/`.
 
@@ -117,6 +119,7 @@ Battles are live 3D (see [3D battles](#3d-battles)). The items and status icons 
 | `kit.py`, `parts.py` | Modelling helpers, from bolts and hoses to barrels, jars and lenses |
 | `models_*.py` | The items, grouped by kind |
 | `pilots.py` | The pilots, their five frames and their poses |
+| `paper_title.py` | The sheets of the title screen: scenery, curtains, letters, tickets and cards. Places are screen pixels, repeated in `title.css` |
 | `pixel.py` | Lighting, palette, outlines and the reduction to pixels |
 
 `blender` below means Blender 5.1.
@@ -128,6 +131,8 @@ Battles are live 3D (see [3D battles](#3d-battles)). The items and status icons 
 | Rebuild `items.blend` from the scripts | `blender -b --factory-startup -P tools/blender/build_items.py` |
 | Rebuild and export the pilots | `blender -b --factory-startup -P tools/blender/pilots.py` |
 | Rebuild one pilot and leave the others alone | add `-- --only hare` to the line above |
+| Rebuild the title screen | `blender -b --factory-startup -P tools/blender/paper_title.py`, or only some sheets with `-- --only far,letter-*` |
+| Rebuild its lettering | `uv run --no-project --with fonttools --with brotli python tools/cutfont.py`, then the title screen |
 | Check that every pilot pose fits its frame | add `-- --check` instead |
 | Update shapes after changing an item's footprint | `npm run footprints`, then rebuild and export |
 

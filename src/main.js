@@ -2,12 +2,12 @@ import { CLASSES, ITEMS } from './data/items.js';
 import * as R from './core/run.js';
 import { opponent } from './core/match.js';
 import { isBag, shape } from './core/grid.js';
-import { describe, list } from './core/text.js';
-import { h, icon, rich, stage, fit, modal, hideTip, toast } from './ui/dom.js';
-import { loadArt, itemImg, tiled, PilotView } from './ui/art.js';
+import { h, icon, stage, fit, modal, hideTip, toast } from './ui/dom.js';
+import { loadArt, tiled, PilotView } from './ui/art.js';
 import { Bench, rationCard } from './ui/bench.js';
 import { Battle } from './ui/battle.js';
-import { openManual, openSettings } from './ui/panels.js';
+import { Title, loadTitle } from './ui/title.js';
+import { openManual } from './ui/panels.js';
 import { setVolume, sfx } from './ui/sound.js';
 
 const SAVE = 'ark-pilots.run', PREFS = 'ark-pilots.settings', AWARD = 'ark-pilots.award';
@@ -23,7 +23,7 @@ const app = {
 
   go(screen) { this.screen?.unmount(); hideTip(); this.screen = screen; screen.mount(); },
 
-  title() { this.run = null; this.go(new Title()); },
+  title() { this.run = null; this.go(new Title(this, read(SAVE))); },
   /** The pilot who filled a ration card gets a service star on the next run. */
   begin(cls, seed, pack) { const star = !!read(AWARD); write(AWARD, null); this.run = R.newRun(cls, seed, pack, star); this.save(); this.go(new Bench(this)); this.scout(); if (!this.settings.seenManual) { this.settings.seenManual = true; this.saveSettings(); openManual(cls); } },
   resume(run) {
@@ -87,52 +87,6 @@ class Muster {
   unmount() { this.el?.remove(); }
 }
 
-/** A starting pack as it will lie on the bench. */
-function spread(pack, C = 47) {
-  const at = pack.map(([id, x, y, r]) => ({ id, x, y, r, ...pick(shape(id, r)) })), x0 = Math.min(...at.map(p => p.x)), y0 = Math.min(...at.map(p => p.y));
-  const w = Math.max(...at.map(p => p.x + p.w)) - x0, ht = Math.max(...at.map(p => p.y + p.h)) - y0;
-  return h('div.spread', h('div', { style: `width:${w * C}px;height:${ht * C}px` }, ...at.map((p, i) => h(`div${i ? '' : '.main-rack'}`, { style: `left:${(p.x - x0) * C}px;top:${(p.y - y0) * C}px;width:${p.w * C}px;height:${p.h * C}px` },
-    ...pack.length < 2 ? [itemImg(p.id, p.r, C)] : tiled(p.id, p.r, C)))));
-}
-const pick = ({ w, h: ht }) => ({ w, h: ht });
-
-class Title {
-  mount() {
-    const saved = read(SAVE);
-    this.views = Object.keys(CLASSES).map(c => new PilotView(c, 0, 336));
-    const picks = Object.entries(CLASSES).map(([id, c], i) => h('button.pick', { onclick: () => { sfx('click'); this.start(id, saved); } },
-      this.views[i].el, h('h2', c.name), h('p', c.blurb), h('div.kit', ...c.packs.map(([[id]]) => itemImg(id, 0, 15)), h('span', '3 starting packs'))));
-    this.el = h('div.screen.title',
-      h('h1', 'Ark Pilots', h('span', 'Backpack Wars')),
-      h('p.lead', 'Pack your racks, fuse your gear, and let the frame do the fighting.'),
-      h('div.picks', ...picks),
-      h('div.foot',
-        saved && h('button.go', { onclick: () => { sfx('click'); app.resume(saved); } }, `Continue ${CLASSES[saved.cls].name}, round ${saved.round}`),
-        h('button.plain', { onclick: () => openManual() }, 'Field manual'), h('button.plain', { onclick: () => openSettings(app) }, 'Settings')));
-    stage().append(this.el);
-    let last = performance.now();
-    const loop = now => {
-      if (!this.el.isConnected) return;
-      this.views.forEach(v => v.tick((now - last) / 1000, app.settings.still));
-      last = now;
-      requestAnimationFrame(loop);
-    };
-    requestAnimationFrame(loop);
-  }
-  start(cls, saved) {
-    const seed = parseInt(new URLSearchParams(location.search).get('seed'), 16) || undefined;
-    const going = saved && ['shop', 'fight', 'next'].includes(saved.phase);
-    const shut = modal(h('div.choose', h('h2', `${CLASSES[cls].name}: choose a starting pack`),
-      h('p', going ? `This replaces your saved ${CLASSES[saved.cls].name} run in round ${saved.round}.` : 'The rack with the gold outline is what your mech wears its weapons from. It stays with you for the whole run.'),
-      h('div.duo.trio', ...CLASSES[cls].packs.map((pack, k) => h('button.core', { onclick: () => { sfx('click'); shut(); app.begin(cls, seed, k); } }, spread(pack), h('h3', ITEMS[pack[0][0]].name),
-        h('div.text', ...pack.length < 2 ? [h('p', 'One of the other two starting racks, more racks around it and gear, all by chance. Everything lands ready to fight.')] : [
-          ...describe(pack[0][0]).slice(2).map(([, t]) => h('p', ...rich(t))),
-          h('p', h('b', 'Comes with '), list([...pack.slice(1).filter(([id]) => ITEMS[id].type !== 'bag').map(([id]) => ITEMS[id].name), pack.filter(([id]) => id === 'crate').length === 2 ? 'two crates' : 'a crate']))])))),
-      going && h('div.acts', h('button.plain', { onclick: () => shut() }, 'Keep my run'))), { wide: true });
-  }
-  unmount() { this.el.remove(); }
-}
-
 class Finale {
   constructor() { this.run = app.run; }
   mount() {
@@ -160,7 +114,7 @@ class Finale {
 addEventListener('resize', fit);
 fit();
 setVolume(app.settings.volume);
-Promise.all([loadArt(), document.fonts.load('20px "Jersey 10"'), document.fonts.load('16px "Barlow Semi Condensed"')])
+Promise.all([loadArt(), loadTitle(), document.fonts.load('20px "Jersey 10"'), document.fonts.load('16px "Barlow Semi Condensed"')])
   .then(() => {
     document.getElementById('boot')?.remove(); app.title();
     for (const k of ['', '-sign', '-cord', '-tag', '-flag']) new Image().src = `assets/backdrops/shop${k}.webp`; // ready before the first shop opens

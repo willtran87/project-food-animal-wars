@@ -1,0 +1,744 @@
+"""The paper theatre of the title screen: scenery, curtains, hanging letters and the paper the interface is written on.
+
+    blender -b --factory-startup -P tools/blender/paper_title.py [-- --only far,mid] [--scale 1] [--samples 24] [--out folder]
+
+Everything is a sheet of card: a flat outline with thickness, a printed face and a pale cut edge. Every entry of LAYERS becomes
+assets/title/<name>.webp, a picture with its own soft shadow, so that src/ui/title.js can move the layers one by one.
+Outlines are in screen pixels of the 1600 x 900 stage, y down; 100 pixels to a unit. Keep the places in step with title.css.
+The lettering comes from art/scissor.ttf (tools/cutfont.py).
+"""
+import math
+import os
+import random
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+import bmesh  # noqa: E402
+import bpy  # noqa: E402
+import numpy as np  # noqa: E402
+from mathutils import Matrix  # noqa: E402
+import kit  # noqa: E402
+import pixel  # noqa: E402
+from surfaces import Graph, scaled, srgb  # noqa: E402
+
+ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+opt = lambda k, d=None: ARGS[ARGS.index(k) + 1] if k in ARGS else d
+bpy.ops.wm.read_factory_settings(use_empty=True)
+
+# ------------------------------------------------------------------ paper
+CORE = 'f3ead2'
+SHEETS = {  # printed colour, and what else is printed on it
+    'teal0': ('1b3133', None), 'teal1': ('264a4c', None), 'teal2': ('3b6c6a', None), 'teal3': ('5d938a', None), 'teal4': ('8fbbab', None), 'teal5': ('b7d6c6', None),
+    'cream': ('efe3c2', None), 'creamD': ('d8c79c', None), 'butter': ('ffd35f', None), 'amber': ('f0a238', None), 'orange': ('e47a38', None), 'rust': ('b94c2c', None),
+    'red': ('b7342a', None), 'redD': ('7c2420', None), 'kraft': ('b48755', 'grain'), 'kraftL': ('cda36d', 'grain'), 'kraftM': ('a27546', 'grain'), 'kraftD': ('77532f', 'grain'),
+    'ink': ('1c2625', None), 'face': ('f6ecd0', 'dots'), 'night': ('16282a', None), 'leaf': ('5c8a3e', None), 'gold': ('d99a34', None),
+    'velvet': ('a92c24', 'fold'), 'velvetD': ('e6b04a', 'fold'), 'rayA': ('f3ab40', None), 'rayB': ('ffd061', None), 'board': ('213e40', 'rule'),
+}
+
+
+def sheet(name):
+    hexa, printed = SHEETS[name]
+    m = bpy.data.materials.new('ap.' + name)
+    g, c = Graph(m), srgb(hexa)
+    m.diffuse_color = c
+    blot, fibre, fine = g.noise(1.7, 4, .6), g.noise(30, 2, .6, warp=.8), g.noise(70, 2, .7)
+    col = g.mix(g.step(blot, .3, .7), scaled(c, .86), scaled(c, 1.06))
+    col = g.mix(g.mul(g.step(fibre, .56, .72), .22), col, scaled(c, 1.5))  # pale fibres
+    col = g.mix(g.mul(g.step(fibre, .44, .30), .30), col, scaled(c, .62))
+    raw = g.node('SeparateXYZ', {0: g.node('TexCoord').outputs['Object']}).outputs
+    if printed == 'dots':  # halftone that thickens towards the bottom of a letter
+        n = g.node('TexVoronoi', {'Vector': g.node('Mapping', {'Vector': g.node('TexCoord').outputs['Object'], 'Rotation': (0, 0, .5)}).outputs[0], 'Scale': 12., 'Randomness': 0.}, feature='F1', voronoi_dimensions='2D')
+        size = g.math('SUBTRACT', .30, g.mul(g.math('ADD', raw['Y'], .43), .62))
+        col = g.mix(g.math('LESS_THAN', n.outputs['Distance'], size), col, srgb('eda03a'))
+    if printed == 'grain':
+        n = g.noise(5, 3, .6, stretch=True)
+        col = g.mix(g.mul(g.step(n, .5, .62), .35), col, scaled(c, .6))
+    if printed == 'rule':  # squared paper, for the front board
+        for axis in 'XY':
+            line = g.math('ABSOLUTE', g.math('SUBTRACT', g.math('FRACT', g.mul(raw[axis], 2.5)), .5))
+            col = g.mix(g.mul(g.step(line, .475, .49), .16), col, srgb('8fbbab'))
+    lost = g.mul(g.step(fine, .66, .70), g.step(blot, .45, .7))  # specks where the print did not take
+    col = g.mix(g.mul(lost, .55), col, g.mix(.5, c, srgb(CORE)))
+    up = g.node('SeparateXYZ', {0: g.node('NewGeometry').outputs['True Normal']}).outputs['Z']
+    if printed != 'fold':
+        col = g.mix(g.step(up, .80, .97), g.mix(.72, scaled(c, 1.1), srgb(CORE)), col)  # the cut edge shows the core of the card
+    g.finish(col, .86, 0, g.math('ADD', g.mul(blot, .5), g.mul(fibre, .10)), .05)
+
+
+for k in SHEETS:
+    sheet(k)
+for k, c, rough in (('brass', 'd08c2f', .28), ('twine', 'dccba0', .9)):
+    m = bpy.data.materials.new('ap.' + k)
+    g = Graph(m)
+    g.finish(srgb(c), rough, .85 if k == 'brass' else 0)
+
+# ------------------------------------------------------------------ cutting
+X, Y = lambda x: (x - 800) / 100, lambda y: (450 - y) / 100
+seeds = iter(range(1, 100000))
+
+
+def area(c):
+    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(c, c[1:] + c[:1])) / 2
+
+
+def hand(pts, amp=1.2, step=58):
+    """No long cut is quite straight."""
+    r, out = random.Random(next(seeds)), []
+    for a, b in zip(pts, pts[1:] + pts[:1]):
+        n = max(1, int(math.dist(a, b) / step))
+        for i in range(n):
+            k = i / n
+            j = amp if i else amp * .7
+            out.append((a[0] + (b[0] - a[0]) * k + r.uniform(-j, j), a[1] + (b[1] - a[1]) * k + r.uniform(-j, j)))
+    return out
+
+
+def wider(pts, by):
+    """The outline moved outwards (inwards when negative) by some pixels."""
+    s = 1 if area(pts) > 0 else -1
+    out, n = [], len(pts)
+    for i in range(n):
+        (ax, ay), (bx, by_), (cx, cy) = pts[i - 1], pts[i], pts[(i + 1) % n]
+        u, v = (bx - ax, by_ - ay), (cx - bx, cy - by_)
+        lu, lv = math.hypot(*u) or 1, math.hypot(*v) or 1
+        n1, n2 = (u[1] / lu, -u[0] / lu), (v[1] / lv, -v[0] / lv)
+        k = by * s / max(.45, (1 + n1[0] * n2[0] + n1[1] * n2[1]))
+        out.append((bx + (n1[0] + n2[0]) * k, by_ + (n1[1] + n2[1]) * k))
+    return out
+
+
+def card(cuts, z, m, d=.05, amp=1.2, x=0, y=0):
+    """A sheet: one outline, or an outline and its holes."""
+    cuts = [cuts] if isinstance(cuts[0][0], (int, float)) else cuts
+    cu = bpy.data.curves.new('card', 'CURVE')
+    cu.dimensions, cu.fill_mode, cu.extrude, cu.bevel_depth, cu.bevel_resolution = '2D', 'BOTH', d / 2, .006, 1
+    for c in cuts:
+        c = [(px + x, py + y) for px, py in (hand(c, amp) if amp else c)]
+        s = cu.splines.new('POLY')
+        s.points.add(len(c) - 1)
+        for p, (px, py) in zip(s.points, c):
+            p.co = (X(px), Y(py), 0, 1)
+        s.use_cyclic_u = True
+    return solid(cu, z, m)
+
+
+def solid(cu, z, m, at=(0, 0), rot=0):
+    tmp = bpy.data.objects.new('tmp', cu)
+    bpy.context.scene.collection.objects.link(tmp)
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(tmp)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bpy.data.meshes.remove(me)
+    return kit._emit(bm, m, Matrix.Translation((*at, z)) @ Matrix.Rotation(math.radians(rot), 4, 'Z'), name='card', flat=True)
+
+
+FONT = bpy.data.fonts.load(os.path.join(ROOT, 'art', 'scissor.ttf'))
+
+
+def tall():
+    """Height of a capital at size 1: Blender scales a font by its own rules."""
+    cu = bpy.data.curves.new('words', 'FONT')
+    cu.body, cu.font = 'H', FONT
+    ob = bpy.data.objects.new('tmp', cu)
+    bpy.context.scene.collection.objects.link(ob)
+    bpy.context.view_layer.update()
+    h = ob.dimensions.y
+    bpy.data.objects.remove(ob)
+    return h
+
+
+TALL = tall()
+
+
+def words(s, px, py, cap, z, m, grow=0, d=.05, rot=0):
+    """Lettering, centred on a pixel; cap is the height of a capital and grow widens every stroke, both in pixels."""
+    cu = bpy.data.curves.new('words', 'FONT')
+    cu.body, cu.font, cu.size, cu.align_x, cu.align_y = s, FONT, 1, 'CENTER', 'BOTTOM_BASELINE'
+    k = cap / 100 / TALL
+    cu.offset, cu.extrude, cu.bevel_depth, cu.bevel_resolution = grow / 100 / k, d / 2 / k, .005 / k, 1
+    ob = solid(cu, z, m, (X(px), Y(py) - cap / 200), rot)
+    ob.data.transform(Matrix.Scale(k, 4))
+    return ob
+
+
+def box(x0, y0, x1, y1):
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+def slab(x0, y0, x1, y1, z, m, d=.05, amp=1.2):
+    return card(box(x0, y0, x1, y1), z, m, d, amp)
+
+
+def disc(px, py, r, z, m, d=.05, n=40, ry=None):
+    return card([(px + r * math.cos(math.tau * i / n), py + (ry or r) * math.sin(math.tau * i / n)) for i in range(n)], z, m, d, .5 if r > 12 else 0)
+
+
+def strip(a, b, w, z, m, d=.04, amp=.6):
+    k = w / 2 / (math.dist(a, b) or 1)
+    nx, ny = (b[1] - a[1]) * k, (a[0] - b[0]) * k
+    return card([(a[0] + nx, a[1] + ny), (b[0] + nx, b[1] + ny), (b[0] - nx, b[1] - ny), (a[0] - nx, a[1] - ny)], z, m, d, amp)
+
+
+def thread(pts, z, r=1.4, m='twine'):
+    kit.tube([(X(x), Y(y), z) for x, y in pts], r / 100, m)
+
+
+def pin(px, py, z, r=6):
+    """A split pin, as in the pilots' joints."""
+    kit.cyl(X(px), Y(py), z, r / 100, .03, 'brass', seg=24, bevel=.012)
+    kit.ball(X(px), Y(py), z + .012, (r * .78 / 100, r * .78 / 100, .03), 'brass')
+
+
+def lobes(px, py, rx, ry, n, seed, bump=.16, start=0):
+    """A cloud-cut edge around an ellipse: rounded lobes of uneven size."""
+    r, out = random.Random(seed), []
+    ends = [start + math.tau * (i + r.uniform(-.24, .24)) / n for i in range(n)]
+    ends.append(ends[0] + math.tau)
+    for a, b in zip(ends, ends[1:]):
+        for i in range(10):
+            t = i / 10
+            q = 1 + bump * (math.sin(math.pi * t) ** .75) * (b - a) * n / math.tau
+            w = a + (b - a) * t
+            out.append((px + rx * q * math.cos(w), py + ry * q * math.sin(w)))
+    return out
+
+
+def bits(px, py, cols, rows, dx, dy, w, h, z, m='butter', skip=0, seed=1):
+    """A grid of small pasted bits: windows, portholes."""
+    r = random.Random(seed)
+    for i in range(cols):
+        for j in range(rows):
+            if r.random() >= skip:
+                x, y = px + i * dx, py + j * dy
+                slab(x, y, x + w, y + h, z, m, .025, .7)
+
+
+# ------------------------------------------------------------------ the sky
+SUN = (800, 330)
+
+
+def rays():
+    """Turns behind the clouds, about its middle."""
+    x, y = SUN
+    disc(x, y, 560, 0, 'rayA', n=90)
+    for i in range(16):
+        a, w = math.tau * i / 16, math.tau / 64
+        card([(x + 60 * math.cos(a), y + 60 * math.sin(a)), (x + 552 * math.cos(a - w), y + 552 * math.sin(a - w)), (x + 552 * math.cos(a + w), y + 552 * math.sin(a + w))], .07, 'rayB')
+
+
+def sun():
+    x, y = SUN
+    disc(x, y, 176, 0, 'orange', n=64)
+    disc(x - 2, y - 2, 158, .08, 'butter', n=64)
+    card([(x - 118, y - 6), (x - 108, y - 56), (x - 74, y - 96), (x - 30, y - 116), (x - 36, y - 100), (x - 68, y - 74), (x - 90, y - 40), (x - 98, y - 4)], .14, 'cream')
+
+
+def clouds():
+    """Five sheets with a cloud-cut opening, the darkest in front."""
+    edge = box(-60, -60, 1660, 960)
+    for i, (m, rx, ry, n) in enumerate((('orange', 402, 296, 15), ('rust', 486, 356, 16), ('teal2', 580, 424, 17), ('teal1', 690, 500, 17), ('teal0', 812, 590, 16))):
+        card([edge, lobes(800, 372, rx, ry, n, 40 + i, start=i * .7)], .14 * i, m, amp=0)
+
+
+# ------------------------------------------------------------------ buildings made of tableware
+def tin(x, y, w, h, z, m, rim, band=None):
+    slab(x - w / 2, y - h, x + w / 2, y, z, m)
+    for k in (.0, .30, .62):
+        slab(x - w / 2 - 4, y - h * (1 - k) - 5, x + w / 2 + 4, y - h * (1 - k) + 5, z + .06, rim)
+    if band:
+        slab(x - w / 2 - 1, y - h * .58, x + w / 2 + 1, y - h * .40, z + .05, band)
+
+
+def shaker(x, y, w, h, z, m, cap, dots='teal2'):
+    card([(x - w * .40, y - h * .78), (x + w * .40, y - h * .78), (x + w / 2, y), (x - w / 2, y)], z, m)
+    dome = [(x + w * .47 * math.cos(math.pi * i / 16), y - h * .78 - h * .22 * math.sin(math.pi * i / 16)) for i in range(17)]
+    card(dome + [(x - w * .47, y - h * .70), (x + w * .47, y - h * .70)], z + .06, cap)
+    for dx, dy in ((-.18, .86), (0, .88), (.18, .86), (-.09, .93), (.09, .93)):
+        disc(x + dx * w, y - h * dy, w * .045, z + .10, dots, .02, 12)
+
+
+def mill(x, y, w, h, z, m, dark):
+    prof = [(.5, 0), (.5, .06), (.36, .12), (.27, .30), (.30, .44), (.40, .50), (.40, .55), (.26, .60), (.34, .68), (.42, .76), (.34, .86), (.14, .90), (.10, .93), (.15, .96), (.09, 1)]
+    card([(x + w * a, y - h * b) for a, b in prof] + [(x - w * a, y - h * b) for a, b in reversed(prof)], z, m, amp=.6)
+    for b, a in ((.09, .46), (.525, .41), (.76, .42)):
+        slab(x - w * a, y - h * b - 4, x + w * a, y - h * b + 4, z + .05, dark)
+
+
+def bottle(x, y, w, h, z, m, cap, label):
+    prof = [(.5, 0), (.5, .56), (.42, .66), (.20, .76), (.17, .92)]
+    card([(x + w * a, y - h * b) for a, b in prof] + [(x - w * a, y - h * b) for a, b in reversed(prof)], z, m, amp=.7)
+    slab(x - w * .22, y - h, x + w * .22, y - h * .90, z + .05, cap)
+    slab(x - w * .46, y - h * .48, x + w * .46, y - h * .22, z + .05, label)
+
+
+def chimney(x, y, w, h, z, m, band):
+    card([(x - w * .34, y - h), (x + w * .34, y - h), (x + w / 2, y), (x - w / 2, y)], z, m)
+    for b in (.98, .84):
+        slab(x - w * .42, y - h * b - 6, x + w * .42, y - h * b + 6, z + .05, band)
+
+
+def fork(x, y, h, z, m, spoon=False):
+    """A pylon: a fork or spoon stuck in the ground, handle down."""
+    w = h * .085
+    head = y - h * .66
+    card([(x - w * .35, head), (x + w * .35, head), (x + w * .62, y), (x - w * .62, y)], z, m)
+    if spoon:
+        disc(x, y - h * .83, w * 1.35, z, m, ry=h * .18)
+        disc(x, y - h * .835, w * .95, z + .05, 'teal3', .03, ry=h * .135)
+        return
+    t = w * .30
+    pts = [(x - w * .4, head + 4), (x - w * 1.35, y - h * .74)]
+    for i in range(4):
+        c = x + (i - 1.5) * w * .78
+        pts += [(c - t, y - h * (.99 if i in (0, 3) else 1)), (c + t, y - h * .99)]
+        if i < 3:
+            pts += [(c + t, y - h * .79), (c + w * .78 - t, y - h * .79)]
+    card(pts + [(x + w * 1.35, y - h * .74), (x + w * .4, head + 4)], z, m, amp=.5)
+
+
+def bunting(a, b, sag, z, cols, n, size=17):
+    r = random.Random(n)
+    line = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + sag * 4 * t * (1 - t)) for t in (i / 24 for i in range(25))]
+    thread(line, z, 1.2)
+    for i in range(n):
+        t = (i + .7) / (n + .4)
+        x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + sag * 4 * t * (1 - t)
+        s = r.uniform(-3, 3)
+        card([(x - size * .5, y - 1), (x + size * .5, y - 1), (x + s, y + size * 1.15)], z + .02, cols[i % len(cols)], .025, .6)
+
+
+def torn(x, y, w, h, z, seed, hole='night', rim='cream'):
+    """A hole ripped in the card: a ragged pale lip round the dark."""
+    r = random.Random(seed)
+    edge = [(x + w * .5 * r.uniform(.72, 1.18) * math.cos(math.tau * i / 14), y + h * .5 * r.uniform(.72, 1.18) * math.sin(math.tau * i / 14)) for i in range(14)]
+    card(wider(edge, 4.5), z, rim, .015, .8)
+    card(edge, z + .015, hole, .012, .4)
+
+
+def patch(x, y, w, h, rot, z, m='kraftL', line='ink'):
+    """A repair, stitched on."""
+    with kit.at(X(x), Y(y), z, rot=rot):
+        card(box(800 - w / 2, 450 - h / 2, 800 + w / 2, 450 + h / 2), 0, m, .025, 1)
+        for a, b in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
+            n = round((w if a[1] == b[1] else h) / 9)
+            for i in range(n):
+                p = [(800 + (a[0] + (b[0] - a[0]) * t) * (w / 2 - 4), 450 + (a[1] + (b[1] - a[1]) * t) * (h / 2 - 4)) for t in ((i + .25) / n, (i + .75) / n)]
+                strip(*p, 1.8, .02, line, .008, 0)
+
+
+def far():
+    """The Ark on the horizon, between towers of tableware."""
+    card([(404, 418), (500, 452), (1080, 452), (1196, 404), (1166, 560), (1120, 760), (520, 760), (462, 580)], .0, 'teal4')  # hull
+    card([(418, 452), (506, 484), (1080, 484), (1189, 440), (1186, 458), (1084, 502), (504, 502), (424, 472)], .06, 'red')
+    for i in range(13):
+        disc(520 + i * 46, 530, 9, .05, 'butter', .03, 18)
+    slab(590, 410, 1000, 456, -.06, 'teal5')
+    slab(650, 366, 936, 414, -.12, 'teal4')
+    slab(706, 326, 884, 370, -.18, 'teal5')
+    slab(692, 318, 898, 330, -.10, 'teal3')
+    bits(716, 338, 7, 1, 23, 0, 17, 17, -.13)
+    bits(664, 380, 11, 1, 24, 0, 13, 19, -.07, skip=.15, seed=3)
+    bits(604, 422, 15, 1, 26, 0, 13, 17, -.01, skip=.2, seed=5)
+    for x, lean in ((640, -10), (962, 12)):  # funnels
+        card([(x - 25 + lean, 292), (x + 25 + lean, 292), (x + 30, 414), (x - 30, 414)], -.14, 'teal3')
+        card([(x - 27 + lean, 308), (x + 27 + lean, 308), (x + 27 + lean * .8, 332), (x - 27 + lean * .8, 332)], -.08, 'red')
+    bunting((432, 428), (700, 322), 22, -.02, ('red', 'cream', 'butter'), 11)
+    bunting((892, 322), (1170, 416), 22, -.02, ('butter', 'red', 'cream'), 11)
+    torn(822, 388, 30, 22, -.05, 21)
+    patch(952, 436, 44, 26, -7, .03)
+    patch(700, 389, 30, 24, 9, -.04, 'red', 'cream')
+    # left bank
+    chimney(438, 760, 52, 452, -.20, 'teal3', 'teal2')
+    shaker(344, 760, 104, 520, -.10, 'teal4', 'cream')
+    bits(316, 420, 3, 5, 21, 40, 13, 22, -.05, skip=.25, seed=8)
+    tin(236, 760, 122, 430, 0, 'teal3', 'teal2', 'cream')
+    bits(192, 384, 4, 2, 25, 36, 14, 22, .06, skip=.2, seed=9)
+    tin(132, 760, 116, 548, -.12, 'teal4', 'teal3', 'red')
+    torn(252, 356, 58, 34, .08, 5)
+    patch(350, 520, 50, 40, 12, .02)
+    bits(92, 260, 3, 3, 28, 38, 15, 23, -.06, skip=.2, seed=11)
+    # right bank
+    chimney(1166, 760, 48, 420, -.22, 'teal3', 'teal2')
+    bottle(1262, 760, 104, 546, -.10, 'teal4', 'red', 'cream')
+    mill(1372, 760, 128, 500, 0, 'teal3', 'teal2')
+    bits(1351, 520, 2, 4, 25, 38, 15, 22, .05, skip=.1, seed=13)
+    tin(1478, 760, 124, 560, -.12, 'teal4', 'teal3', 'butter')
+    torn(1384, 356, 34, 44, .10, 9)
+    patch(1262, 372, 40, 46, -10, .02, 'kraftL')
+    bits(1436, 250, 3, 3, 29, 38, 15, 23, -.06, skip=.2, seed=14)
+
+
+def loaf(x0, x1, top, base, z, m, scores, slash='teal1', seed=1):
+    """A hill with the outline of a loaf, and the baker's cuts across it."""
+    r, n = random.Random(seed), 26
+    line = [(x0 + (x1 - x0) * i / n, base - (base - top) * (max(0, math.sin(math.pi * i / n)) ** .62) * (1 + r.uniform(-.025, .025))) for i in range(n + 1)]
+    card(line + [(x1, 960), (x0, 960)], z, m, amp=0)
+    for i in range(scores):
+        x = x0 + (x1 - x0) * (i + 1) / (scores + 1)
+        k = math.sin(math.pi * (i + 1) / (scores + 1)) ** .62
+        y, h = base - (base - top) * k + 16, 46 * k
+        card([(x + 20, y), (x + 9, y + h * .52), (x - 15, y + h), (x - 7, y + h * .45)], z + .05, slash, .025, .5)
+
+
+def mid():
+    """Loaf hills, pylons and a crane."""
+    for x, h, s in ((300, 250, False), (182, 296, True), (1312, 262, True), (1432, 300, False)):
+        fork(x, 640, h, -.12, 'teal1', s)
+    for a, b in (((182, 392), (300, 432)), ((300, 432), (476, 452)), ((1312, 424), (1432, 390)), ((1126, 452), (1312, 424))):
+        thread([(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + 60 * t * (1 - t)) for t in (i / 12 for i in range(13))], -.08, 1.5, 'ink')
+    for x, way in ((476, 1), (1126, -1)):  # cranes facing each other
+        for s in (-13, 13):
+            strip((x + s, 418), (x + s * 1.3, 640), 6, -.10, 'teal1')
+        for k in range(6):
+            strip((x - 13, 430 + k * 34), (x + 13, 462 + k * 34), 4, -.07, 'teal1')
+        strip((x - way * 44, 424), (x + way * 118, 408), 9, -.05, 'rust')
+        strip((x, 392), (x + way * 118, 408), 4, -.07, 'teal1')
+        strip((x, 392), (x - way * 44, 424), 4, -.07, 'teal1')
+        slab(x - 17, 414, x + 17, 440, 0, 'rust')
+        slab(x - way * 34 - 14, 422, x - way * 34 + 14, 446, 0, 'teal1')
+        thread([(x + way * 106, 410), (x + way * 106, 446)], -.04, 1.3, 'ink')
+        kit.tor(X(x + way * 106), Y(452), -.04, .055, .016, 'brass', arc=270, start=-180)
+    loaf(-80, 520, 528, 640, -.02, 'teal3', 5, 'teal2', 2)
+    loaf(1080, 1680, 520, 640, -.02, 'teal3', 5, 'teal2', 3)
+    loaf(330, 1270, 556, 640, .06, 'teal2', 8, 'teal1', 4)
+    for x, y, w, h in ((396, 584, 58, 40), (1196, 580, 62, 42), (92, 556, 60, 44)):  # huts
+        slab(x, y, x + w, y + h, .14, 'kraft')
+        card([(x - 9, y + 3), (x + w * .45, y - 25), (x + w + 9, y + 3)], .20, 'red')
+        bits(x + 9, y + 12, 2, 1, w * .45, 0, 14, 16, .18)
+
+
+def wheat(x, y, h, lean, z, m='gold'):
+    top = (x + lean, y - h)
+    thread([(x, y), (x + lean * .3, y - h * .5), top], z, 1.7, m)
+    for i in range(5):
+        px, py = x + lean * (.62 + i * .085), y - h * (.66 + i * .085)
+        for s in (-1, 1):
+            card([(px, py), (px + s * 9, py - 5), (px + s * 8, py - 17), (px + s * 1, py - 10)], z + .02 + i * .004, m, .02, .3)
+
+
+def near():
+    """The dark front of the scenery."""
+    r = random.Random(6)
+    line = [(-80 + i * 40, 604 + 13 * math.sin(i * .9) + r.uniform(-5, 5) - 60 * abs(i / 22 - 1) ** 3) for i in range(45)]
+    card(line + [(1680, 960), (-80, 960)], 0, 'teal0', amp=0)
+    line = [(-80 + i * 40, 630 + 7 * math.sin(i * 1.3 + 1) + r.uniform(-3, 3) - 40 * abs(i / 22 - 1) ** 3) for i in range(45)]
+    card(line + [(1680, 960), (-80, 960)], .12, 'night', amp=0)
+    for x0, x1, n in ((140, 236, 5), (516, 600, 4), (1000, 1080, 4), (1372, 1470, 5)):
+        for i in range(n):
+            x = x0 + (x1 - x0) * i / (n - 1) + r.uniform(-5, 5)
+            wheat(x, 640, r.uniform(64, 98), r.uniform(-16, 16), .08)
+    for x, y, a, m in ((452, 616, 14, 'red'), (1150, 614, -16, 'butter'), (772, 622, 9, 'red')):  # tins sunk in the ground
+        with kit.at(X(x), Y(y), .06, rot=a):
+            for px0, py0, px1, py1, z, c in ((-22, -34, 22, 30, 0, 'creamD'), (-23, -16, 23, 12, .05, m), (-25, -38, 25, -30, .05, 'teal4')):
+                card(box(px0 + 800, py0 + 450, px1 + 800, py1 + 450), z, c, .04, .8)
+    for k, (x0, x1) in enumerate(((250, 420), (1186, 1352))):  # skewer fence
+        for i in range(5):
+            x = x0 + (x1 - x0) * i / 4
+            strip((x + r.uniform(-5, 5), 560 + r.uniform(-6, 6)), (x, 640), 6, .04, 'kraft')
+        thread([(x0 - 14, 582), ((x0 + x1) / 2, 590), (x1 + 14, 580)], .10, 1.5, 'twine')
+        thread([(x0 - 14, 602), ((x0 + x1) / 2, 607), (x1 + 14, 603)], .10, 1.5, 'twine')
+
+
+# ------------------------------------------------------------------ the theatre
+def floor():
+    """The stage: planks, the corrugated edge of the board under them, and the front of the box."""
+    slab(-60, 606, 1660, 680, 0, 'night', amp=0)
+    n = 16
+    for i in range(n):
+        a, b = -60 + i * 1720 / n, -60 + (i + 1) * 1720 / n
+        far_ = lambda x: 800 + (x - 800) * .90
+        card([(far_(a) + 1.5, 612), (far_(b) - 1.5, 612), (b - 2, 674), (a + 2, 674)], .03 + .03 * (i % 2), ('kraftL', 'kraft', 'kraftM')[i * 5 % 3], amp=.8)
+        for x in (a + 12, b - 12):
+            disc(800 + (x - 800) * .985, 664, 2.2, .10, 'kraftD', .01, 10)
+    slab(-60, 672, 1660, 712, .10, 'kraftD', amp=0)
+    wave = [(-60 + i * 2.5, 690 + 9.5 * math.sin(i * 2.5 / 24 * math.tau)) for i in range(690)]
+    kit.tube([(X(x), Y(y), .17) for x, y in wave], .017, 'kraftL')
+    slab(-60, 668, 1660, 677, .24, 'kraftL', .2)
+    slab(-60, 703, 1660, 712, .24, 'kraftL', .2)
+    slab(-60, 708, 1660, 960, .12, 'board', amp=0)
+    for i in range(43):  # pennants along the edge
+        x = -56 + i * 40
+        card([(x + 1, 710), (x + 39, 710), (x + 20, 734)], .20 + .02 * (i % 2), ('red', 'cream')[i % 2], .03, .7)
+    for x in range(40, 1600, 190):
+        pin(x, 884, .16, 5)
+
+
+def swag(left, right, y0, y1, n, m, rows=48, deep=.24, z=0):
+    """Folded paper between two edges, each a function of y."""
+    bm, cols = bmesh.new(), n * 2 + 1
+    grid = []
+    for j in range(rows + 1):
+        y = y0 + (y1 - y0) * j / rows
+        a, b = left(y), right(y)
+        grid.append([bm.verts.new((X(a + (b - a) * i / (cols - 1)), Y(y), z + (deep if i % 2 else 0) * min(1, abs(b - a) / 150))) for i in range(cols)])
+    for j in range(rows):
+        for i in range(cols - 1):
+            bm.faces.new((grid[j + 1][i], grid[j + 1][i + 1], grid[j][i + 1], grid[j][i]))
+    ob = kit._emit(bm, m, Matrix.Identity(4), name='folds', flat=True)
+    ob.modifiers.new('card', 'SOLIDIFY').thickness = .015
+    return ob
+
+
+def ease(t):
+    t = max(0, min(1, t))
+    return t * t * (3 - 2 * t)
+
+
+def drape(side):
+    """A curtain, tied back."""
+    f = (lambda x: x) if side < 0 else (lambda x: 1600 - x)
+    outer = lambda y: f(-46)
+    inner = lambda y: f(236 - 178 * ease((y - 20) / 420) if y < 440 else 58 + 84 * ease((y - 440) / 240))
+    a, b = (outer, inner) if side < 0 else (inner, outer)
+    swag(a, b, -30, 664, 9, 'velvet')
+    swag(a, b, 664, 690, 9, 'velvetD', 3)
+    x0, x1 = sorted((f(-46), f(68)))
+    card([(x0, 426), (x1, 432), (x1, 456), (x0, 452)], .34, 'butter')
+    card([(x0, 434), (x1, 439), (x1, 449), (x0, 445)], .39, 'gold', .02)
+    x = f(56)
+    pin(x, 444, .42, 9)
+    for i in range(5):
+        strip((x + (i - 2) * 2, 454), (x + (i - 2) * 6, 502 - abs(i - 2) * 3), 6, .40 + .01 * (i % 2), 'butter' if i % 2 else 'gold', .02)
+
+
+def panel():
+    """Half of the closed curtain, for the opening. The page squeezes it together."""
+    swag(lambda y: 0, lambda y: 830, -30, 664, 17, 'velvet', 6)
+    swag(lambda y: 0, lambda y: 830, 664, 690, 17, 'velvetD', 1)
+
+
+def valance():
+    """The top of the stage: scallops under a row of lamps."""
+    w = 104
+    for i in range(17):
+        x = -84 + i * w
+        rim = lambda g: [(x - g + 3, 10), (x + w + g - 3, 10)] + [(x + w / 2 + (w / 2 + g - 2) * math.cos(math.pi * k / 12), 36 + (34 + g) * math.sin(math.pi * k / 12)) for k in range(13)]
+        m = ('red', 'cream')[i % 2]
+        card(rim(0), .02 * (i % 2), m, amp=.6)
+        card(wider(rim(0), -9), .02 * (i % 2) + .045, ('redD', 'creamD')[i % 2], .02, .5)
+        card(wider(rim(0), -13), .02 * (i % 2) + .065, m, .02, .5)
+    slab(-60, -40, 1660, 20, .16, 'teal0', .08)
+    slab(-60, 15, 1660, 22, .22, 'gold', .05)
+    for i in range(33):
+        disc(i * 50, 2, 8.5, .24, 'butter' if i % 2 else 'cream', .06, 20)
+
+
+# ------------------------------------------------------------------ what hangs
+LETTERS = 'ADEFHINRSTV'  # HARVEST FRIENDS
+CAP, HANG = 98, 96  # height of a letter, and of the threads above it
+
+
+def letter(ch):
+    """Drawn about pixel 800, with the top of its threads at 0."""
+    def fn():
+        y = HANG + CAP / 2
+        layers = [words(ch, 800, y + 4, CAP, 0, 'teal0', 8, .06), words(ch, 800, y + 1, CAP, .09, 'red', 4, .06), words(ch, 800, y, CAP, .18, 'face', 0, .07)]
+        for ob in layers:
+            ob.data.transform(ob.matrix_basis)  # the halftone measures from the middle of the letter
+            ob.matrix_basis = Matrix.Identity(4)
+        wide = layers[2].dimensions.x * 50
+        lift = Y(y)
+        for ob in layers[2:]:
+            ob.data.transform(Matrix.Translation((0, -lift, 0)))
+            ob.matrix_basis = Matrix.Translation((0, lift, 0))
+        spots = {'A': [(0, 11)], 'I': [(0, 11)], **{c: [(-wide * .7, 12), (wide * .7, 12)] for c in 'HNTV'}}.get(ch, [(-wide * .5, 11), (wide * .5, 11)])
+        for dx, dy in spots:
+            pin(800 + dx, HANG + dy, .24, 4.4)
+            thread([(800 + dx, HANG + dy), (800 + dx * 1.02, HANG - 20), (800 + dx * 1.05, -20)], .235, 1.5)
+    return fn
+
+
+def ribbon():
+    """THE FOOD WARS, on a folded strip."""
+    for s in (-1, 1):
+        f = lambda x: 800 + s * x
+        card([(f(236), 34), (f(338), 38), (f(312), 67), (f(338), 98), (f(236), 94)], -.10, 'redD')
+        card([(f(236), 94), (f(272), 94), (f(272), 80), (f(236), 80)], -.02, 'ink')
+    card([(528, 16), (1072, 16), (1072, 82), (528, 82)], .06, 'butter')
+    card([(532, 21), (1068, 21), (1068, 77), (532, 77)], .11, 'red', .03)
+    words('The Food Wars', 800, 50, 51, .16, 'ink', 2.4, .03)
+    words('The Food Wars', 799, 48, 51, .21, 'cream', 0, .04)
+    pin(546, 49, .16, 5)
+    pin(1054, 49, .16, 5)
+
+
+def cloud(seed, m='cream', back='teal5'):
+    def fn():
+        r, base = random.Random(seed), 284
+        bumps = [(800 - 84 + i * 42 + r.uniform(-6, 6), 8 + 26 * math.sin(math.pi * (i + .5) / 5) + r.uniform(-4, 6), r.uniform(27, 36)) for i in range(5)]
+        top = lambda x: max([h + math.sqrt(q * q - (x - c) ** 2) for c, h, q in bumps if abs(x - c) < q] + [0])
+        xs = [x for x in range(680, 921, 3) if top(x) > 4]
+        pts = [(xs[0] + 8, base), (xs[0], base - 6)] + [(x, base - top(x)) for x in xs] + [(xs[-1], base - 6), (xs[-1] - 8, base)]
+        card([(x + 9, y + 11) for x, y in pts], -.08, back, amp=0)
+        card(pts, 0, m, amp=0)
+        for x in (760, 842):
+            thread([(x, -20), (x, base - 44)], .03, 1.2)
+            pin(x, base - 44, .035, 3.5)
+    return fn
+
+
+def puff():
+    card(lobes(800, 50, 27, 22, 8, 5, .2), 0, 'cream', amp=0)
+    card(lobes(803, 54, 15, 11, 7, 6, .2), .05, 'creamD', .02, 0)
+
+
+# ------------------------------------------------------------------ paper to write on
+def ticket(w, h, m, inner, notch=9, dash=None):
+    """Punched ends, like a meal ticket."""
+    def fn():
+        x0, y0, x1, y1 = 800 - w / 2, 0, 800 + w / 2, h
+        n = max(2, round(h / 24))
+        step = h / n
+        side = lambda x, way: [(x + way * notch * .8 * math.sin(math.pi * k / 6), y0 + step * (i + .5) + notch * .8 * -math.cos(math.pi * k / 6)) for i in range(n) for k in range(7)]
+        card([(x0, y0), (x1, y0)] + side(x1, -1) + [(x1, y1), (x0, y1)] + side(x0, 1)[::-1], 0, m, .07, .35)
+        a = [(x0 + 17, y0 + 7), (x1 - 17, y0 + 7), (x1 - 17, y1 - 7), (x0 + 17, y1 - 7)]
+        card([a, wider(a, -2.6)], .045, inner, .02, .3)
+    return fn
+
+
+def tag(m, line):
+    """The label at a pilot's feet, pinned to the edge of the stage."""
+    def fn():
+        x0, x1 = 800 - 88, 800 + 88
+        card([(x0 + 13, 6), (x1 - 13, 6), (x1, 19), (x1 - 2, 76), (x0 + 2, 76), (x0, 19)], 0, m, .06)
+        a = [(x0 + 17, 12), (x1 - 17, 12), (x1 - 7, 22), (x1 - 8, 70), (x0 + 8, 70), (x0 + 7, 22)]
+        card([a, wider(a, -2.2)], .04, line, .02, .3)
+        for s in (-1, 1):
+            pin(800 + s * 72, 24, .06, 4.5)
+    return fn
+
+
+def tape(x, y, w, h, rot, z):
+    r = random.Random(x)
+    with kit.at(X(x), Y(y), z, rot=rot):
+        zig = lambda s: [(s * w / 2 + (3 if i % 2 else -2), -h / 2 + h * i / 6) for i in range(7)]
+        card([(px + 800, py + 450) for px, py in zig(-1)[::-1] + zig(1)], 0, 'butter', .012, r.uniform(.2, .4))
+
+
+def bill():
+    """The card that tells about a pilot."""
+    x0, y0, x1, y1 = 800 - 440, 8, 800 + 440, 146
+    slab(x0 + 7, y0 + 8, x1 + 5, y1 + 7, -.05, 'creamD')
+    card([(x0, y0 + 2), (x1 - 24, y0 + 1), (x1, y0 + 24), (x1 + 1, y1 - 2), (x0 + 2, y1)], 0, 'cream', .06, .9)
+    card([(x1 - 25, y0 + 1), (x1 + 1, y0 + 25), (x1 - 23, y0 + 25)], .07, 'creamD', .03, .3)  # dog-ear
+    strip((950, 28), (950, 128), 2.4, .035, 'red', .01, 0)
+    tape(x0 + 14, y0 + 8, 70, 24, 38, .06)
+    tape(x0 + 18, y1 - 6, 70, 24, -40, .06)
+
+
+def page():
+    """Large sheet, stretched from its middle by the page."""
+    slab(608, 14, 1000, 312, -.05, 'creamD', amp=.6)
+    slab(600, 6, 992, 304, 0, 'cream', .06, .6)
+    a = box(613, 19, 979, 291)
+    card([a, wider(a, -2.2)], .04, 'red', .02, .2)
+    for x in (616, 976):
+        for y in (22, 288):
+            slab(x - 11, y - 11, x + 11, y + 11, .06, 'cream', .02, .2)
+            pin(x, y, .075, 5)
+
+
+def slip(m, line):
+    def fn():
+        slab(650, 5, 950, 255, 0, m, .06, .6)
+        a = box(659, 14, 941, 246)
+        card([a, wider(a, -2)], .04, line, .02, .2)
+    return fn
+
+
+def foot():
+    """The folded strip that a pilot is glued to."""
+    card([(706, 22), (724, 6), (876, 6), (894, 22)], 0, 'kraftL', .04, .6)
+    slab(704, 21, 896, 33, .10, 'kraft', .05, .6)
+
+
+# name: model, the pixels it covers, how high it floats over what is behind it (0: no shadow), ink line
+VIEW = (-40, -30, 1640, 930)
+LAYERS = {
+    'rays': (rays, (230, -240, 1370, 900), 0, 0), 'sun': (sun, (600, 130, 1000, 530), 12, 1), 'clouds': (clouds, VIEW, 14, 0),
+    'far': (far, (40, 190, 1560, 720), 12, 1), 'mid': (mid, (-40, 320, 1640, 720), 14, 1), 'near': (near, (-40, 520, 1640, 720), 12, 1),
+    'floor': (floor, (-40, 600, 1640, 930), 10, 0),
+    'drape-l': (lambda: drape(-1), (-40, -30, 260, 710), 20, 1), 'drape-r': (lambda: drape(1), (1340, -30, 1640, 710), 20, 1),
+    'panel': (panel, (-10, -30, 850, 710), 16, 0), 'valance': (valance, (-40, -30, 1640, 100), 14, 1),
+    **{'letter-' + ch.lower(): (letter(ch), (800 - 80, 0, 800 + 80, 220), 11, 1) for ch in LETTERS},
+    'ribbon': (ribbon, (440, 0, 1160, 116), 11, 1), 'cloud1': (cloud(3), (670, 0, 940, 312), 10, 1), 'cloud2': (cloud(8, 'teal5', 'teal3'), (670, 0, 940, 312), 10, 1),
+    'puff': (puff, (755, 5, 845, 95), 6, 1),
+    'tag': (tag('cream', 'teal2'), (700, 0, 900, 92), 7, 1), 'tag-on': (tag('butter', 'red'), (700, 0, 900, 92), 7, 1),
+    'go': (ticket(430, 88, 'amber', 'redD'), (570, -6, 1030, 106), 9, 1), 'stub': (ticket(206, 60, 'teal3', 'cream', 7), (686, -6, 914, 76), 7, 1),
+    'bill': (bill, (340, -10, 1260, 166), 9, 1), 'page': (page, (590, -4, 1014, 326), 12, 1),
+    'slip': (slip('creamD', 'teal2'), (640, -4, 966, 270), 6, 1), 'slip-on': (slip('butter', 'red'), (640, -4, 966, 270), 6, 1),
+    'foot': (foot, (690, 0, 910, 42), 5, 1),
+}
+
+
+# ------------------------------------------------------------------ pictures
+def blur(a, r):
+    for ax in (0, 1):
+        for _ in range(3):
+            c = np.cumsum(np.pad(a, [(r + 1, r) if i == ax else (0, 0) for i in (0, 1)]), ax)
+            a = (np.take(c, range(2 * r + 1, c.shape[ax]), ax) - np.take(c, range(c.shape[ax] - 2 * r - 1), ax)) / (2 * r + 1)
+    return a
+
+
+def under(im, sh, col=(0, 0, 0)):
+    """Put a flat colour with the alpha sh behind a picture."""
+    c, a = im[..., :3], im[..., 3]
+    out = a + sh * (1 - a)
+    k = np.maximum(out, 1e-4)[..., None]
+    return np.dstack(((c * a[..., None] + np.array(col) * (sh * (1 - a))[..., None]) / k, out))
+
+
+def shifted(a, dx, dy):
+    return np.pad(a, ((max(dy, 0), 0), (max(dx, 0), 0)))[:a.shape[0], :a.shape[1]]
+
+
+INK = (.075, .105, .105)
+SOFT = {'rays': .62, 'clouds': .62, 'panel': .75}  # large sheets that lie at the back or are only seen moving: smaller pictures, so the page is ready sooner
+if __name__ == '__main__':
+    only = opt('--only')
+    names = [n for n in LAYERS if not only or any(n == o or (o.endswith('*') and n.startswith(o[:-1])) for o in only.split(','))]
+    full = float(opt('--scale', 2))
+    to = opt('--out', os.path.join(ROOT, 'assets', 'title'))
+    os.makedirs(to, exist_ok=True)
+    raw = os.path.join(bpy.app.tempdir, 'layer.png')
+    parts = {}
+    for n in names:
+        parts[n] = kit.begin(n, 'title.')
+        LAYERS[n][0]()
+    cam = pixel.stage()
+    for name, e, soft in (('key', 3.3, 6), ('rim', .35, 20), ('kick', .5, 25)):
+        L = bpy.data.objects['stage.' + name].data
+        L.energy, L.angle = e, math.radians(soft)
+    bpy.context.scene.cycles.adaptive_threshold = .03
+    bpy.context.scene['samples'] = int(opt('--samples', 64))
+    total = 0
+    for n in names:
+        _, (x0, y0, x1, y1), lift, line = LAYERS[n]
+        for o, root in parts.items():
+            for ob in root.children_recursive:
+                ob.hide_render = o != n
+        w, h, k = x1 - x0, y1 - y0, full * SOFT.get(n, 1)
+        cam.location = ((x0 + x1) / 200 - 8, 4.5 - (y0 + y1) / 200, 40)
+        cam.data.ortho_scale = max(w, h) / 100
+        im = pixel.shoot(raw, round(w * k), round(h * k), 'beauty')
+        if line:  # the pilots have an ink line round them, so the scenery has one too
+            a, r = im[..., 3], max(1, round(line * k * .6))
+            fat = np.max([pixel._near(a, dy, dx) for dy in range(-r, r + 1) for dx in range(-r, r + 1) if dx * dx + dy * dy <= r * r + 1], 0)
+            im = under(im, fat, INK)
+        if lift:
+            a = im[..., 3]
+            im = under(im, np.clip(shifted(blur(a, max(1, round(lift * k * .22))), round(lift * k * .55), round(lift * k * .8)) * .50, 0, 1), (.03, .05, .06))
+        im = np.clip(im, 0, 1).astype(np.float32)
+        pic = bpy.data.images.new(n, im.shape[1], im.shape[0], alpha=True)
+        pic.alpha_mode = 'STRAIGHT'
+        pic.pixels.foreach_set(im[::-1].ravel())
+        pic.filepath_raw, pic.file_format = os.path.join(to, n + '.webp'), 'WEBP'
+        pic.save(quality=84)
+        bpy.data.images.remove(pic)
+        size = os.path.getsize(os.path.join(to, n + '.webp'))
+        total += size
+        print('SHOT', n, size // 1024, 'KB', flush=True)
+    print('TITLE', len(names), total // 1024, 'KB')
