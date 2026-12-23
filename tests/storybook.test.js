@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { S, E, END, PAGES, TEXT, SIZE, OLD, GLOW, BULBS, FULL, DYING, LAST, SHUT, BULB, BANG, lights, dies, pageAt, says } from '../src/ui/book/kit.js';
+import { S, E, END, PAGES, TEXT, SIZE, OLD, GLOW, BULBS, FULL, DYING, LAST, SHUT, FALL, BULB, BANG, lights, dies, pageAt, says } from '../src/ui/book/kit.js';
 import { CUTS, SAWN, FED, DAYS, night, LESSON, FOUND, ROWS, TOP, NAMED, wakes, GEAR, SEA, FOLDS, CALLED, DOORS, SHOTS } from '../src/ui/book/pages.js';
 import { CUES, Sounds, score } from '../src/ui/book/sound.js';
 import { STILLS } from '../src/ui/storybook.js';
@@ -45,6 +45,14 @@ test('what happens on a page of the storybook happens while it is open', () => {
   assert.ok(SHUT - LAST >= 10, 'it stays dark for a moment before the curtain falls');
   for (let i = 0; i < BULB; i++) assert.ok(lights(i) <= FULL && dies(i) >= DYING && dies(i) <= LAST);
   assert.deepEqual(Array.from({ length: BULB }, (_, i) => i).filter(i => dies(i) === LAST), [16]); // one last bulb, in the middle
+});
+
+test('the curtain of the title begins where the one of the book ends', () => {
+  assert.ok(FALL >= 15 && SHUT + FALL < END, 'it falls slowly, and is down before the title comes');
+  const css = read('theatre.css'), dim = +read('src/ui/storybook.js').match(/const house = b => `brightness\(\$\{key\(b, \[LAST - 9, 1\], \[LAST, ([\d.]+)\]\)/)[1];
+  assert.ok(Math.abs(1 - dim - +css.match(/@keyframes dark \{ from \{ opacity: ([\d.]+)/)[1]) < .001, 'the light jumps');
+  const [wide, tall] = OLD.panel, webp = readFileSync(new URL('../assets/title/panel.webp', import.meta.url)), at = webp.indexOf('VP8X') + 12, ratio = (webp.readUIntLE(at + 3, 3) + 1) / (webp.readUIntLE(at, 3) + 1); // without a height of its own the sheet keeps its shape
+  for (const name of ['gather', 'gather-right']) assert.ok(Math.abs(+css.match(new RegExp(`@keyframes ${name} \\{ from \\{ transform: [^;]*scale\\(1, ([\\d.]+)\\)`))[1] - tall / (wide * ratio)) < .002, 'its hem jumps');
 });
 
 test('the ground of a page never lies on top of the leaf that is turning', () => {

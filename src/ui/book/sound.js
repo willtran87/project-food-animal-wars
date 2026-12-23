@@ -17,7 +17,7 @@ export const CUES = [
   [S[5] + PLUGGED, 'clack'], ...LESSON.flatMap(([turn, tap, eats], i) => [[turn, 'swish'], [tap, 'clack'], [tap + 1, 'click', 6 + i], [eats - 6, 'swish'], [eats, 'crunch'], [eats + 2, 'crunch']]), [GEAR, 'clack'], [SEA, 'page', .5], [SEA + 3, 'swish'], ...[0, 1, 2, 3].map(i => [LESSON[2][1] + 1 + i * 2, 'blip', i]), [FOUND, 'boom', .8], [FOUND + 1, 'ding'],
   ...Object.values(FOLDS).flatMap((t, i) => [[S[6] + t, 'page', .3], [S[6] + t + 3, 'clank', i]]), [S[6] + CALLED, 'thud'], [BANG, 'boom', 1.2], ...DOORS.map((t, i) => [S[6] + t + 3, 'clank', 7 + i]),
   ...SHOTS.map((b, i) => [b, 'boom', .7 - i * .16]), ...Array.from({ length: BULB }, (_, i) => dies(i)).filter((b, i, all) => all.indexOf(b) === i).map((b, i) => [b, 'tick', i]),
-  [SHUT, 'cloth'],
+  [SHUT, 'cloth', 2],
 ];
 
 // ------------------------------------------------------------------ the music
@@ -94,7 +94,7 @@ export class Sounds {
     s.buffer = buf; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, at); f.frequency.exponentialRampToValueAtTime(f1, at + long); g.gain.value = vol;
     s.connect(f).connect(g).connect(to); s.start(at);
   }
-  cloth() { this.rustle(.9, 500, 1100, .5, .5); }
+  cloth(k = 1) { this.rustle(.9 * k, 500, 1100, .5 / k, .5); } // twice as slow is half as loud
   page(k) { this.rustle(.75 * k, 900, 3200, .55, .6); this.rustle(.12, 4200, 2600, .3, 1, this.c.currentTime + .6 * k); }
   pop(i) { this.rustle(.09, 2600 + i * 120, 1500, .5, 1); this.tone('triangle', 210 + i * 26, 130 + i * 18, .09, .22); }
   thud() { this.rustle(.12, 320, 160, 1, .8); this.tone('triangle', 130, 62, .14, .45); }
@@ -116,5 +116,6 @@ export class Sounds {
   tick() { this.rustle(.03, 2400, 1500, .5, 3); this.tone('triangle', 300, 190, .09, .1); }
   spark(i) { const f = 523 * 2 ** ([0, 2, 4, 7, 9][i % 5] / 12 + Math.floor(i / 5)); this.tone('triangle', f, f, .16, .05); }
   boom(k) { this.rustle(.7, 420, 70, 1.1 * k, .5); this.tone('sine', 120, 34, .55, .6 * k); this.rustle(.12, 2600, 700, .5 * k, .7); }
-  stop() { const { c } = this; for (const g of [this.out, this.box]) g.gain.setTargetAtTime(0, c.currentTime, .05); setTimeout(() => c.close(), 300); }
+  /** soft: after so many seconds a third is left of it. */
+  stop(soft = .05) { const { c } = this; for (const g of [this.out, this.box]) g.gain.setTargetAtTime(0, c.currentTime, soft); setTimeout(() => c.close(), soft * 6000); }
 }

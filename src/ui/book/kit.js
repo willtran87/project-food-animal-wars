@@ -4,7 +4,7 @@ import { h } from '../dom.js';
 // ------------------------------------------------------------------ the timetable, in tenths of a second
 export const BEAT = 100; // ms
 export const OPEN = 34; // the cover opens
-const LONG = [106, 94, 114, 94, 106, 92, 109]; // how long each page stands. It is read aloud, so to speak: first the sentence, then what happens, then a moment to look
+const LONG = [106, 94, 114, 94, 106, 92, 122]; // how long each page stands. It is read aloud, so to speak: first the sentence, then what happens, then a moment to look
 export const FOLD = 4, TURN = 14; // a page folds down, its leaf turns
 /** Page n stands up at S[n] and folds down at E[n]. Then its leaf turns. In front of the last page the curtain falls instead. */
 export const S = [0], E = [0];
@@ -14,8 +14,8 @@ export const pageAt = b => Math.max(1, S.findLastIndex((_, n) => n && b >= (n ==
 
 // page 3: the plug goes in, the bread browns, the light runs out along the cable to the bulbs of the theatre
 export const CABLE = S[3] + 16, PLUG = S[3] + 32, TOAST = S[3] + 36, DING = S[3] + 46, GLOW = S[3] + 49, BULBS = S[3] + 64, FULL = S[3] + 80;
-// page 7: the bulbs go out again, from both ends, the last one in the middle. A moment of darkness, and the curtain falls; it opens on the title
-export const SHUT = END - 9, DYING = S[7] + 30, LAST = SHUT - 14;
+// page 7: the bulbs go out again, from both ends, the last one in the middle. A moment of darkness, and the curtain falls, slowly; it opens on the title
+export const FALL = 18, SHUT = END - FALL - 4, DYING = S[7] + 30, LAST = SHUT - 14;
 export const BULB = 33, lights = i => BULBS + Math.round(Math.min(i, 32 - i) * (FULL - BULBS) / 16), dies = i => i === 16 ? LAST : DYING + Math.round(Math.min(i, 32 - i) * (LAST - 9 - DYING) / 15);
 export const BANG = S[6] + 60; // the machine on page 6 salutes
 

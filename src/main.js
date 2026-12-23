@@ -6,7 +6,7 @@ import { loadArt } from './ui/art.js';
 import { Bench, rationCard } from './ui/bench.js';
 import { Battle } from './ui/battle.js';
 import { Title, loadTitle } from './ui/title.js';
-import { Opening } from './ui/opening.js';
+import { Opening, MELT } from './ui/opening.js';
 import { Finale } from './ui/finale.js';
 import { tear } from './ui/tear.js';
 import { openManual } from './ui/panels.js';
@@ -27,9 +27,9 @@ const app = {
 
   go(screen) { this.screen?.unmount(); hideTip(); this.screen = screen; screen.mount(); },
 
-  title() { this.run = null; this.go(new Title(this, read(SAVE))); },
+  title(melt) { this.run = null; this.go(new Title(this, read(SAVE), melt)); },
   /** How the food wars began. It comes by itself once, and again from the settings. */
-  story() { this.go(new Opening(this, () => { this.settings.seenStory = true; this.saveSettings(); this.title(); })); },
+  story() { this.go(new Opening(this, () => { this.settings.seenStory = true; this.saveSettings(); this.title(MELT); })); },
   /** The pilot who filled a ration card gets a service star on the next run. */
   begin(cls, seed, pack) { const star = !!read(AWARD); write(AWARD, null); this.run = R.newRun(cls, seed, pack, star); this.save(); this.go(new Bench(this)); this.scout(); if (!this.settings.seenManual) { this.settings.seenManual = true; this.saveSettings(); openManual(cls); } },
   resume(run) {

@@ -32,11 +32,11 @@ function spread(pack) {
 let opened = false; // the curtain opens once, not on every way back to the title
 
 export class Title extends Show {
-  /** saved: the run that can be continued, if there is one. */
-  constructor(app, saved) { super(app); this.saved = saved; }
+  /** saved: the run that can be continued, if there is one. melt: after the storybook, how long its last picture takes to melt away. Then the curtain opens slowly, out of the dark, and the music comes from far away. */
+  constructor(app, saved, melt = 0) { super(app); this.saved = saved; this.melt = melt; }
 
   mount() {
-    const { app, saved } = this, still = app.settings.still;
+    const { app, saved, melt } = this, still = app.settings.still, shut = melt || !opened, long = melt ? 5600 : 2600;
     this.pups = Object.keys(CLASSES).filter(id => SKINS[id]).map(id => new Puppet(id)); // a pilot without pictures can't go on stage yet
     this.troupe = new Troupe(this.pups.map(p => p.id));
     this.letters = [...NAME.toLowerCase().replace(' ', '')].map((c, i) => {
@@ -52,7 +52,7 @@ export class Title extends Show {
     this.bill = h('div.playbill', { 'aria-hidden': 'true' });
     const cast = this.cast(), spot = this.pups.map(p => parseFloat(p.btn.style.left) + 120);
     this.crowd = new Crowd(spot.slice(1).map((x, i) => (x + spot[i]) / 2));
-    const el = h(`div.screen.theatre.title${still ? '.still' : opened ? '' : '.opening'}`,
+    const el = h(`div.screen.theatre.title${still ? '.still' : shut ? '.opening' : ''}${melt ? '.gently' : ''}`,
       scene, this.crowd.el,
       layer('floor'),
       sheets['drape-l'], sheets['drape-r'],
@@ -65,13 +65,15 @@ export class Title extends Show {
       h('div.tickets',
         saved ? h('button.cut-ticket', { onclick: () => { sfx('click'); app.resume(saved); } }, h('b', 'Continue'), h('span', `${CLASSES[saved.cls].name}, round ${saved.round}`))
           : h('p.lead', h('b', 'Pick a pilot'), 'Pack your racks, fuse your gear, and let the frame do the fighting.'),
-        h('button.cut-stub', { onclick: () => openManual() }, 'Field manual'), h('button.cut-stub', { onclick: () => openSettings(app) }, 'Settings')));
+        h('button.cut-stub', { onclick: () => openManual() }, 'Field manual'), h('button.cut-stub', { onclick: () => openSettings(app) }, 'Settings')),
+      melt ? h('i.p-dark') : null);
     this.choose(this.pups.find(p => p.id === saved?.cls) || this.pups[0]);
-    this.raise(el, 2600);
-    setTimeout(() => this.pups.forEach(p => p.warmUp().catch(() => {})), opened ? 300 : 3600); // without those pictures they dance facing right
+    this.raise(el, long, new Promise(done => setTimeout(done, melt)));
+    setTimeout(() => this.pups.forEach(p => p.warmUp().catch(() => {})), shut ? long + 1000 : 300); // without those pictures they dance facing right
     opened = true;
-    playMusic();
+    playMusic(melt ? 6 : 0);
   }
+  raised() { if (this.melt) for (const a of this.el.getAnimations({ subtree: true })) a.playbackRate = .5; }
   unmount() { stopMusic(); super.unmount(); }
 
   /** The pilots side by side with equal gaps, smaller once they no longer fit. */
@@ -104,7 +106,7 @@ export class Title extends Show {
     this.pups.forEach(q => q.btn.classList.toggle('on', q === p));
     const c = CLASSES[p.id];
     this.bill.replaceChildren(h('div', h('h2', c.name), h('p', c.blurb)), h('div.starts', h('h3', `${c.packs.length} starting packs`), h('div', ...c.packs.map(([[id]]) => h('span', itemImg(id, 0, 64 / Math.max(shape(id).w, shape(id).h)))))));
-    if (this.el && !this.app.settings.still) this.bill.animate([{ transform: 'scaleX(.06) rotate(-1deg)' }, { transform: 'scaleX(.7) rotate(-.6deg)' }, { transform: 'scaleX(1.02) rotate(.4deg)' }, { transform: 'none' }], { duration: 300, easing: 'steps(3)' }); // turned over
+    if (this.el && !this.app.settings.still && !this.el.classList.contains('opening')) this.bill.animate([{ transform: 'scaleX(.06) rotate(-1deg)' }, { transform: 'scaleX(.7) rotate(-.6deg)' }, { transform: 'scaleX(1.02) rotate(.4deg)' }, { transform: 'none' }], { duration: 300, easing: 'steps(3)' }); // turned over
   }
 
   step(t) {

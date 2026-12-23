@@ -2,7 +2,7 @@
 // the show; book/kit.js the timetable, book/pages.js what stands on the seven pages, book/sound.js what is heard.
 // It moves like the title, ten steps a second, and every step follows from its number alone: draw(120) is always the same picture.
 import { h } from './dom.js';
-import { S, E, END, OPEN, FOLD, PAGES, BANG, BEAT, PLUG, CABLE, GLOW, BULBS, FULL, DYING, LAST, SHUT, BULB, TEXT, SIZE, OLD, Page, cable, cut, dies, flipped, frame, key, light, lights, net, pageAt, put, run, says, show } from './book/kit.js';
+import { S, E, END, OPEN, FOLD, PAGES, BANG, BEAT, PLUG, CABLE, GLOW, BULBS, FULL, DYING, LAST, SHUT, FALL, BULB, TEXT, SIZE, OLD, Page, cable, cut, dies, flipped, frame, key, light, lights, net, pageAt, put, run, says, show } from './book/kit.js';
 import { FILL, FOUND, KNOT, WIRES, PLUGGED, SHOTS, night } from './book/pages.js';
 import { CUES, Sounds, popping } from './book/sound.js';
 
@@ -39,12 +39,12 @@ export class Storybook {
     this.cues = [...CUES, ...popping(this.pages)];
 
     // dusk falls with page 3 and lifts as the bulbs come on; the nights of page 2; and the last evening
-    const gloom = every(h('div.gloom'), (el, b) => put(el, { opacity: Math.max(night(b) * .34, b < E[6] ? key(b, [E[2] + FOLD, 0], [S[3] + 6, .5], [GLOW, .5], [BULBS, .34], [FULL, .1], [FULL + 2, 0]) : key(b, [E[6] + FOLD, 0], [S[7] + 4, .22], [DYING, .3], [LAST - 9, .66], [LAST - 1, .68], [LAST, .9], [SHUT + 4, .9], [SHUT + 7, 0])).toFixed(2) }));
+    const gloom = every(h('div.gloom'), (el, b) => put(el, { opacity: Math.max(night(b) * .34, b < E[6] ? key(b, [E[2] + FOLD, 0], [S[3] + 6, .5], [GLOW, .5], [BULBS, .34], [FULL, .1], [FULL + 2, 0]) : key(b, [E[6] + FOLD, 0], [S[7] + 4, .22], [DYING, .3], [LAST - 9, .66], [LAST - 1, .68], [LAST, .9])).toFixed(2) }));
     const blaze = every(h('div.blaze'), (el, b) => put(el, { opacity: key(b, [BULBS, 0], [FULL - 1, .6], [FULL, 1.6], [FULL + 5, 1], [DYING, 1], [LAST - 9, .1], [LAST, 0]).toFixed(2) }));
     const bulbs = () => Array.from({ length: BULB }, (_, i) => { const one = cut('bulb'), on = lights(i), off = dies(i);
       return every(h('div.lampion', { style: `left:${i * 50}px;top:16px` }, one), (el, b) => { const lit = b >= on && b < off && b !== off - 2 - i % 3; frame(one, lit ? 1 : 0); el.classList.toggle('on', lit); }); });
-    // the curtain opens on the book and falls after page 7, when the front of the stage is dark too. The title begins behind a closed curtain in full light
-    const house = b => `brightness(${key(b, [LAST - 9, 1], [LAST, .45], [SHUT + 3, .45], [SHUT + 8, 1]).toFixed(2)})`, width = b => b < 14 ? key(b, [1, 1], [3, .9], [9, .06], [10, .03], [11, 0]) : key(b, [SHUT - 1, 0], [SHUT, .06], [SHUT + 5, .92], [SHUT + 7, 1]);
+    // the curtain opens on the book and falls after page 7, when the front of the stage is dark too. It stays dark: the title begins behind the same curtain and brings the light back
+    const house = b => `brightness(${key(b, [LAST - 9, 1], [LAST, .45]).toFixed(2)})`, width = b => b < 14 ? key(b, [1, 1], [3, .9], [9, .06], [10, .03], [11, 0]) : (1 - Math.cos(Math.PI * key(b, [SHUT - 1, 0], [SHUT + FALL, 1]))) / 2;
     const curtain = [-1, 1].map(s => every(cut('panel', s < 0 ? -10 : 750, -30), (el, b) => { const w = width(b); show(el, w > 0); put(el, { filter: house(b), transformOrigin: s < 0 ? '0 50%' : '100% 50%', transform: `scaleX(${(s < 0 ? w : -w).toFixed(3)})${s < 0 ? '' : ' translateX(100%)'}` }); }));
 
     // the strip with the story
@@ -170,8 +170,17 @@ export class Storybook {
   }
   /** To the next page: the one that is open folds down first. */
   next() { const n = pageAt(this.beat); if (n < PAGES) this.play(E[n]); else this.finish(); }
-  finish() { this.stop(); if (!this.done) this.draw(END); this.end(); }
+  finish() { this.stop(.3); if (!this.done) this.draw(END); this.end(); }
   end() { this.running = false; if (this.done) return this.done(); this.clear(); this.button('again', 'Watch it again', () => this.play()).focus(); }
-  stop() { this.uncover(); cancelAnimationFrame(this.raf); this.running = false; this.sound?.stop(); this.sound = null; }
-  unmount() { this.stop(); removeEventListener('keydown', this.keys); this.el.remove(); }
+  /** soft: how gently the sound goes, see Sounds.stop. */
+  stop(soft) { this.uncover(); cancelAnimationFrame(this.raf); this.running = false; this.sound?.stop(soft); this.sound = null; }
+  /** melt: for so many milliseconds the last picture melts away over the screen that comes next. */
+  unmount(melt = 0) {
+    this.stop(.3);
+    removeEventListener('keydown', this.keys);
+    if (!melt || !this.el.isConnected) return this.el.remove();
+    this.el.inert = true;
+    this.el.classList.add('leaving');
+    this.el.animate({ opacity: [1, 0] }, { duration: melt, easing: 'ease-in-out', fill: 'forwards' }).onfinish = () => this.el.remove();
+  }
 }

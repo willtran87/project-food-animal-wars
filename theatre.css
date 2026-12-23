@@ -128,6 +128,18 @@
 .opening .tickets > * { animation: slide .5s 1.45s cubic-bezier(.25, 1.2, .5, 1) backwards; }
 @keyframes slide { from { transform: translateY(190px); } }
 
+/* after the storybook, whose curtain fell in the dark: the light comes up slowly, and nothing bounces. title.js plays all of it at half speed */
+.p-dark { position: absolute; inset: 0; background: #000; visibility: hidden; }
+.opening .p-dark { animation: dark 1.8s .1s ease-in-out both; } /* until it is light, no click reaches the pilots behind the curtain */
+@keyframes dark { from { opacity: .55; visibility: visible; } to { opacity: 0; visibility: hidden; } } /* as dark as the last picture of the book */
+.theatre.opening.gently .p-panel { transform-origin: 0 0; animation-name: gather; animation-timing-function: cubic-bezier(.5, 0, .3, 1); }
+.theatre.opening.gently .p-panel.right { transform-origin: 50% 0; animation-name: gather-right; }
+@keyframes gather { from { transform: scale(1, 1.149); } to { transform: scale(.03, 1); } } /* the curtain of the book is longer: 850 px instead of 740 */
+@keyframes gather-right { from { transform: translateX(0) scale(1, 1.149); } to { transform: translateX(-417px) scale(.03, 1); } }
+.opening.gently .scene .sheet, .opening.gently .p-letter, .opening.gently .p-ribbon, .opening.gently .puppet { animation-timing-function: cubic-bezier(.25, 1.1, .5, 1); }
+.opening.gently .p-beam, .opening.gently .p-pool.day { animation: beam .5s 1.9s ease-in-out backwards; }
+@keyframes beam { from { opacity: 0; } }
+
 /* ---- the end of a run: the last pilot in the middle, between the ration card and the pack */
 .soloist { position: absolute; left: 0; top: 0; transform-origin: 800px 648px; }
 .soloist canvas { position: absolute; }
