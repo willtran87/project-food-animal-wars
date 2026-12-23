@@ -57,7 +57,7 @@ export class Title extends Show {
       layer('floor'),
       sheets['drape-l'], sheets['drape-r'],
       ...this.beams,
-      h('h1', { 'aria-label': 'Harvest Friends: The Food Wars' }, ...this.letters, this.ribbon), // the sign is wider than the opening, so it hangs in front of the curtain
+      h('h1', { 'aria-label': 'Harvest Friends: Food Wars' }, ...this.letters, this.ribbon), // the sign is wider than the opening, so it hangs in front of the curtain
       this.pool,
       h('div.cast', ...cast),
       layer('panel', 'left'), layer('panel', 'right'), sheets.valance, this.lamps,

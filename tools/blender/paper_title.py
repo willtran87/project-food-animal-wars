@@ -552,17 +552,17 @@ def letter(ch):
 
 
 def ribbon():
-    """THE FOOD WARS, on a folded strip."""
+    """FOOD WARS, on a folded strip."""
+    half = 210  # of the strip, to the fold
     for s in (-1, 1):
-        f = lambda x: 800 + s * x
-        card([(f(236), 34), (f(338), 38), (f(312), 67), (f(338), 98), (f(236), 94)], -.10, 'redD')
-        card([(f(236), 94), (f(272), 94), (f(272), 80), (f(236), 80)], -.02, 'ink')
-    card([(528, 16), (1072, 16), (1072, 82), (528, 82)], .06, 'butter')
-    card([(532, 21), (1068, 21), (1068, 77), (532, 77)], .11, 'red', .03)
-    words('The Food Wars', 800, 50, 51, .16, 'ink', 2.4, .03)
-    words('The Food Wars', 799, 48, 51, .21, 'cream', 0, .04)
-    pin(546, 49, .16, 5)
-    pin(1054, 49, .16, 5)
+        f = lambda x: 800 + s * (half + x)
+        card([(f(-36), 34), (f(66), 38), (f(40), 67), (f(66), 98), (f(-36), 94)], -.10, 'redD')
+        card([(f(-36), 94), (f(0), 94), (f(0), 80), (f(-36), 80)], -.02, 'ink')
+        pin(f(-18), 49, .16, 5)
+    card([(800 - half, 16), (800 + half, 16), (800 + half, 82), (800 - half, 82)], .06, 'butter')
+    card([(804 - half, 21), (796 + half, 21), (796 + half, 77), (804 - half, 77)], .11, 'red', .03)
+    words('Food Wars', 800, 50, 51, .16, 'ink', 2.4, .03)
+    words('Food Wars', 799, 48, 51, .21, 'cream', 0, .04)
 
 
 def cloud(seed, m='cream', back='teal5'):
