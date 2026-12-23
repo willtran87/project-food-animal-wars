@@ -63,7 +63,7 @@ export class MechBattle extends Battle {
   /** Seconds until a blow lands. Damage without a swing comes from an accessory, and some mechs have rockets for that. */
   launch(e) {
     if (e.from !== undefined) return this.arena.flight(1 - e.side, e.from);
-    const u = !e.tag && this.fight.sides[e.by]?.by.get(e.uid);
+    const u = e.tag ? null : this.fight.sides[e.by]?.by.get(e.uid);
     if (u?.def.weapon) return this.arena.flight(e.by, e.uid);
     return u && e.k === 'hurt' ? this.arena.rockets(e.by, (e.n + e.soak) / this.fight.sides[e.side].maxHp, e.block) : .1;
   }

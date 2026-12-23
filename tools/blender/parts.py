@@ -192,6 +192,16 @@ def chevrons(x, y, z, w, h, n, m='ink', slant=.35, d=.012):
             poly([(a + s * .1, y - h / 2), (a + s * .6, y - h / 2), (min(a + s * .6 + k, x + w / 2), y + h / 2), (min(a + s * .1 + k, x + w / 2), y + h / 2)], z, d, m, bevel=0)
 
 
+def eye(x, y, z, r, iris='gAmber', white='white', look=(0, 0), lid=None, pupil='ink'):
+    """An eyeball. look: where it is looking; lid: material of a drooping eyelid."""
+    ball(x, y, z, (r, r, r * .7), white)
+    ball(x + look[0] * r * .3, y + look[1] * r * .3, z + r * .46, (r * .6, r * .6, r * .32), iris)
+    ball(x + look[0] * r * .4, y + look[1] * r * .4, z + r * .68, (r * .3, r * .34, r * .16), pupil)
+    shine(x - r * .28, y + r * .34, z + r * .86, r * .2, r * .13, 30)
+    if lid:
+        lathe([(r * 1.12, -r * .1), (r * .95, r * .5), (r * .4, r * .98), (.01, r * 1.06)], lid, x=x, y=y, z=z, axis='y', soft=True)
+
+
 def bun(skin, pleats=True, eyes='ink', mouth=True, blush='fleshL', drip='lime', glint='white'):
     """The body every dumpling shares: a sagging ball of dough with a pleated crown and a small face."""
     fuse(skin, (0, -.1, .16, (.84, .68, .3)), (0, .26, .22, (.48, .42, .28)), (0, .56, .24, (.18, .16, .16)), voxel=.034)

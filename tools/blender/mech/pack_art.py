@@ -34,7 +34,13 @@ GEAR = """hardtack colander coil kiln wishbone spore whetstone chip butter peach
     warhelm reactive carapace thrusters brinicle fermenter dice fusion timer mother punchcard mealpass cooler magnet slop coupons stew sealed patchtoast patchberry patchsushi fleetpass
     straytag ratking queen pudding smoked truffle cobbler firewater marrowbroth phoenix crunch nighteye hotroe proofer anchor brood spur cistern riptide
     frame3 frame10 envelope hotline ironstomach prickly knifework longreach coldchain overtime rackdeal tasting lastorders doublecrust nightshift slowsimmer
-    boil frostlid iceplate bloodplate stompers butchers bloodling ironling mochi fondue tonic bloomsight gunner""".split()
+    boil frostlid iceplate bloodplate stompers butchers bloodling ironling mochi fondue tonic bloomsight gunner
+    prizecrate mysterydrop cactus moonlit spoiledshell pressurehelm crownroast caddy crook brothcore whistle flourgolem brass samovar stockpot lens spoiledheart sugar second slowcooker
+    cookie fflasks fshadows fhaste fplenty fchance flife fskies firon fbeasts loosescrap snowcone contract servicestar dumplet popimp devilegg cockatrice larder hermit magpie jackalope
+    feastbird potato jelly thing steamling kingling pricklypear alaska biscuit brothflask consomme storm briquette livecoal rancid gus
+    blood4 blood5 rime4 rime5 adrenal4 adrenal5 venom4 venom5 nerve1 nerve2 nerve3 nerve4 nerve5
+    fullload redkitchen freshdaily deepscrounge seconds encore seasoned comfort chefskiss fullkit basicissue openbar dumplingweek organdonor stockmaster smashjar graveyard haggler
+    shielddrill stalebread sharpening whisperer cando longsimmer""".split()
 # weapon: cells, camera direction, how far it is turned: 0 points right, 90 points up
 SIDE, FLAT = (-1, -.12, .28), (-1, 0, .10)
 WEAPONS = {
@@ -47,6 +53,11 @@ WEAPONS = {
     'skillet': ((2, 2), FLAT, 45), 'flambe': ((2, 2), FLAT, 45), 'saw': ((2, 2), FLAT, 45), 'splicer': ((2, 2), (-1, 0, .35), 45), 'talons': ((2, 2), (-1, 0, .35), 135),
     'glaive': ((1, 3), FLAT, 90), 'carvers': ((1, 3), FLAT, 90), 'filleter': ((1, 4), FLAT, 90), 'crackers': ((2, 1), (-1, -.1, .3), 0), 'rotbore': ((1, 4), (-.5, 0, 1), 90),
     'spiker': ((2, 1), (-1, -.10, .28), 0), 'fourleaf': ((2, 1), (-1, -.10, .28), 0), 'nightshade': ((2, 1), (-1, -.10, .28), 0),
+    'mop': ((1, 4), FLAT, 90), 'lighter': ((1, 2), FLAT, 90), 'conch': ((1, 2), FLAT, 90), 'lash': ((1, 4), FLAT, 90), 'bloodletter': ((1, 3), FLAT, 90), 'freezerfang': ((1, 3), FLAT, 90),
+    'brothdrinker': ((1, 3), FLAT, 90), 'blackthorn': ((1, 3), FLAT, 90), 'ladle': ((1, 4), FLAT, 90), 'venomladle': ((1, 4), FLAT, 90), 'everflame': ((1, 3), FLAT, 90),
+    'ghostshiv': ((1, 2), FLAT, 90), 'arccutter': ((1, 4), FLAT, 90), 'blackout': ((1, 4), FLAT, 90), 'oyster': ((1, 4), FLAT, 90),
+    'cathedral': ((1, 4), FLAT, 90), 'layersaber': ((1, 3), FLAT, 90), 'artichoke': ((2, 3), FLAT, 90), 'carvingstation': ((3, 3), FLAT, 90), 'mutineer': ((1, 2), FLAT, 90),
+    'gourd': ((2, 2), (-1, -.3, .2), 45), 'liondance': ((2, 3), FLAT, 80), **{k: ((1, 1), (-1, -.45, .3), 45) for k in ('can', 'peabomb', 'expired', 'flashfry')},
     'buckler': ((2, 2), None, 40),
 }
 if ONLY:
@@ -81,7 +92,7 @@ def weather(m, rusty=(.54, .64), clean=(), dim={}):
     t = m.node_tree
     b = next((n for n in t.nodes if n.type == 'BSDF_PRINCIPLED'), None)
     kind = m.name.split('.')[-1]
-    if not b or kind in ('glass', 'ice'):
+    if not b or kind in ('glass', 'gelatine', 'ice'):
         return
     new, link = t.nodes.new, t.links.new
 

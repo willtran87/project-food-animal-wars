@@ -10,7 +10,7 @@ import { Battle } from './ui/battle.js';
 import { openManual, openSettings } from './ui/panels.js';
 import { setVolume, sfx } from './ui/sound.js';
 
-const SAVE = 'ark-pilots.run', PREFS = 'ark-pilots.settings';
+const SAVE = 'ark-pilots.run', PREFS = 'ark-pilots.settings', AWARD = 'ark-pilots.award';
 const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const write = (key, v) => { try { v == null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode: play on without saving */ } };
 
@@ -24,7 +24,8 @@ const app = {
   go(screen) { this.screen?.unmount(); hideTip(); this.screen = screen; screen.mount(); },
 
   title() { this.run = null; this.go(new Title()); },
-  begin(cls, seed, pack) { this.run = R.newRun(cls, seed, pack); this.save(); this.go(new Bench(this)); this.scout(); if (!this.settings.seenManual) { this.settings.seenManual = true; this.saveSettings(); openManual(cls); } },
+  /** The pilot who filled a ration card gets a service star on the next run. */
+  begin(cls, seed, pack) { const star = !!read(AWARD); write(AWARD, null); this.run = R.newRun(cls, seed, pack, star); this.save(); this.go(new Bench(this)); this.scout(); if (!this.settings.seenManual) { this.settings.seenManual = true; this.saveSettings(); openManual(cls); } },
   resume(run) {
     this.run = run;
     const off = ['shop', 'fight', 'next'].includes(run.phase) ? R.unload(run) : [];
@@ -48,6 +49,7 @@ const app = {
   scout() { const run = this.run; theater().then(t => t.prepare(R.buildOf(run), opponent(run))).catch(e => console.warn('The mechs are not ready yet.', e)); },
   settle(battle) {
     const run = this.run, result = battle.fight.over, phase = R.resolve(run, result);
+    if (phase === 'won') write(AWARD, true);
     this.save();
     const title = result === 'draw' ? 'Both frames went down' : result === 0 ? 'Round won' : 'Round lost';
     const sub = result === 'draw' ? 'A draw counts as a win.' : result === 0 ? `${battle.foe.call} is out after ${battle.fight.t.toFixed(1)}s.` : `${battle.foe.call} broke through after ${battle.fight.t.toFixed(1)}s. One core burned.`;
@@ -86,7 +88,7 @@ class Muster {
 }
 
 /** A starting pack as it will lie on the bench. */
-function spread(pack, C = 58) {
+function spread(pack, C = 47) {
   const at = pack.map(([id, x, y, r]) => ({ id, x, y, r, ...pick(shape(id, r)) })), x0 = Math.min(...at.map(p => p.x)), y0 = Math.min(...at.map(p => p.y));
   const w = Math.max(...at.map(p => p.x + p.w)) - x0, ht = Math.max(...at.map(p => p.y + p.h)) - y0;
   return h('div.spread', h('div', { style: `width:${w * C}px;height:${ht * C}px` }, ...at.map((p, i) => h(`div${i ? '' : '.main-rack'}`, { style: `left:${(p.x - x0) * C}px;top:${(p.y - y0) * C}px;width:${p.w * C}px;height:${p.h * C}px` }, itemImg(p.id, p.r, C)))));
@@ -98,7 +100,7 @@ class Title {
     const saved = read(SAVE);
     this.views = Object.keys(CLASSES).map(c => new PilotView(c, 0, 384));
     const picks = Object.entries(CLASSES).map(([id, c], i) => h('button.pick', { onclick: () => { sfx('click'); this.start(id, saved); } },
-      this.views[i].el, h('h2', c.name), h('p', c.blurb), h('div.kit', ...c.packs.map(([[id]]) => itemImg(id, 0, 17)), h('span', 'Two starting packs'))));
+      this.views[i].el, h('h2', c.name), h('p', c.blurb), h('div.kit', ...c.packs.map(([[id]]) => itemImg(id, 0, 15)), h('span', 'Three starting packs'))));
     this.el = h('div.screen.title',
       h('h1', 'Ark Pilots', h('span', 'Backpack Wars')),
       h('p.lead', 'Pack your racks, fuse your gear, and let the frame do the fighting.'),
@@ -121,9 +123,10 @@ class Title {
     const going = saved && ['shop', 'fight', 'next'].includes(saved.phase);
     const shut = modal(h('div.choose', h('h2', `${CLASSES[cls].name}: choose a starting pack`),
       h('p', going ? `This replaces your saved ${CLASSES[saved.cls].name} run in round ${saved.round}.` : 'The rack with the gold outline is what your mech wears its weapons from. It stays with you for the whole run.'),
-      h('div.duo', ...CLASSES[cls].packs.map((pack, k) => h('button.core', { onclick: () => { sfx('click'); shut(); app.begin(cls, seed, k); } }, spread(pack), h('h3', ITEMS[pack[0][0]].name),
-        h('div.text', ...describe(pack[0][0]).slice(2).map(([, t]) => h('p', ...rich(t))),
-          h('p', h('b', 'Comes with '), list([...pack.slice(1).filter(([id]) => ITEMS[id].type !== 'bag').map(([id]) => ITEMS[id].name), pack.filter(([id]) => id === 'crate').length === 2 ? 'two crates' : 'a crate'])))))),
+      h('div.duo.trio', ...CLASSES[cls].packs.map((pack, k) => h('button.core', { onclick: () => { sfx('click'); shut(); app.begin(cls, seed, k); } }, spread(pack), h('h3', ITEMS[pack[0][0]].name),
+        h('div.text', ...pack.length < 2 ? [h('p', 'One of the other two starting racks, more racks around it and gear, all by chance. Everything lands ready to fight.')] : [
+          ...describe(pack[0][0]).slice(2).map(([, t]) => h('p', ...rich(t))),
+          h('p', h('b', 'Comes with '), list([...pack.slice(1).filter(([id]) => ITEMS[id].type !== 'bag').map(([id]) => ITEMS[id].name), pack.filter(([id]) => id === 'crate').length === 2 ? 'two crates' : 'a crate']))])))),
       going && h('div.acts', h('button.plain', { onclick: () => shut() }, 'Keep my run'))), { wide: true });
   }
   unmount() { this.el.remove(); }

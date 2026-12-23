@@ -30,7 +30,7 @@ function bare(root) {
 export class Arena {
   /** frames: the mechs to have ready at the start, one for each side. */
   constructor(frames = ['toast', 'toast']) {
-    this.files = {}; this.kit = {}; this.crew = [{}, {}]; this.mechs = []; this.queue = Promise.resolve();
+    this.files = {}; this.kit = {}; this.crew = [{}, {}]; this.mechs = []; this.thrown = []; this.queue = Promise.resolve();
     for (const n of [...frames.map(f => FRAMES[f].file), ...WARM.map(gearFile)]) this.file(n); // these download while the hangar is built
     this.view = createView(42);
     this.scene = this.view.scene; this.camera = this.view.camera;
@@ -127,6 +127,8 @@ export class Arena {
     m.plan = plan;
     if (m.wears !== key) { m.wears = key; m.equip(this.kit, plan.slots); this.fx.sparks(m.chest, V(0, 1, 0), 30, HOT, { speed: 9 }); this.hangar.puff(m.chest, { size: 3, grow: 1.4, life: .7, alpha: .22 }); }
     this.meltGoal = 0; this.block = [0, 0];
+    for (const q of this.thrown) this.scene.remove(q.p);
+    this.thrown = [];
   }
   /** Where on the mech an item is. Nothing for a weapon that the mech does not wear. */
   slot(side, uid) { return this.mechs[side].plan.of.get(uid); }
@@ -138,6 +140,7 @@ export class Arena {
       const m = this.mechs[i], ease = 1 - Math.exp(-dt * 5), fx = m.fx, hp = Math.max(0, s.hp) / s.maxHp;
       for (const slot in m.gear) {
         const g = m.gear[slot], u = s.by.get(m.plan.slots[slot].uid), full = u.cd ? u.p : 0;
+        g.spent = u.gone;
         g.wind = m.dead > .2 || s.stun > 0 ? g.wind * (1 - ease) : clamp((full - .4) / .5, 0, 1);
       }
       fx.Frost.value = lerp(fx.Frost.value, Math.min(.6, s.st.frost * .09), ease);
@@ -203,6 +206,22 @@ export class Arena {
     if (g) (SHOTS[g.id] || shell)(this, m, g, slot, from, to, dir);
     else this.support(from, to, melee);
     return .1;
+  }
+  /** Throw the thing itself: it leaves the hand and tumbles over to the opponent. */
+  toss(g, from, to, time, high) {
+    const o = g.model.clone(), p = new THREE.Group(), k = g.holder.getWorldScale(V()).x * g.holder.children[0].scale.y;
+    o.visible = true; o.position.set(0, 0, -g.W.tip[3]); p.add(o); p.scale.setScalar(k); p.position.copy(from); g.holder.getWorldQuaternion(p.quaternion);
+    this.scene.add(p); g.away = .5;
+    this.thrown.push({ p, from: from.clone(), to: to.clone(), t: 0, time, high, axis: V(to.z - from.z, 0, from.x - to.x).normalize().negate() });
+  }
+  fly(dt) {
+    for (const q of this.thrown) {
+      const k = Math.min(1, (q.t += dt) / q.time);
+      q.p.position.lerpVectors(q.from, q.to, k).add(V(0, q.high * 4 * k * (1 - k), 0));
+      q.p.rotateOnWorldAxis(q.axis, dt * 17);
+      if (k === 1) this.scene.remove(q.p);
+    }
+    this.thrown = this.thrown.filter(q => q.t < q.time);
   }
   /** Support fire comes from behind the mech, outside the picture. */
   offstage(side) { const s = side ? 1 : -1; return this.mechs[side].chest.add(V(s * (15 + Math.random() * 4), 8 + Math.random() * 5, -7 + Math.random() * 5)); }
@@ -314,7 +333,7 @@ export class Arena {
       }
     });
     this.fx.jets(this.mechs);
-    this.hangar.tick(dt); this.fx.tick(dt);
+    this.fly(dt); this.hangar.tick(dt); this.fx.tick(dt);
     this.melt = lerp(this.melt, this.meltGoal, 1 - Math.exp(-real * 1.2));
     this.hangar.key.color.copy(this.tone.key).lerp(RGB(1, .3, .16), this.melt * .75);
     this.hangar.sky.color.copy(this.tone.sky).lerp(RGB(1, .2, .1), this.melt * .8);

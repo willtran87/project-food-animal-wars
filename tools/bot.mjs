@@ -6,7 +6,10 @@ import { Fight, rng } from '../src/core/fight.js';
 import * as R from '../src/core/run.js';
 
 /** What shop gear is worth to a bot in round 1, on top of what it does in a fight. It fades to nothing by round 12. */
-const EARNS = { tipjar: .12, magnet: .12, punchcard: .08, mealpass: .08, cooler: .12, coupons: .1, overtime: .12, rackdeal: .06, tasting: .05, patchtoast: .05, patchberry: .05, patchsushi: .05, fleetpass: .05 };
+const EARNS = { tipjar: .12, magnet: .12, punchcard: .08, mealpass: .08, cooler: .12, coupons: .1, overtime: .12, rackdeal: .06, tasting: .05, patchtoast: .05, patchberry: .05, patchsushi: .05, fleetpass: .05,
+  straytag: .05, contract: .02, freshdaily: .03, deepscrounge: .08, dumplingweek: .06, organdonor: .06, haggler: .04, smashjar: .03, whisperer: .02 };
+/** What opens into something else, or grows up later. A fight can't show that. */
+const OPENS = { cookie: .1, snowcone: .13, devilegg: .08 };
 /** Pots and sealed rations need a plan. The bots have none. */
 const NEVER = new Set(['slop', 'stew', 'sealed']);
 
@@ -83,7 +86,7 @@ function spotForBag(bags, bag) {
 export class Bot {
   constructor(cls, seed) {
     this.rand = rng(seed * 7919 + 17);
-    this.run = R.newRun(cls, seed, this.rand() < .5 ? 0 : 1);
+    this.run = R.newRun(cls, seed, [0, 0, 0, 1, 1, 1, 2][Math.floor(this.rand() * 7)]);
     this.taste = {};
     this.bold = .6 + this.rand() * .8;
   }
@@ -92,7 +95,7 @@ export class Bot {
     const all = this.run.items.concat(this.run.stash);
     return [this.run.items.filter(isBag), all.filter(i => !isBag(i))];
   }
-  earns(id) { return (EARNS[id] || 0) * Math.max(0, 12 - this.run.round) / 11; }
+  earns(id) { return (EARNS[id] || 0) * Math.max(0, 12 - this.run.round) / 11 + (OPENS[id] || 0); }
   build(items) { return { cls: this.run.cls, hp: R.HEALTH[this.run.round - 1], round: this.run.round, items }; }
 
   /** Mean hull margin against the panel, -1..1. */

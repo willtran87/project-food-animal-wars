@@ -1,5 +1,5 @@
 import { ITEMS, CLASSES, RARITY, RECIPES } from '../data/items.js';
-import { describe, describeSocket, STATUS, TYPES, PLACES } from '../core/text.js';
+import { describe, describeSocket, tagsOf, STATUS, TYPES, PLACES } from '../core/text.js';
 import { placeOf } from '../core/arms.js';
 import { keeps, sellValue } from '../core/run.js';
 import { itemImg } from './art.js';
@@ -30,7 +30,7 @@ export function rich(text) {
   return text.split(/(\{\w+\})/).filter(Boolean).map(part => {
     const m = part.match(/^\{(\w+)\}$/);
     if (!m) return part;
-    if (m[1] === 'star') return icon('star');
+    if (m[1] === 'star' || m[1] === 'dia') return icon(m[1]);
     return h(`span.kw.kw-${m[1]}`, icon(m[1]), STATUS[m[1]][0]);
   });
 }
@@ -64,9 +64,10 @@ export function card(it, opt = {}) {
     for (const m of text.matchAll(/\{(\w+)\}/g)) if (STATUS[m[1]] && !['hull', 'charge', 'armor'].includes(m[1])) seen.add(m[1]);
     return h('p', where && h('em', where + ': '), ...rich(text));
   });
-  const from = RECIPES.find(r => r.out === it.id);
+  const from = RECIPES.find(r => r.out === it.id), egg = !opt.brief && d.fx.find(f => f.hatches)?.hatches, left = egg && egg.after - (it.age || 0);
   return h(`div.card.r-${d.rarity}`,
-    h('header', h('h3', d.name), h('div.kind', `${RARITY[d.rarity].name} ${TYPES[d.type].toLowerCase()}${placeOf(it.id) ? `, ${PLACES[placeOf(it.id)]}` : ''}`), d.cls && h('div.kind', `${CLASSES[d.cls].name} gear`)),
+    h('header', h('h3', d.name), h('div.kind', `${RARITY[d.rarity].name} ${TYPES[d.type].toLowerCase()}${placeOf(it.id) ? `, ${PLACES[placeOf(it.id)]}` : ''}`), d.cls && h('div.kind', `${CLASSES[d.cls].name} gear`),
+      tagsOf(d).length > 0 && h('div.kinds', ...tagsOf(d).map(t => h('span', t)))),
     !opt.brief && portrait(it.id),
     d.weapon && h('div.stats',
       stat('damage', 'damage', `${d.dmg[0]}–${d.dmg[1]}`), stat('charge', 'charge', d.charge || 'free'),
@@ -79,6 +80,7 @@ export function card(it, opt = {}) {
     seen.size > 0 && h('dl', ...[...seen].flatMap(k => [h('dt', ...rich(`{${k}}`)), h('dd', STATUS[k][1])])),
     !opt.brief && from && !d.gland && h('div.uses', icon('fuse'), h('span', `Made from ${names(from.parts)}${from.keep.length ? `, next to ${names(from.keep)}` : ''}`)),
     !opt.brief && recipesWith(it.id, opt.have),
+    egg && h('div.note', `Hatches ${left > 1 ? `in ${left} rounds` : 'after this battle'} if it stays racked.`),
     opt.note && h('div.note', opt.note),
     !keeps(it) && !opt.brief && h('footer', icon('scrap'), `Sells for ${sellValue(it)}`));
 }

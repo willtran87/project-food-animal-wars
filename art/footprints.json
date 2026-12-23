@@ -35,6 +35,18 @@
   "name": "Ration Tin",
   "bag": true
  },
+ "prizecrate": {
+  "w": 2,
+  "h": 2,
+  "name": "Prize Crate",
+  "bag": true
+ },
+ "mysterydrop": {
+  "w": 2,
+  "h": 2,
+  "name": "Mystery Drop",
+  "bag": true
+ },
  "shellrack": {
   "w": 3,
   "h": 2,
@@ -221,6 +233,162 @@
   "name": "Filleting Blade",
   "bag": false
  },
+ "mop": {
+  "w": 1,
+  "h": 4,
+  "name": "Galley Mop",
+  "bag": false
+ },
+ "lighter": {
+  "w": 1,
+  "h": 2,
+  "name": "Grill Lighter",
+  "bag": false
+ },
+ "conch": {
+  "w": 1,
+  "h": 2,
+  "name": "Conch Club",
+  "bag": false
+ },
+ "lash": {
+  "w": 1,
+  "h": 4,
+  "name": "Barbed Lash",
+  "bag": false
+ },
+ "bloodletter": {
+  "w": 1,
+  "h": 3,
+  "name": "Bloodletter",
+  "bag": false
+ },
+ "ladle": {
+  "w": 1,
+  "h": 4,
+  "name": "Soup Ladle",
+  "bag": false
+ },
+ "freezerfang": {
+  "w": 1,
+  "h": 3,
+  "name": "Freezer Fang",
+  "bag": false
+ },
+ "brothdrinker": {
+  "w": 1,
+  "h": 3,
+  "name": "Brothdrinker",
+  "bag": false
+ },
+ "everflame": {
+  "w": 1,
+  "h": 3,
+  "name": "Everflame Brand",
+  "bag": false
+ },
+ "venomladle": {
+  "w": 1,
+  "h": 4,
+  "name": "Venom Ladle",
+  "bag": false
+ },
+ "ghostshiv": {
+  "w": 1,
+  "h": 2,
+  "name": "Ghost Shiv",
+  "bag": false
+ },
+ "arccutter": {
+  "w": 1,
+  "h": 4,
+  "name": "Arc Cutter",
+  "bag": false
+ },
+ "oyster": {
+  "w": 1,
+  "h": 4,
+  "name": "Oyster Rapier",
+  "bag": false
+ },
+ "blackout": {
+  "w": 1,
+  "h": 4,
+  "name": "Blackout Cutter",
+  "bag": false
+ },
+ "cathedral": {
+  "w": 1,
+  "h": 4,
+  "name": "Cathedral Lance",
+  "bag": false
+ },
+ "layersaber": {
+  "w": 1,
+  "h": 3,
+  "name": "Layer Cake Saber",
+  "bag": false
+ },
+ "blackthorn": {
+  "w": 1,
+  "h": 3,
+  "name": "Blackthorn Fang",
+  "bag": false
+ },
+ "artichoke": {
+  "w": 2,
+  "h": 3,
+  "name": "Artichoke Flail",
+  "bag": false
+ },
+ "carvingstation": {
+  "w": 3,
+  "h": 3,
+  "name": "Carving Station",
+  "bag": false
+ },
+ "mutineer": {
+  "w": 1,
+  "h": 2,
+  "name": "Mutineer's Knife",
+  "bag": false
+ },
+ "gourd": {
+  "w": 2,
+  "h": 2,
+  "name": "Gourd Wrecker",
+  "bag": false
+ },
+ "liondance": {
+  "w": 2,
+  "h": 3,
+  "name": "Lion Dance Blade",
+  "bag": false
+ },
+ "can": {
+  "w": 1,
+  "h": 1,
+  "name": "Dented Can",
+  "bag": false
+ },
+ "peabomb": {
+  "w": 1,
+  "h": 1,
+  "name": "Frozen Pea Bomb",
+  "bag": false
+ },
+ "expired": {
+  "w": 1,
+  "h": 1,
+  "name": "Expired Can",
+  "bag": false
+ },
+ "flashfry": {
+  "w": 1,
+  "h": 1,
+  "name": "Flashfry Can",
+  "bag": false
+ },
  "buckler": {
   "w": 2,
   "h": 2,
@@ -321,6 +489,36 @@
   "w": 2,
   "h": 1,
   "name": "Butcher's Gauntlets",
+  "bag": false
+ },
+ "cactus": {
+  "w": 2,
+  "h": 2,
+  "name": "Cactus Bulwark",
+  "bag": false
+ },
+ "moonlit": {
+  "w": 2,
+  "h": 3,
+  "name": "Moonlit Bulkhead",
+  "bag": false
+ },
+ "spoiledshell": {
+  "w": 2,
+  "h": 3,
+  "name": "Spoiled Carapace",
+  "bag": false
+ },
+ "pressurehelm": {
+  "w": 2,
+  "h": 1,
+  "name": "Pressure Cooker Helm",
+  "bag": false
+ },
+ "crownroast": {
+  "w": 2,
+  "h": 2,
+  "name": "Crown Roast",
   "bag": false
  },
  "whetstone": {
@@ -491,6 +689,144 @@
   "name": "Sourdough Mother",
   "bag": false
  },
+ "caddy": {
+  "w": 2,
+  "h": 2,
+  "name": "Can Caddy",
+  "bag": false
+ },
+ "crook": {
+  "w": 1,
+  "h": 4,
+  "name": "Drover's Hook",
+  "bag": false
+ },
+ "brothcore": {
+  "w": 1,
+  "h": 1,
+  "name": "Broth Core",
+  "bag": false
+ },
+ "whistle": {
+  "w": 3,
+  "h": 1,
+  "name": "Steam Whistle",
+  "bag": false
+ },
+ "flourgolem": {
+  "w": 2,
+  "h": 1,
+  "name": "Flour Golem",
+  "bag": false
+ },
+ "brass": {
+  "w": 3,
+  "h": 1,
+  "name": "Mess Hall Brass",
+  "bag": false
+ },
+ "samovar": {
+  "w": 1,
+  "h": 2,
+  "name": "Wishing Samovar",
+  "bag": false
+ },
+ "stockpot": {
+  "w": 2,
+  "h": 2,
+  "name": "Stockpot Heart",
+  "bag": false
+ },
+ "lens": {
+  "w": 1,
+  "h": 1,
+  "name": "Tasting Lens",
+  "bag": false
+ },
+ "spoiledheart": {
+  "w": 2,
+  "h": 2,
+  "name": "Spoiled Heart",
+  "bag": false
+ },
+ "sugar": {
+  "w": 2,
+  "h": 1,
+  "name": "Sugar Crystal",
+  "bag": false
+ },
+ "second": {
+  "w": 1,
+  "h": 1,
+  "name": "Second Seating",
+  "bag": false
+ },
+ "slowcooker": {
+  "w": 1,
+  "h": 1,
+  "name": "Slow Cooker",
+  "bag": false
+ },
+ "cookie": {
+  "w": 1,
+  "h": 1,
+  "name": "Fortune Cookie",
+  "bag": false
+ },
+ "fflasks": {
+  "w": 1,
+  "h": 1,
+  "name": "Fortune of Flasks",
+  "bag": false
+ },
+ "fshadows": {
+  "w": 1,
+  "h": 1,
+  "name": "Fortune of Shadows",
+  "bag": false
+ },
+ "fhaste": {
+  "w": 1,
+  "h": 1,
+  "name": "Fortune of Haste",
+  "bag": false
+ },
+ "fplenty": {
+  "w": 1,
+  "h": 1,
+  "name": "Fortune of Plenty",
+  "bag": false
+ },
+ "fchance": {
+  "w": 1,
+  "h": 1,
+  "name": "Fortune of Chance",
+  "bag": false
+ },
+ "flife": {
+  "w": 1,
+  "h": 1,
+  "name": "Fortune of Long Life",
+  "bag": false
+ },
+ "fskies": {
+  "w": 1,
+  "h": 1,
+  "name": "Fortune of Clear Skies",
+  "bag": false
+ },
+ "firon": {
+  "w": 1,
+  "h": 1,
+  "name": "Fortune of Iron",
+  "bag": false
+ },
+ "fbeasts": {
+  "w": 1,
+  "h": 1,
+  "name": "Fortune of Beasts",
+  "bag": false
+ },
  "tipjar": {
   "w": 1,
   "h": 2,
@@ -545,6 +881,30 @@
   "name": "Sealed Rations",
   "bag": false
  },
+ "loosescrap": {
+  "w": 1,
+  "h": 1,
+  "name": "Loose Scrap",
+  "bag": false
+ },
+ "snowcone": {
+  "w": 1,
+  "h": 2,
+  "name": "Snow Cone Stand",
+  "bag": false
+ },
+ "contract": {
+  "w": 1,
+  "h": 1,
+  "name": "Supply Contract",
+  "bag": false
+ },
+ "servicestar": {
+  "w": 1,
+  "h": 1,
+  "name": "Service Star",
+  "bag": false
+ },
  "patchtoast": {
   "w": 1,
   "h": 1,
@@ -593,10 +953,82 @@
   "name": "Scrambler Parasite",
   "bag": false
  },
+ "dumplet": {
+  "w": 1,
+  "h": 1,
+  "name": "Dumplet",
+  "bag": false
+ },
  "dumpling": {
   "w": 2,
   "h": 2,
   "name": "Slime Dumpling",
+  "bag": false
+ },
+ "popimp": {
+  "w": 2,
+  "h": 2,
+  "name": "Popcorn Imp",
+  "bag": false
+ },
+ "devilegg": {
+  "w": 2,
+  "h": 2,
+  "name": "Devil Egg",
+  "bag": false
+ },
+ "cockatrice": {
+  "w": 2,
+  "h": 2,
+  "name": "Devil Cockatrice",
+  "bag": false
+ },
+ "larder": {
+  "w": 2,
+  "h": 2,
+  "name": "Larder Golem",
+  "bag": false
+ },
+ "hermit": {
+  "w": 2,
+  "h": 1,
+  "name": "Hermit Crab",
+  "bag": false
+ },
+ "magpie": {
+  "w": 2,
+  "h": 2,
+  "name": "Kitchen Magpie",
+  "bag": false
+ },
+ "jackalope": {
+  "w": 2,
+  "h": 2,
+  "name": "Jackalope Roast",
+  "bag": false
+ },
+ "feastbird": {
+  "w": 2,
+  "h": 2,
+  "name": "Bird of Feasts",
+  "bag": false
+ },
+ "potato": {
+  "w": 2,
+  "h": 2,
+  "name": "Couch Potato",
+  "bag": false
+ },
+ "jelly": {
+  "w": 2,
+  "h": 2,
+  "name": "Jelly Cube",
+  "bag": false
+ },
+ "thing": {
+  "w": 2,
+  "h": 1,
+  "name": "Thing in the Fridge",
   "bag": false
  },
  "ratking": {
@@ -627,6 +1059,18 @@
   "w": 2,
   "h": 2,
   "name": "Mochi Dumpling",
+  "bag": false
+ },
+ "steamling": {
+  "w": 2,
+  "h": 2,
+  "name": "Steam Dumpling",
+  "bag": false
+ },
+ "kingling": {
+  "w": 3,
+  "h": 2,
+  "name": "King Dumpling",
   "bag": false
  },
  "hardtack": {
@@ -701,6 +1145,24 @@
   "name": "Royal Cobbler",
   "bag": false
  },
+ "pricklypear": {
+  "w": 1,
+  "h": 2,
+  "name": "Prickly Pear",
+  "bag": false
+ },
+ "alaska": {
+  "w": 2,
+  "h": 2,
+  "name": "Baked Alaska",
+  "bag": false
+ },
+ "biscuit": {
+  "w": 1,
+  "h": 2,
+  "name": "Spiced Biscuit Man",
+  "bag": false
+ },
  "thermos": {
   "w": 1,
   "h": 2,
@@ -755,6 +1217,24 @@
   "name": "Phoenix Broth",
   "bag": false
  },
+ "brothflask": {
+  "w": 1,
+  "h": 2,
+  "name": "Broth Flask",
+  "bag": false
+ },
+ "consomme": {
+  "w": 1,
+  "h": 2,
+  "name": "Clear Consommé",
+  "bag": false
+ },
+ "storm": {
+  "w": 2,
+  "h": 1,
+  "name": "Bottled Storm",
+  "bag": false
+ },
  "blood1": {
   "w": 1,
   "h": 1,
@@ -770,7 +1250,19 @@
  "blood3": {
   "w": 1,
   "h": 1,
+  "name": "Ripe Blood Gland",
+  "bag": false
+ },
+ "blood4": {
+  "w": 1,
+  "h": 1,
   "name": "Grotesque Blood Gland",
+  "bag": false
+ },
+ "blood5": {
+  "w": 1,
+  "h": 1,
+  "name": "Monstrous Blood Gland",
   "bag": false
  },
  "rime1": {
@@ -788,7 +1280,19 @@
  "rime3": {
   "w": 1,
   "h": 1,
+  "name": "Ripe Rime Gland",
+  "bag": false
+ },
+ "rime4": {
+  "w": 1,
+  "h": 1,
   "name": "Grotesque Rime Gland",
+  "bag": false
+ },
+ "rime5": {
+  "w": 1,
+  "h": 1,
+  "name": "Monstrous Rime Gland",
   "bag": false
  },
  "adrenal1": {
@@ -806,7 +1310,19 @@
  "adrenal3": {
   "w": 1,
   "h": 1,
+  "name": "Ripe Adrenal Gland",
+  "bag": false
+ },
+ "adrenal4": {
+  "w": 1,
+  "h": 1,
   "name": "Grotesque Adrenal Gland",
+  "bag": false
+ },
+ "adrenal5": {
+  "w": 1,
+  "h": 1,
+  "name": "Monstrous Adrenal Gland",
   "bag": false
  },
  "venom1": {
@@ -824,7 +1340,73 @@
  "venom3": {
   "w": 1,
   "h": 1,
+  "name": "Ripe Venom Gland",
+  "bag": false
+ },
+ "venom4": {
+  "w": 1,
+  "h": 1,
   "name": "Grotesque Venom Gland",
+  "bag": false
+ },
+ "venom5": {
+  "w": 1,
+  "h": 1,
+  "name": "Monstrous Venom Gland",
+  "bag": false
+ },
+ "nerve1": {
+  "w": 1,
+  "h": 1,
+  "name": "Budding Nerve Gland",
+  "bag": false
+ },
+ "nerve2": {
+  "w": 1,
+  "h": 1,
+  "name": "Swollen Nerve Gland",
+  "bag": false
+ },
+ "nerve3": {
+  "w": 1,
+  "h": 1,
+  "name": "Ripe Nerve Gland",
+  "bag": false
+ },
+ "nerve4": {
+  "w": 1,
+  "h": 1,
+  "name": "Grotesque Nerve Gland",
+  "bag": false
+ },
+ "nerve5": {
+  "w": 1,
+  "h": 1,
+  "name": "Monstrous Nerve Gland",
+  "bag": false
+ },
+ "briquette": {
+  "w": 1,
+  "h": 1,
+  "name": "Charcoal Briquette",
+  "bag": false
+ },
+ "livecoal": {
+  "w": 1,
+  "h": 1,
+  "name": "Live Coal",
+  "bag": false
+ },
+ "rancid": {
+  "w": 1,
+  "h": 1,
+  "name": "Rancid Crystal",
+  "bag": false
+ },
+ "gus": {
+  "w": 1,
+  "h": 1,
+  "name": "Gallstone Gus",
   "bag": false
  },
  "butter": {
@@ -1197,6 +1779,150 @@
   "w": 1,
   "h": 1,
   "name": "Last Orders",
+  "bag": false
+ },
+ "fullload": {
+  "w": 1,
+  "h": 1,
+  "name": "Full Load",
+  "bag": false
+ },
+ "redkitchen": {
+  "w": 1,
+  "h": 1,
+  "name": "Red Kitchen",
+  "bag": false
+ },
+ "freshdaily": {
+  "w": 1,
+  "h": 1,
+  "name": "Fresh Daily",
+  "bag": false
+ },
+ "deepscrounge": {
+  "w": 1,
+  "h": 1,
+  "name": "Deep Scrounge",
+  "bag": false
+ },
+ "seconds": {
+  "w": 1,
+  "h": 1,
+  "name": "Seconds for Everyone",
+  "bag": false
+ },
+ "encore": {
+  "w": 1,
+  "h": 1,
+  "name": "Encore Service",
+  "bag": false
+ },
+ "seasoned": {
+  "w": 1,
+  "h": 1,
+  "name": "Seasoned Steel",
+  "bag": false
+ },
+ "comfort": {
+  "w": 1,
+  "h": 1,
+  "name": "Comfort Food",
+  "bag": false
+ },
+ "chefskiss": {
+  "w": 1,
+  "h": 1,
+  "name": "Chef's Kiss",
+  "bag": false
+ },
+ "fullkit": {
+  "w": 1,
+  "h": 1,
+  "name": "Full Kit",
+  "bag": false
+ },
+ "basicissue": {
+  "w": 1,
+  "h": 1,
+  "name": "Basic Issue",
+  "bag": false
+ },
+ "openbar": {
+  "w": 1,
+  "h": 1,
+  "name": "Open Bar",
+  "bag": false
+ },
+ "dumplingweek": {
+  "w": 1,
+  "h": 1,
+  "name": "Dumpling Week",
+  "bag": false
+ },
+ "organdonor": {
+  "w": 1,
+  "h": 1,
+  "name": "Organ Donor",
+  "bag": false
+ },
+ "stockmaster": {
+  "w": 1,
+  "h": 1,
+  "name": "Stock Master",
+  "bag": false
+ },
+ "smashjar": {
+  "w": 1,
+  "h": 1,
+  "name": "Smash the Jar",
+  "bag": false
+ },
+ "graveyard": {
+  "w": 1,
+  "h": 1,
+  "name": "Graveyard Shift",
+  "bag": false
+ },
+ "haggler": {
+  "w": 1,
+  "h": 1,
+  "name": "Haggler",
+  "bag": false
+ },
+ "shielddrill": {
+  "w": 1,
+  "h": 1,
+  "name": "Shield Drill",
+  "bag": false
+ },
+ "stalebread": {
+  "w": 1,
+  "h": 1,
+  "name": "Stale Bread",
+  "bag": false
+ },
+ "sharpening": {
+  "w": 1,
+  "h": 1,
+  "name": "Sharpening Course",
+  "bag": false
+ },
+ "whisperer": {
+  "w": 1,
+  "h": 1,
+  "name": "Critter Whisperer",
+  "bag": false
+ },
+ "cando": {
+  "w": 1,
+  "h": 1,
+  "name": "Can Do",
+  "bag": false
+ },
+ "longsimmer": {
+  "w": 1,
+  "h": 1,
+  "name": "Long Simmer",
   "bag": false
  },
  "doublecrust": {

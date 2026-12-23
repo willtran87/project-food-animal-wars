@@ -183,7 +183,7 @@ export class Mech {
     const holder = new THREE.Group(), flip = new THREE.Group(), model = kit[id].clone(true);
     flip.scale.setScalar(F.size[id] ?? F.size[kind] ?? 1); flip.scale.x *= m; model.position.set(0, 0, 0); model.quaternion.identity();
     holder.add(flip); flip.add(model);
-    const g = { id, slot, side: m, holder, model, W, move: MOVES[W.move], held: W.held, up: this.skates ? 1 : 0, aimed: 0, recoil: 0, wind: 0, t: 1, from: 0, wound: 0, press: 0, close: 0, len: .5, rate: 0, barrel: model.getObjectByName('barrel'), spin: model.getObjectByName(id + 'Spin') || model.getObjectByName(id + 'Bit') };
+    const g = { id, slot, side: m, holder, model, W, move: MOVES[W.move], held: W.held, up: this.skates ? 1 : 0, aimed: 0, recoil: 0, wind: 0, t: 1, from: 0, wound: 0, press: 0, close: 0, whip: 0, away: 0, spent: false, len: .5, rate: 0, barrel: model.getObjectByName('barrel'), spin: model.getObjectByName(id + 'Spin') || model.getObjectByName(id + 'Bit') };
     if (g.barrel) g.rest = g.barrel.position.clone();
     if (gun) { const [x, y, z] = F.gun; holder.position.set(-x * m, y, z); this.n.torso.add(holder); }
     else { const [x, y, z] = kind === 'sleeve' ? F.wrist : F.grip; holder.position.set(-x * m, y, z); this.n['fore' + slot.at(-1)].add(holder); }
@@ -409,11 +409,22 @@ export class Mech {
     }
     for (const g of this.hands) if (g.held) { // a rifle: hangs low, comes up to aim, and jumps back when it fires
       const s = g.slot.at(-1), hold = 1 - Math.max(this.dead * .85, this.stun * .4), { low, up } = g.held;
-      g.recoil *= damp(9); g.aimed = Math.max(0, g.aimed - dt); g.up = lerp(g.up, this.skates && !this.bow || g.aimed > 0 ? 1 : 0, 1 - damp(g.aimed ? 14 : 3));
+      g.recoil *= damp(9); g.aimed = Math.max(0, g.aimed - dt); g.up = lerp(g.up, this.skates && !this.bow && !g.spent || g.aimed > 0 ? 1 : 0, 1 - damp(g.aimed ? 14 : 3));
       const dir = i => { const v = V(...low[i]).lerp(V(...up[i]), g.up); v.x *= g.side; v.y += g.recoil * .16; return v.normalize().applyAxisAngle(V(0, 1, 0), this.aim.yaw * g.up * .8); };
       turn(n['arm' + s], point(r['fore' + s].p, dir(0)), hold);
       turn(n['fore' + s], point(fist(-g.side), dir(1)), hold);
       const aimed = o => this.target ? this.target.clone().sub(o.getWorldPosition(V())).applyQuaternion(body.clone().invert()).normalize() : V(0, -this.aim.pitch, 1).applyAxisAngle(V(0, 1, 0), this.aim.yaw);
+      if (g.held.toss) { // the can leaves the hand, and there is another one in it a moment later or never again
+        g.away = Math.max(0, g.away - dt); g.model.visible = !g.away && !g.spent;
+        const whip = g.aimed > .8;
+        g.whip = lerp(g.whip, whip ? 1 : 0, 1 - damp(whip ? 30 : 5));
+        const way = i => { const v = V(...low[i]).lerp(V(...up[i]), g.up).lerp(V(...g.held.toss[i]), g.whip); v.x *= g.side; return v.normalize().applyAxisAngle(V(0, 1, 0), this.aim.yaw * g.up * .8); };
+        turn(n['arm' + s], point(r['fore' + s].p, way(0)), hold);
+        turn(n['fore' + s], point(fist(-g.side), way(1)), hold);
+        g.holder.quaternion.copy(g.holder.parent.getWorldQuaternion(Q()).invert().multiply(point(V(0, 0, 1), way(2))));
+        g.holder.updateWorldMatrix(false, true);
+        continue;
+      }
       if (g.held.worn) {
         turn(n['fore' + s], point(fist(-g.side), dir(1).lerp(aimed(n['fore' + s]).add(V(0, g.recoil * .08, 0)), g.up)), hold);
         g.holder.quaternion.copy(basis(fist(-g.side), V(...this.frame.guard.row).multiply(V(1, -g.side, -g.side))));

@@ -480,7 +480,7 @@ def _():
 
 # ------------------------------------------------------------------ glands: each tier is bigger and stranger
 def _gland(tier):
-    return (.72, .86, .98)[tier - 1]
+    return (.62, .74, .84, .92, .98)[tier - 1]
 
 
 def _veins(paths, z, m, r=.026):
@@ -488,9 +488,9 @@ def _veins(paths, z, m, r=.026):
         tube([(px, py, z - (px * px + py * py) * .5) for px, py in pts], r, m, r_end=r * .4)
 
 
-@item('blood1', 'blood2', 'blood3')
+@item('blood1', 'blood2', 'blood3', 'blood4', 'blood5')
 def _(tier=1):
-    with at(0, 0, 0, s=_gland(tier)):
+    with at(0, 0, 0, s=_gland(tier) * (.96 if tier > 4 else 1)):
         lobes = [(-.12, .04, .2, (.25, .29, .23)), (.15, -.04, .2, (.23, .27, .22)), (0, -.24, .2, (.16, .16, .16)), ([(0, .24, .2), (.04, .36, .22), (.16, .44, .22)], .08, .055)]
         if tier > 1:
             lobes += [(-.3, -.2, .18, .13), (.32, .16, .18, .13)]
@@ -509,11 +509,22 @@ def _(tier=1):
             ball(0, -.03, .52, (.03, .06, .02), 'ink')
             tor(0, -.02, .43, .12, .03, 'fleshL')
             stitches([(-.3, .02), (-.2, .3)], .38, 'cream', .07, .014, cross=.045)
+        if tier > 3:  # it has grown teeth, and vessels to feed on
+            for s in (-1, 1):
+                tube([(s * .3, -.1, .2), (s * .44, -.02, .24), (s * .46, .14, .2)], .035, 'flesh', r_end=.016)
+                ball(s * .46, .16, .2, .04, 'gRed')
+            for i in range(6):
+                cone(-.13 + i * .052, -.22 - .02 * math.sin(i * 1.05), .42, .016, .07, 'bone', rot=180, seg=8)
+            tube([(-.17, -.17, .4), (0, -.21, .42), (.17, -.17, .4)], .02, 'ink')
+        if tier > 4:
+            eye(-.24, .2, .36, .065, 'gRed', 'butter', (-.3, .2)), eye(.23, .19, .36, .06, 'gRed', 'butter', (.3, .2))
+            for s in (-1, 1):
+                tube([(s * .12, .28, .3), (s * .2, .38, .34), (s * .16, .45, .3)], .035, 'bone', r_end=.006)
 
 
-@item('rime1', 'rime2', 'rime3')
+@item('rime1', 'rime2', 'rime3', 'rime4', 'rime5')
 def _(tier=1):
-    with at(0, 0, 0, s=_gland(tier)):
+    with at(0, 0, 0, s=_gland(tier) * (.94 if tier == 3 else .86 if tier > 3 else 1)):
         fuse('berryL', (0, -.18, .16, (.38, .22, .22)), (-.22, -.06, .16, (.16, .14, .16)), (.22, -.06, .16, (.16, .14, .16)), voxel=.022, amp=.03, freq=7)
         shards = [(0, .04, .11, .5, 0), (-.2, -.02, .085, .38, 28), (.21, -.02, .085, .36, -28)]
         if tier > 1:
@@ -530,11 +541,25 @@ def _(tier=1):
         if tier > 2:
             for x in (-.12, .12):
                 ball(x, -.18, .36, .045, 'gCyan')
+        if tier > 3:  # a second row of ice, and a mouth under it
+            for x, h, a in ((-.4, .19, 78), (.41, .18, -78), (-.27, .34, 40), (.28, .34, -40)):
+                with at(x * .8, -.12, .26, rot=a):
+                    lathe([(.05, 0), (.062, h * .3), (.055, h * .7), (.006, h)], 'gCyan', seg=6, bevel=.006)
+            poly(soft([(-.13, .02), (0, -.02), (.13, .02), (.08, -.05), (0, -.07), (-.08, -.05)], 2), .37, .03, 'ink', y=-.28, bevel=.006)
+            for i in range(4):
+                cone(-.075 + i * .05, -.29, .405, .014, .05, 'white', rot=180, seg=6)
+        if tier > 4:
+            eye(-.12, -.17, .37, .07, 'gCyan', 'white', (-.2, 0)), eye(.12, -.17, .37, .07, 'gCyan', 'white', (.2, 0)), eye(0, -.06, .4, .05, 'gViolet', 'white')
+            for x, y, a in ((-.42, .28, 10), (.41, .3, 40), (.33, .42, 0)):  # snow
+                with at(x, y, .2, rot=a):
+                    for i in range(3):
+                        with at(rot=i * 60):
+                            box(0, 0, 0, .012, .1, .012, 'white', bevel=0)
 
 
-@item('adrenal1', 'adrenal2', 'adrenal3')
+@item('adrenal1', 'adrenal2', 'adrenal3', 'adrenal4', 'adrenal5')
 def _(tier=1):
-    with at(0, 0, 0, s=_gland(tier)):
+    with at(0, 0, 0, s=_gland(tier) * (.96 if tier > 4 else 1)):
         parts = [(-.22, -.2, .18, (.2, .15, .2)), (.22, -.2, .18, (.2, .15, .2)), (0, -.22, .18, (.24, .14, .2)), (0, .0, .2, (.24, .24, .22)), ([(.02, .16, .2), (.06, .32, .2)], .12, .07)]
         if tier > 1:
             parts += [(-.34, -.06, .16, .1), (.36, -.04, .16, .1)]
@@ -552,9 +577,18 @@ def _(tier=1):
                 poly([(.05, .1), (-.06, -.01), (.0, -.01), (-.04, -.1), (.06, .02), (.01, .02)], .34, .03, 'gWhite', x=x, y=y, rot=a, bevel=.003)
             tube([(-.42, -.24, .2), (-.2, -.3, .38), (.2, -.3, .38), (.42, -.24, .2)], .035, 'steel', flat=.6)
             bolts([(-.18, -.3), (.18, -.3)], .41, .032, 'brass')
+        if tier > 3:  # valves have been fitted, too late
+            for s in (-1, 1):
+                cyl(s * .3, .1, .3, .055, .06, 'brass', bevel=.012)
+                tube([(s * .3, .1, .34), (s * .4, .2, .34), (s * .36, .36, .28), (s * .16, .4, .26)], .022, 'copper')
+            gauge(0, -.3, .42, .07, 'brass', a=-60)
+        if tier > 4:
+            eye(-.17, .1, .4, .065, 'gRed', 'butter', (.2, -.2)), eye(.17, .08, .4, .07, 'gRed', 'butter', (-.2, -.2))
+            for x, y, a in ((-.28, .42, 0), (.41, -.1, 30), (-.41, -.06, -20)):
+                poly([(.05, .1), (-.06, -.01), (.0, -.01), (-.04, -.1), (.06, .02), (.01, .02)], .3, .03, 'gAmber', x=x, y=y * .95, rot=a, bevel=.003)
 
 
-@item('venom1', 'venom2', 'venom3')
+@item('venom1', 'venom2', 'venom3', 'venom4', 'venom5')
 def _(tier=1):
     with at(0, 0, 0, s=_gland(tier)):
         parts = [(0, .08, .2, (.32, .28, .24)), (-.16, -.08, .18, (.14, .14, .15)), (.16, -.08, .18, (.14, .14, .15))]
@@ -578,3 +612,14 @@ def _(tier=1):
                 tube([(s * .3, .0, .2), (s * .43, .06, .22), (s * .44, -.12, .22), (s * .36, -.2, .2)], .036, 'plum', r_end=.012)
                 cone(s * .16, .42, .22, .045, .16, 'bone', rot=-s * 18, seg=10)
             ball(0, .1, .45, (.03, .07, .02), 'ink')
+        if tier > 3:  # more legs, more buds
+            for s in (-1, 1):
+                tube([(s * .26, .3, .2), (s * .38, .4, .24), (s * .46, .3, .22), (s * .45, .2, .18)], .032, 'plum', r_end=.01)
+                ball(s * .3, .0, .3, .045, 'gGreen')
+            for x, y, r in ((0, -.14, .05), (-.1, .36, .045), (.13, .36, .05)):
+                ball(x, y, .3, r, 'gGreen')
+        if tier > 4:
+            eye(-.24, .2, .36, .06, 'gGreen', 'butter', (-.3, .1)), eye(.24, .2, .36, .06, 'gGreen', 'butter', (.3, .1))
+            for i in range(5):
+                a = math.radians(30 + i * 30)
+                cone(.2 * math.cos(a), .16 + .28 * math.sin(a), .24, .03, .12, 'bone', rot=math.degrees(a) - 90, seg=8)

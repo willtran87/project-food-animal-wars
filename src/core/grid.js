@@ -81,13 +81,23 @@ export function inside(items, bag) {
   return items.filter(it => !isBag(it) && cellsOf(it).some(c => set.has(k(c.x, c.y))));
 }
 
-/** Which item sits on each star slot. An item fills at most one star of another item. free: a rack slot with nothing in it. lit: this star does something. */
-export function starLinks(items, it) {
+/** What gear counts as when a neighbour changes its tags: Map of uid -> definition. Empty in most packs. */
+export function identities(items) {
+  const out = new Map();
+  for (const it of items) for (const f of ITEMS[it.id].fx) if (f.retag) for (const { item } of starLinks(items, it, out)) if (item && matches(ITEMS[item.id], f.of)) {
+    const d = ITEMS[item.id];
+    out.set(item.uid, { ...d, tags: [...d.tags.filter(t => t !== f.of), f.retag] });
+  }
+  return out;
+}
+
+/** Which item sits on each star or diamond slot. An item fills at most one star and one diamond of another item. free: a rack slot with nothing in it. lit: this star does something. */
+export function starLinks(items, it, as = identities(items)) {
   const occ = occupancy(items, false), racks = occupancy(items, true), room = wantsRoom(it);
-  const seen = new Set();
+  const taken = { '*': new Set(), '+': new Set() };
   return shape(it.id, it.r).stars.map(s => {
-    const x = it.x + s.x, y = it.y + s.y, hit = occ.get(k(x, y));
-    const fresh = hit && hit.uid !== it.uid && !seen.has(hit.uid) && starWants(it, ITEMS[hit.id]);
+    const x = it.x + s.x, y = it.y + s.y, hit = occ.get(k(x, y)), seen = taken[s.c];
+    const fresh = hit && hit.uid !== it.uid && !seen.has(hit.uid) && starWants(it, as.get(hit.uid) || ITEMS[hit.id], s.c);
     if (fresh) seen.add(hit.uid);
     const free = !hit && racks.has(k(x, y));
     return { x, y, c: s.c, item: fresh ? hit : null, free, lit: fresh || (free && room) };
@@ -98,31 +108,41 @@ const amounts = f => (f.do || []).flat().filter(v => v?.per);
 /** Is it better off with empty rack slots under its stars? */
 const wantsRoom = it => ITEMS[it.id].fx.some(f => amounts(f).some(v => v.per === 'free'));
 /** Does this item's star do anything for a neighbour of that kind? */
-export function starWants(it, def) {
+export function starWants(it, def, c = '*') {
   return ITEMS[it.id].fx.some(f => {
+    if ([f.at, f.aura, f.per].includes('+') !== (c === '+')) return false;
     if (f.shop?.melt) return def.type !== 'bag';
-    if (f.do?.some(a => (a[0] === 'poke' || a[0] === 'pokeAll') && matches(def, a[1]) || a[0] === 'hone' && def.weapon)) return true;
-    if (amounts(f).some(v => v.per === 'stars' && matches(def, v.of))) return true;
-    if (!(f.aura === '*' || f.per === '*' || ['star', 'starHit', 'starUsed'].includes(f.on))) return false;
+    if (f.lend) return !!f.star && def.id === f.lend;
+    if (f.do?.some(([act, x]) => STAR_ACTS[act] && matches(def, STAR_ACTS[act](x)))) return true;
+    if (amounts(f).some(v => (v.per === 'stars' || (v.per === 'free' && v.of)) && matches(def, v.of))) return true;
+    if (!(f.retag || f.aura === c || f.per === c || ['star', 'starHit', 'starUsed', 'starArmor'].includes(f.on))) return false;
     return matches(def, f.of) && !(f.other && def.id === it.id);
   });
 }
+/** Actions that reach for the neighbours, and which ones they want. */
+const STAR_ACTS = { poke: x => x, pokeAll: x => x, stir: x => x, hone: () => 'weapon', hurryStars: () => 'any', rushStars: () => 'any', restart: () => 'opener' };
 
-export function adjacent(a, b) {
+/** How many cell edges two items share. */
+export function edges(a, b) {
   const set = new Set(cellsOf(a).map(c => k(c.x, c.y)));
-  return cellsOf(b).some(c => set.has(k(c.x + 1, c.y)) || set.has(k(c.x - 1, c.y)) || set.has(k(c.x, c.y + 1)) || set.has(k(c.x, c.y - 1)));
+  return cellsOf(b).reduce((n, c) => n + set.has(k(c.x + 1, c.y)) + set.has(k(c.x - 1, c.y)) + set.has(k(c.x, c.y + 1)) + set.has(k(c.x, c.y - 1)), 0);
 }
+export const adjacent = (a, b) => edges(a, b) > 0;
+
+/** Gear touches a rack by standing on it. */
+const touching = (a, b) => isBag(a) === isBag(b) ? adjacent(a, b) : inside([a, b], isBag(a) ? a : b).length > 0;
+const RACK_PARTS = new Set(RECIPES.flatMap(r => r.all).filter(id => ITEMS[id].type === 'bag'));
 
 /** All fusions that would happen with the current layout: [{out, parts:[items], kept:[items]}]. Kept items only have to touch. */
 export function fusions(items) {
   const used = new Set(), out = [];
-  const gear = items.filter(it => !isBag(it) && !it.hold);
+  const gear = items.filter(it => !it.hold && (!isBag(it) || RACK_PARTS.has(it.id)));
   for (const rec of RECIPES) {
     for (const first of gear) {
       if (first.id !== rec.parts[0] || used.has(first.uid)) continue;
       const set = [first];
       for (const need of rec.all.slice(1)) {
-        const hit = gear.find(o => o.id === need && !used.has(o.uid) && !set.includes(o) && set.some(p => adjacent(p, o)));
+        const hit = gear.find(o => o.id === need && !used.has(o.uid) && !set.includes(o) && set.some(p => touching(p, o)));
         if (hit) set.push(hit);
       }
       if (set.length === rec.all.length) {

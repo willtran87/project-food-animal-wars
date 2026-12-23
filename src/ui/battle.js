@@ -1,6 +1,6 @@
 // Plays a Fight in real time and reports what each item did.
 import { ITEMS } from '../data/items.js';
-import { Fight, DT, BUFFS, DEBUFFS, MELTDOWN } from '../core/fight.js';
+import { Fight, DT, BUFFS, DEBUFFS } from '../core/fight.js';
 import { shape, isBag } from '../core/grid.js';
 import { STATUS } from '../core/text.js';
 import { h, icon, stage, card, note, showTip, hideTip, hint, boxOf } from './dom.js';
@@ -56,7 +56,7 @@ export class Battle {
     this.fx = h('canvas.fx', { width: 1600, height: 900 });
     this.g = this.fx.getContext('2d');
     this.clock = h('b', '0');
-    this.clockNote = h('span', `Meltdown at ${MELTDOWN}s`);
+    this.clockNote = h('span', `Meltdown at ${+this.fight.dusk.toFixed(1)}s`);
     this.speeds = [1, 2, 4].map(n => h('button', { onclick: () => this.setSpeed(n), 'aria-pressed': n === this.speed }, `${n}×`));
     this.pauseBtn = h('button', { onclick: () => this.pause() }, 'Pause');
     this.el = h('div.screen.battle', h('div.night'),
@@ -129,7 +129,7 @@ export class Battle {
       u.chFill.style.transform = `scaleX(${Math.min(1, s.charge / s.maxCharge)})`;
       this.text(u.chText, s.charge.toFixed(1));
       u.board.classList.toggle('stunned', s.stun > 0);
-      for (const q of u.units.values()) if (q.bar) q.bar.style.transform = `translateY(${q.unit.used ? -101 : -100 * Math.min(1, q.unit.p)}%)`;
+      for (const q of u.units.values()) if (q.bar) q.bar.style.transform = `translateY(${q.unit.used || q.unit.gone ? -101 : -100 * Math.min(1, q.unit.p)}%)`;
       const sig = [...BUFFS, ...DEBUFFS].map(k => s.st[k]).join();
       if (sig !== u.sig) {
         u.sig = sig;
@@ -147,12 +147,12 @@ export class Battle {
   }
 
   record(e) {
-    const who = i => (i ? this.foe.call : 'you'), name = e.id ? ITEMS[e.id].name : '';
+    const who = i => (i ? this.foe.call : 'you'), name = e.id ? ITEMS[e.id].name : '', does = verb => (e.side ? `${this.foe.call} ${verb}s` : `You ${verb}`);
     const t = {
       hurt: () => (e.tag === 'rot' ? `Rot deals ${e.n} to ${who(e.side)}` : e.tag === 'melt' ? `Meltdown deals ${e.n} to ${who(e.side)}` : e.tag === 'barbs' ? `Barbs deal ${e.n + e.soak} to ${who(e.side)}`
         : e.n + e.soak === 0 ? `${name} hits ${who(e.side)}, but the damage is stopped`
         : `${name} ${e.crit ? 'crits' : 'hits'} ${who(e.side)} for ${e.n + e.soak}${e.soak ? ` (${e.soak} on armor)` : ''}`),
-      miss: () => `${name} misses`, empty: () => `${name} has no charge`, use: () => `${name} is used`, prevent: () => `${name} stops ${e.n} damage`,
+      miss: () => `${name} misses`, reflect: () => `${does('send')} ${e.n} ${STATUS[e.s][0]} back`, kept: () => `${does('protect')} 1 ${STATUS[e.s][0]}`, denied: () => `${does('gain')} no ${STATUS[e.s][0]}`, empty: () => `${name} has no charge`, use: () => `${name} is used`, prevent: () => `${name} stops ${e.n} damage`,
       stun: () => `${name} stuns ${who(e.side)} for ${e.n}s`, meltdown: () => 'Meltdown begins', immune: () => `${e.side ? this.foe.call : 'You'} cannot be hit`,
     }[e.k];
     const by = e.by ?? (e.tag === 'rot' || e.tag === 'barbs' ? 1 - e.side : e.side);
@@ -178,6 +178,8 @@ export class Battle {
       case 'heal': this.float({ x: p.x + (e.side ? 60 : -60), y: p.y - 60 }, `+${e.n}`, HUE.heal, 30); if (src) sfx('heal'); break;
       case 'armor': pop(); if (src) this.float(src, `+${e.n}`, '#eef0e4', 24, 'armor'); break;
       case 'stack': if (src && e.n) this.float(src, `${e.n > 0 ? '+' : ''}${e.n}`, e.n > 0 ? '#fff0a8' : '#93a5a3', 24, e.s); break;
+      case 'reflect': if (src) pop(); this.float({ x: p.x, y: p.y - 60 }, `sent back ${e.n}`, '#d6baea', 26, e.s); break;
+      case 'kept': case 'denied': case 'stuck': this.float({ x: p.x, y: p.y - 60 }, { kept: 'protected', denied: 'denied', stuck: 'stuck' }[e.k], '#93a5a3', 24, e.s); break;
       case 'charge': if (src) this.float(src, `+${e.n}`, '#ffcb5c', 24, 'charge'); break;
       case 'empty': if (src) { this.float(src, 'no charge', '#f0774a', 22, 'charge'); src.el.animate?.([{ filter: 'grayscale(1)' }, { filter: 'none' }], 400); } break;
       case 'act': pop(); break;

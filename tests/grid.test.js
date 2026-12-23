@@ -72,7 +72,7 @@ test('every item has art in four rotations, and a readable tooltip', () => {
     assert.ok(d.name && d.cost >= 0 && cellsOf(it(1, id, 0, 0)).length, id);
     for (const [, text] of describe(id)) {
       assert.doesNotMatch(text, /undefined|NaN|\[object/, `${id}: ${text}`);
-      for (const [, k] of text.matchAll(/\{(\w+)\}/g)) assert.ok((k === 'star' || STATUS[k]) && ICONS.includes(k), `${id} uses {${k}}`);
+      for (const [, k] of text.matchAll(/\{(\w+)\}/g)) assert.ok((k === 'star' || k === 'dia' || STATUS[k]) && ICONS.includes(k), `${id} uses {${k}}`);
     }
     if (d.recipe) d.recipe.forEach(p => assert.ok(ITEMS[p], `${id} part ${p}`));
   }

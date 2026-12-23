@@ -5,8 +5,10 @@
 Its pivot is a node named after the item. Parts that move by themselves are nodes below it: barrel slides back, <item>Spin turns.
 """
 import arsenal
+import banquet
 import berry
 import fused
+import galley
 import guns
 import hs
 import mats
@@ -15,7 +17,7 @@ import sushi
 import toast
 from hs import at, node, part
 
-MAKE = {**melee.HELD, **melee.SLEEVES, **fused.HELD, **fused.SLEEVES, **guns.SHOULDER, **guns.HAND,
+MAKE = {**melee.HELD, **melee.SLEEVES, **fused.HELD, **fused.SLEEVES, **galley.HELD, **banquet.HELD, **guns.SHOULDER, **guns.HAND,
         'cannon': toast.gun_mount, 'gatling': arsenal.gatling_mount, 'drill': arsenal.drill_sleeve, 'baguette': arsenal.baguette,
         'blaster': berry.blaster, 'bramble': berry.thornblade, 'cryo': sushi.cannon, 'swordfish': sushi.swordfish}
 # Moving parts: node, pivot, and the function that models it, unless the weapon's own function does.

@@ -4,7 +4,9 @@ import { ITEMS } from '../data/items.js';
 /** Where each weapon goes. Sleeves are worn over the hand instead of held in it. */
 const KINDS = {
   shoulder: ['cannon', 'gatling', 'mortar', 'sporelob', 'toaster', 'shriek', 'siege', 'cryocannon'],
-  hand: ['baguette', 'blaster', 'bramble', 'cryo', 'swordfish', 'fork', 'peashooter', 'skillet', 'knife', 'saw', 'skewer', 'cleaver', 'carrion', 'saber', 'brand', 'shockrail', 'flambe', 'siphon', 'thunder', 'crustmaul', 'glaive', 'carvers', 'filleter', 'spiker', 'fourleaf', 'nightshade'],
+  hand: ['baguette', 'blaster', 'bramble', 'cryo', 'swordfish', 'fork', 'peashooter', 'skillet', 'knife', 'saw', 'skewer', 'cleaver', 'carrion', 'saber', 'brand', 'shockrail', 'flambe', 'siphon', 'thunder', 'crustmaul', 'glaive', 'carvers', 'filleter', 'spiker', 'fourleaf', 'nightshade',
+    'mop', 'lighter', 'conch', 'lash', 'bloodletter', 'ladle', 'freezerfang', 'brothdrinker', 'everflame', 'venomladle', 'ghostshiv', 'arccutter', 'oyster', 'blackout', 'cathedral',
+    'layersaber', 'blackthorn', 'artichoke', 'carvingstation', 'mutineer', 'gourd', 'liondance', 'can', 'peabomb', 'expired', 'flashfry'],
   sleeve: ['drill', 'talons', 'breacher', 'splicer', 'crackers', 'rotbore'],
 };
 export const MODELS = Object.fromEntries(Object.entries(KINDS).flatMap(([kind, ids]) => ids.map(id => [id, kind])));

@@ -115,7 +115,7 @@ test('every item runs in battle without breaking state', () => {
 
 test('every gland works in weapons, in armor and loose', () => {
   const glands = Object.values(ITEMS).filter(d => d.gland);
-  assert.equal(glands.length, 12);
+  assert.equal(glands.length, 29); // five kinds in five sizes, and four stones
   for (const g of glands) for (const host of ['fork', 'plating']) {
     const b = build([host, g.id], 200);
     if (ITEMS[host].sockets) b.items.find(i => i.id === host).gl = [g.id];
@@ -235,4 +235,134 @@ test('the boil heals when a flask beside it is used, more for each food', () => 
   };
   assert.equal(heal([]), 10);
   assert.equal(heal([['hardtack', 1, 0]]), 13);
+});
+
+// ---------------------------------------------------------------- rules that came with the gear for every pilot
+const calm = f => { for (const s of f.sides) for (const u of s.units) u.cd = 0; f.sides.forEach(s => { s.gear = []; s.clocks = []; }); return f; };
+
+test('effects that count: gained, spent, dealt, and reaching an amount once', () => {
+  const f = calm(packed([['brothdrinker', 0, 0], ['brothcore', 2, 2], ['samovar', 4, 0], ['fshadows', 6, 2]])), [s, foe] = f.sides, u = f.of(0, 'samovar');
+  s.hp = 300;
+  f.gain(s, 'broth', 19, u); assert.equal(s.hp, 300);
+  f.gain(s, 'broth', 21, u); assert.equal(s.hp, 320, 'twice 20 broth, twice 10 hull'); assert.equal(foe.hp, 480);
+  f.pay(s, { broth: 34 }, u); assert.equal(f.count(s, 'buffs'), 6);
+  f.pay(s, { broth: 1 }, u); assert.equal(f.count(s, 'buffs'), 25);
+  for (const b of BUFFS) s.st[b] = 0;
+  const hexed = f.count(foe, 'debuffs');
+  f.hurt(foe, 24, 'effect', u); assert.equal(f.count(foe, 'debuffs'), hexed + 2, '20 stolen before, 24 now');
+  s.st.lock = s.st.barbs = 7; s.st.broth = 6; run(f, .2); assert.equal(s.st.spice, 0);
+  s.st.broth = 7; run(f, .4); assert.equal(s.st.spice, 5);
+  s.st.spice = 0; run(f, .6); assert.equal(s.st.spice, 0, 'only once');
+});
+
+test('an effect that waits for its price fires as soon as it can, and rests after', () => {
+  const f = calm(packed([['arccutter', 0, 0], ['crownroast', 2, 0]])), [s, foe] = f.sides;
+  s.st.mend = 7; run(f, .1); assert.deepEqual([s.st.mend, foe.st.ash], [4, 8]);
+  run(f, 3); assert.equal(s.st.mend, 4, 'still working'); assert.equal(foe.st.ash, 8);
+  run(f, 6.2); assert.deepEqual([s.st.mend, foe.st.ash], [1, 8], 'worn off, and used again');
+  run(f, 13); assert.equal(foe.st.ash, 0);
+  s.st.broth = 20; run(f, 13.1); assert.equal(s.st.broth, 10); assert.ok(s.invuln > 2);
+  run(f, 16); assert.equal(s.st.broth, 10, 'once per battle');
+});
+
+test('buffs can be doubled, protected and cancelled', () => {
+  const f = calm(packed([['fork', 0, 0], ['crook', 1, 0]], [['pressurehelm', 0, 0], ['magpie', 2, 0]])), [s, foe] = f.sides, u = f.of(0, 'fork'), bird = f.of(1, 'magpie');
+  u.twin = 1; foe.deny = 0; f.gain(s, 'spice', 2, u); assert.equal(s.st.spice, 4);
+  foe.deny = 1; f.gain(s, 'spice', 2, u); assert.equal(s.st.spice, 4);
+  assert.equal(s.keepChance, .5); s.keepChance = 0; s.keep = 1; s.st.lock = 3;
+  f.act(bird, ['purge', 2, 'lock', true], null, 0); assert.deepEqual([s.st.lock, s.st.spice, s.keep], [2, 4, 0], 'one was protected, and only Lock-On is stripped');
+  s.keepChance = 1; f.act(bird, ['pilfer', 3], null, 0); assert.equal(f.count(s, 'buffs'), 6);
+});
+
+test('debuffs can be reflected, resisted by chance or by kind, stick, and wear off', () => {
+  const f = calm(packed([['devilegg', 0, 0], ['fork', 3, 0]], [['fork', 0, 0]])), [s, foe] = f.sides, mine = f.of(0, 'fork'), theirs = f.of(1, 'fork');
+  assert.equal(s.reflect, 3);
+  f.debuff(s, 'rot', 5, theirs); assert.deepEqual([s.st.rot, foe.st.rot, s.reflect], [2, 3, 0]);
+  s.ward = { frost: 2 }; f.debuff(s, 'frost', 3, theirs); f.debuff(s, 'ash', 1, theirs); assert.deepEqual([s.st.frost, s.st.ash], [1, 1]);
+  s.shrugLock = .1; s.st.lock = 10; f.debuff(s, 'rot', 9, theirs); assert.equal(s.st.rot, 2);
+  foe.stick = 1; f.act(mine, ['cleanse', 5], null, 0); assert.equal(f.count(s, 'debuffs'), 4);
+  foe.stick = 0; s.cleanseMore = 1; f.act(mine, ['cleanse', 1], null, 0); assert.equal(f.count(s, 'debuffs'), 2);
+  f.debuff(foe, 'ash', 6, mine, 1); assert.equal(foe.st.ash, 6); run(f, 1.1); assert.equal(foe.st.ash, 0);
+});
+
+test('a can is thrown once, or as often as a caddy likes', () => {
+  const throws = more => { const f = packed([['can', 2, 1], ...more], [], 9999); return run(f, 12).filter(e => e.k === 'swing').length; };
+  assert.equal(throws([]), 1); assert.ok(throws([['caddy', 2, 2]]) >= 4);
+  const f = calm(packed([['expired', 1, 1], ['fork', 1, 2], ['pepper', 5, 5]])), [, foe] = f.sides, u = f.of(0, 'expired');
+  f.act(u, ['melt'], null, 0); f.act(u, ['melt'], null, 0);
+  assert.equal(foe.melt, 2); assert.equal(foe.hp, 497); assert.ok(Math.abs(f.critChance(f.of(0, 'fork')) - .16) < 1e-9);
+});
+
+test('tags: neighbours are counted by tag, and a spoiled shell changes them', () => {
+  const f = packed([['lens', 1, 1], ['pepper', 0, 0], ['roe', 1, 0], ['sprig', 2, 0], ['tonic', 0, 1], ['coolant', 2, 1], ['spore', 5, 5, 1]]), [s, foe] = f.sides;
+  assert.deepEqual([s.st.broth, s.st.leech, s.st.sizzle, s.st.mend], [3, 1, 2, 4]); // the moss itself gives 2 more
+  assert.equal(foe.st.frost, 5);
+  const g = packed([['spoiledshell', 2, 1], ['sprig', 1, 1], ['peaches', 4, 1], ['pump', 2, 4]]), shell = g.of(0, 'spoiledshell');
+  assert.equal(shell.stars.length, 2); assert.ok(g.of(0, 'sprig').as.tags.includes('spoiled') && !g.of(0, 'sprig').as.tags.includes('fresh'));
+  assert.ok(Math.abs(g.sides[0].stick - .16) < 1e-9); assert.ok(ITEMS.sprig.tags.includes('fresh'));
+});
+
+test('stars and diamonds are separate slots', () => {
+  const f = packed([['carvingstation', 1, 1], ['fork', 2, 0, 1], ['whetstone', 0, 2], ['peaches', 4, 2]]), u = f.of(0, 'carvingstation'); // the fork lies across the top
+  assert.deepEqual([u.dias.map(o => o.def.id), u.stars.map(o => o.def.id)], [['fork'], ['whetstone', 'peaches']]);
+  assert.equal(f.of(0, 'fork').dmg, 10); assert.ok(Math.abs(f.of(0, 'peaches').speed - .65) < 1e-9);
+});
+
+test('tempo: items are hurried, sped up for a while, and stirred only so often', () => {
+  const f = calm(packed([['fhaste', 1, 2], ['fork', 1, 0], ['magpie', 4, 1], ['peaches', 6, 1]])), fork = f.of(0, 'fork'), can = f.of(0, 'peaches'), bird = f.of(0, 'magpie');
+  assert.ok(Math.abs(f.speedOf(fork) - .7) < 1e-9); run(f, 2.1); assert.ok(Math.abs(f.speedOf(fork) - 1.4) < 1e-9);
+  assert.ok(bird.stars.includes(can));
+  const was = can.speed; for (let i = 0; i < 20; i++) f.act(bird, ['stir', 'any', { speed: .05 }, 10], null, 0);
+  assert.ok(Math.abs(can.speed - was - .5) < 1e-9);
+  can.cd = 5; f.hurry(can, f.speedOf(can) * can.jit / 2); assert.ok(Math.abs(can.p - .5) < 1e-9);
+});
+
+test('battle start effects can be repeated, and a second seating does so after twelve seconds', () => {
+  const f = calm(packed([['second', 1, 1], ['sprig', 0, 1], ['kiln', 2, 1]])), [s] = f.sides;
+  assert.deepEqual([s.st.mend, s.st.sizzle], [2, 3]); run(f, 12.2); assert.deepEqual([s.st.mend, s.st.sizzle], [4, 6]);
+});
+
+test('a flask works again beside a fortune, and an open bar pours any of them', () => {
+  const f = calm(packed([['fflasks', 1, 2], ['thermos', 0, 0]])), [s] = f.sides;
+  f.of(0, 'fflasks').fx[1].chance = 1; s.st.mend = 0; s.hp = 200; f.hurt(s, 1, 'direct', null); // below half
+  assert.equal(s.hp, 213); run(f, 2.2); assert.equal(s.hp, 227);
+  for (let i = 0; i < 60; i++) f.act(f.of(0, 'fflasks'), ['pour'], null, 0);
+});
+
+test('healing can hurt the opponent, raise the hull above full, or be stopped', () => {
+  const f = calm(packed([['thing', 0, 0], ['fork', 3, 0]])), [s, foe] = f.sides, u = f.of(0, 'fork');
+  s.hp = 400; for (let i = 0; i < 10; i++) f.heal(s, 1, u); assert.deepEqual([s.hp, foe.hp], [410, 498]);
+  s.healHurt = 0; s.hp = 495; s.overheal = 1; f.heal(s, 20, u); assert.deepEqual([s.hp, s.maxHp], [515, 515]);
+  f.act(f.of(0, 'fork'), ['sour', 1], null, 0); foe.hp = 100; f.heal(foe, 20, null); assert.equal(foe.hp, 100); run(f, 1.1); f.heal(foe, 20, null); assert.equal(foe.hp, 120);
+});
+
+test('shields, helmets and tunings change the damage that gets through', () => {
+  const f = calm(packed([['fullkit', 4, 4], ['plating', 0, 0], ['colander', 2, 0], ['boots', 2, 1], ['cando', 5, 5], ['buckler', 5, 1], ['shielddrill', 5, 0]])), [s] = f.sides;
+  assert.ok(Math.abs(s.tough - .12) < 1e-9); assert.ok(Math.abs(f.of(0, 'buckler').block - .3) < 1e-9);
+  s.armor = 0; s.hp = 500; f.hurt(s, 100, 'effect', null); assert.equal(s.hp, 412);
+  s.armor = 500; f.hurt(s, 100, 'effect', null); assert.equal(500 - s.armor, Math.round(100 * .88 * .9));
+  f.act(f.of(0, 'plating'), ['truce', .25, 7], null, 0); assert.deepEqual(f.sides.map(q => q.guard), [.25, .25]);
+  f.act(f.of(0, 'plating'), ['guard', .1, 9], null, 0); assert.equal(s.guard, .25, 'the stronger one stays');
+  assert.equal(packed([['plating', 0, 0]]).sides[0].tough, 0); assert.equal(calm(packed([['graveyard', 0, 0]])).dusk, MELTDOWN - 6);
+});
+
+test('a neighbour can lend an item an effect of its own', () => {
+  const f = calm(packed([['stalebread', 1, 1], ['hardtack', 0, 1], ['stockmaster', 5, 5], ['brothcore', 7, 0]])), [s, foe] = f.sides;
+  f.activate(f.of(0, 'hardtack')); assert.equal(s.armor, 8); f.activate(f.of(0, 'hardtack')); assert.equal(foe.st.rot, 1, '16 armor, 1 rot');
+  assert.equal(f.of(0, 'brothcore').fx.filter(x => x.on === 'spent').length, 2);
+  assert.equal(ITEMS.hardtack.fx.length, 2, 'the item itself is unchanged');
+});
+
+test('a mop grows with every miss until it lands', () => {
+  const f = calm(packed([['mop', 0, 0]], [['fork', 0, 0]])), mop = f.of(0, 'mop'), fork = f.of(1, 'fork');
+  fork.acc = -9; f.attack(fork, 1); f.attack(fork, 1); assert.equal(mop.next, 4);
+  mop.acc = 9; const before = f.sides[1].hp; f.attack(mop, 1); assert.ok(before - f.sides[1].hp >= 6); assert.equal(mop.next, 0);
+});
+
+test('gear that waits for an amount does nothing before it is there', () => {
+  const f = calm(packed([['freezerfang', 0, 0], ['flashfry', 3, 0], ['consomme', 5, 0]])), [s, foe] = f.sides, hone = f.of(0, 'freezerfang').grown;
+  run(f, .2); assert.equal(s.st.leech, 0); assert.equal(f.of(0, 'consomme').used, false); assert.equal(f.of(0, 'freezerfang').grown, hone);
+  foe.st.frost = 19; run(f, f.t + .1); assert.equal(s.st.leech, 0);
+  foe.st.frost = 20; run(f, f.t + .1); assert.equal(s.st.leech, 12);
+  run(f, f.t + .5); assert.equal(s.st.leech, 12, 'once per battle');
 });

@@ -17,11 +17,13 @@ export const MOVES = {
 // Guns held in the hand: upper arm and forearm hanging, then raised. The gun itself points outwards and down, then at the opponent.
 const RIFLE = { low: [[-.62, -.78, .1], [-.42, -.72, .55], [-.5, -.52, .69]], up: [[-.72, -.6, -.35], [-.1, -.22, .97]] };
 const NOZZLE = { worn: true, low: [[-.55, -.8, .1], [-.35, -.62, .7]], up: [[-.66, -.7, .1], [-.1, -.1, 1]] }; // worn: the forearm ends inside it, so gun and forearm are one line
+// Thrown: wound up beside the head, then whipped forward over the shoulder until the hand is empty.
+const THROW = { low: [[-.62, -.78, .1], [-.42, -.6, .68], [-.3, .1, .95]], up: [[-.84, -.22, -.2], [-.34, .78, .5], [-.1, .9, -.3]], toss: [[-.2, .1, .97], [.12, -.22, .97], [.1, -.55, .83]] };
 
 /**
  * tip: the business end, as a node ('' is the weapon itself) and a place on it.
  * move and gap: for blows, how the arm moves and how far from its target the mech stops when it lunges.
- * held: for guns in the hand. slide: how far the part called barrel is thrown back by a shot, and in which direction.
+ * held: for guns in the hand, and for what is thrown out of it. slide: how far the part called barrel is thrown back by a shot, and in which direction.
  * flight: seconds a shot is in the air, if it is not a straight one. spin: axis its wheel turns around. fires: burners, as [x, y, z, size].
  */
 export const WEAPONS = {
@@ -65,4 +67,30 @@ export const WEAPONS = {
   breacher: { tip: ['', 0, 0, 5], move: 'ram', gap: 9.8 },
   splicer: { tip: ['', 0, 0, 4.7], move: 'ram', gap: 9.5 },
   talons: { tip: ['', 0, 0, 4.8], move: 'claw', gap: 9 },
+  mop: { tip: ['', 0, 0, 6.2], move: 'swing', gap: 10 },
+  conch: { tip: ['', 0, 0, 4.7], move: 'swing', gap: 8.9 },
+  ladle: { tip: ['', 0, -.3, 5.6], move: 'swing', gap: 9.5 },
+  venomladle: { tip: ['', 0, -.3, 5.6], move: 'swing', gap: 9.5 },
+  artichoke: { tip: ['', 0, -.8, 5.6], move: 'swing', gap: 9.5 },
+  gourd: { tip: ['', 0, -.6, 4.1], move: 'swing', gap: 8.8 },
+  lash: { tip: ['', 0, 0, 6.3], move: 'slash', gap: 10.1 },
+  bloodletter: { tip: ['', 0, .2, 4.9], move: 'slash', gap: 8.8 },
+  freezerfang: { tip: ['', 0, .2, 4.9], move: 'slash', gap: 8.8 },
+  brothdrinker: { tip: ['', 0, .2, 4.9], move: 'slash', gap: 8.8 },
+  blackthorn: { tip: ['', 0, .2, 4.9], move: 'slash', gap: 8.8 },
+  everflame: { tip: ['', 0, 0, 4.6], move: 'slash', gap: 9, fires: [[0, 0, 3.1, .5], [0, .1, 3.9, .4], [0, 0, 4.7, .28]] },
+  ghostshiv: { tip: ['', 0, 0, 4.8], move: 'slash', gap: 8.7 },
+  arccutter: { tip: ['', 0, .3, 5.9], move: 'slash', gap: 9.8 },
+  blackout: { tip: ['', 0, .3, 5.9], move: 'slash', gap: 9.8 },
+  layersaber: { tip: ['', 0, .2, 5.6], move: 'slash', gap: 9.5 },
+  carvingstation: { tip: ['', 0, 0, 6.9], move: 'slash', gap: 10.9 },
+  mutineer: { tip: ['', 0, 0, 4.5], move: 'slash', gap: 8.5 },
+  liondance: { tip: ['', 0, .4, 5.9], move: 'slash', gap: 9.7 },
+  lighter: { tip: ['', 0, 0, 5.3], move: 'thrust', gap: 8.7, fires: [[0, 0, 5.4, .26]] },
+  oyster: { tip: ['', 0, 0, 6.3], move: 'thrust', gap: 9.7 },
+  cathedral: { tip: ['', 0, 0, 6.4], move: 'thrust', gap: 9.8 },
+  can: { tip: ['', 0, 0, 1.6], held: THROW, flight: .36 },
+  peabomb: { tip: ['', 0, 0, 1.6], held: THROW, flight: .36 },
+  expired: { tip: ['', 0, 0, 1.6], held: THROW, flight: .36 },
+  flashfry: { tip: ['', 0, 0, 1.6], held: THROW, flight: .36 },
 };

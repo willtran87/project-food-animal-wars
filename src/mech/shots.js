@@ -22,6 +22,13 @@ function cold(a, m, slot, from, to, dir, k) {
   a.fx.bits(from, dir.clone().add(V(0, .3, 0)), Math.round(3 * k * k), SHARDS, { speed: 9, size: .16 * k, life: .6, spread: .6 });
   a.light(from, 70 * k);
 }
+/** A can thrown by hand. color: what leaks out of it on the way. */
+const can = color => (a, m, g, slot, from, to, dir) => {
+  m.fire(slot, .14);
+  a.toss(g, from, to, g.W.flight, 1.7);
+  trail(a, from, to, 1.7, color, 8);
+  a.fx.sparks(from, dir, 4, WHITE, { speed: 7, spread: .5, life: .18 });
+};
 /** The shot of a juice rifle: a thin bright bolt in the colour of what it is fed with. */
 const bolt = (color, flash, bits) => (a, m, g, slot, from, to, dir) => {
   m.fire(slot, .16);
@@ -89,6 +96,7 @@ export const SHOTS = {
     a.hangar.puff(from, { color: RGB(5, 2.2, .5), size: 1.5, grow: 1.4, life: .11, alpha: 1, add: true });
     a.light(from, 80);
   },
+  can: can(0xb8b0a4), peabomb: can(0xc8e6ea), expired: can(0x8fa84e), flashfry: can(0xc48a5a),
   shriek(a, m, g, slot, from, to) { // rings of sound that widen on their way
     m.fire(slot, .3);
     const n = 7, dir = to.clone().sub(from).normalize();
@@ -119,6 +127,10 @@ export function shell(a, m, g, slot, from, to, dir) {
 const splash = (color, bits) => (a, p, out, k) => { a.fx.sparks(p, out, 6 + 10 * k, color, { speed: 11, life: .4 }); if (bits) a.fx.bits(p, out, Math.round(3 + 5 * k), bits, { speed: 7, size: .24, life: 1 }); };
 const shock = (a, p, out, k) => { for (let i = 0; i < 3; i++) a.fx.bolt(p, p.clone().add(V(some(4), some(4.5), some(3))), ARC, .06, .18 + i * .05, .4); a.fx.sparks(p, out, 10 * k, ARC, { speed: 10, life: .25, spread: 1.2 }); };
 const embers = (a, p, out, k) => { a.fx.motes(p, 5 + Math.round(6 * k), HOT, 1.4); a.fx.sparks(p, out, 8, HOT, { speed: 9, life: .5 }); };
+const soup = [RGB(.5, .26, .05), RGB(.7, .45, .12)], suds = [RGB(.75, .85, .9), RGB(.4, .6, .7)], cake = [RGB(.8, .6, .35), RGB(.75, .25, .35), RGB(.85, .8, .7)], pulp = [RGB(.75, .28, .03), RGB(.5, .16, .02)], tin = [RGB(.5, .5, .52), RGB(.6, .1, .05)], gems = [RGB(.9, .87, .82), RGB(.7, .72, .8)];
+const cloud = (a, p, color, n = 5) => { for (let i = 0; i < n; i++) a.hangar.puff(p.clone().add(V(some(2), some(2), some(2))), { color, size: 1, grow: 3, life: 1, alpha: .26 }); };
+const both = (...fns) => (...args) => fns.forEach(f => f(...args));
+const wave = color => (a, p, out, k) => a.fx.ring(p, out.clone().normalize(), color, 1.2 + 2.2 * k, .22);
 /** What a weapon adds to the blow where it lands: juice, frost, sparks from a saw. */
 export const LANDS = {
   thunder: shock, shockrail: shock, brand: embers, flambe: embers, skillet: embers, toaster: splash(HOT, CRUST),
@@ -126,5 +138,10 @@ export const LANDS = {
   spiker: splash(VIOLET, THORNS), fourleaf: splash(GOLD, LEAVES), nightshade: splash(SICK, INK), rotbore: splash(SICK, CAPS), crackers: splash(WHITE, SHELL), carvers: splash(HOT), glaive: splash(HOT), filleter: splash(FROST),
   cryo: splash(FROST, SHARDS), cryocannon: splash(FROST, SHARDS), swordfish: splash(FROST, SHARDS),
   peashooter: splash(PEA, PEAS), mortar: splash(HOT, BONE), crustmaul: splash(HOT, CRUST), saw: splash(HOT), drill: splash(HOT), gatling: splash(WHITE, CORN),
+  mop: splash(RGB(.9, 2.2, 3), suds), conch: splash(WHITE, SHELL), lash: splash(JUICE, THORNS), bloodletter: splash(JUICE, DRIP), blackthorn: splash(JUICE, THORNS), freezerfang: both(splash(JUICE), splash(FROST, SHARDS)),
+  ladle: splash(GOLD, soup), brothdrinker: splash(GOLD, soup), venomladle: both(splash(SICK, INK), (a, p) => a.fx.motes(p, 8, SICK, 1.6)), lighter: embers, everflame: embers, layersaber: splash(HOT, cake), mutineer: splash(WHITE),
+  ghostshiv: both(wave(VIOLET), (a, p) => a.fx.motes(p, 12, VIOLET, 1.6)), arccutter: shock, blackout: both(shock, (a, p) => cloud(a, p, 0x2a2624, 3)), oyster: splash(WHITE, gems), cathedral: both(splash(GOLD, gems), wave(GOLD)),
+  artichoke: splash(PEA, LEAVES), carvingstation: splash(HOT, BONE), gourd: both(splash(HOT, pulp), wave(HOT)), liondance: both(splash(GOLD, SHELL), splash(HOT)),
+  can: splash(WHITE, tin), peabomb: both(splash(FROST, PEAS), splash(FROST, SHARDS), (a, p) => cloud(a, p, 0xc8e6ea)), expired: both(splash(SICK, tin), (a, p) => cloud(a, p, 0x8fa84e, 7)), flashfry: both(embers, splash(HOT, tin), wave(HOT)),
   sporelob: (a, p) => { a.fx.motes(p, 10, SICK, 1.8); for (let i = 0; i < 3; i++) a.hangar.puff(p.clone().add(V(some(2), some(2), some(2))), { color: 0x8fa84e, size: 1, grow: 3, life: 1.1, alpha: .26 }); },
 };

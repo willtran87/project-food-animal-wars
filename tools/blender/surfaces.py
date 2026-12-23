@@ -24,6 +24,7 @@ MATS = {
     'cloth':  ('cloth', '948460', {}),   'olive': ('cloth', '71703f', {}),  'oliveD': ('cloth', '484a2a', {}),
     'rubber': ('rubber', '2a3335', {}),
     # food
+    'cookie': ('crust', 'd79a4e', {}),
     'crust':  ('crust', '8f5226', {}),   'crustD': ('crust', '5c3119', {}), 'bread': ('bread', 'e2ab5c', {}), 'crumb': ('bread', 'f5d692', {}),
     'skinG':  ('leather', '78a94a', dict(crease='3a6a2e', worn='b9d878')), 'skinGL': ('leather', 'b3cd6e', dict(crease='78994a', worn='dcebA0')),
     'furBrown': ('fur', '9a6232', dict(root='54301a')), 'furAsh': ('fur', 'a59a8a', dict(root='5c5450')), 'furCream': ('fur', 'f0e2c4', dict(root='b79c78')),
@@ -42,6 +43,7 @@ MATS = {
     'jam':    ('gloss', 'a5162c', dict(sss=.3, rough=.07, speck=.2, core='e0303c')), 'pepper': ('gloss', 'db3d28', dict(sss=.3, rough=.1, speck=0)),
     'peach':  ('gloss', 'f6a044', dict(sss=.45, rough=.2, speck=.25, core='ffd07a')),
     # clear
+    'gelatine': ('glass', '3f9a3a', dict(tint=(.50, .92, .42), rim=.95)),
     'glass':  ('glass', 'a9dedb', {}),   'glassD': ('gloss', '2f5a5e', dict(sss=0, rough=.12, speck=0)),   'ice':   ('ice', 'b4ecf0', {}),
     # lights
     'gCyan':  ('glow', '4fd2e4', dict(hot='e6ffff')), 'gAmber': ('glow', 'ffa92e', dict(hot='fff3b0')), 'gRed':   ('glow', 'ff4b2b', dict(hot='ffc06a')),
@@ -351,10 +353,10 @@ def rice(g, c):
     g.finish(g.mix(g.mul(g.cavity(), .6), col, srgb('8d7a68')), .55, 0, g.mul(grain, -1.), .05, sss=.25, coat=.25, coat_rough=.25)
 
 
-def glass(g, c):
+def glass(g, c, tint=(.90, .98, .97), rim=.55):
     face = g.node('LayerWeight', {'Blend': .35}).outputs['Facing']
-    body = g.node('BsdfTransparent', {0: (.90, .98, .97, 1)}).outputs[0]
-    rim = g.node('BsdfPrincipled', {'Base Color': scaled(c, .55), 'Roughness': .05, 'Coat Weight': 1.}).outputs[0]
+    body = g.node('BsdfTransparent', {0: (*tint, 1)}).outputs[0]
+    rim = g.node('BsdfPrincipled', {'Base Color': scaled(c, rim), 'Roughness': .05, 'Coat Weight': 1.}).outputs[0]
     shine = g.node('BsdfGlossy', {'Color': (1, 1, 1, 1), 'Roughness': .06}).outputs[0]
     a = g.node('MixShader', {0: g.mul(g.step(face, .5, .98), .85), 1: body, 2: rim}).outputs[0]
     g.out(g.node('MixShader', {0: .08, 1: a, 2: shine}).outputs[0])

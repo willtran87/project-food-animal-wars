@@ -196,10 +196,12 @@ button.swap div { width: 66px; height: 62px; display: grid; place-content: cente
 .fight:active { transform: translateY(4px); }
 
 /* ------------------------------------------------ cards */
-.tip { position: absolute; z-index: 40; pointer-events: none; }
+.tip { position: absolute; z-index: 55; pointer-events: none; }
 .card { width: 336px; background: var(--soot); box-shadow: inset 0 0 0 4px var(--rc, var(--steel)); clip-path: var(--notch); padding: 16px 20px 14px; font-size: 18px; text-align: left; }
 .card h3 { font-size: 32px; color: var(--rc); }
 .kind { font-size: 16px; color: var(--mist); }
+.kinds { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; }
+.kinds span { padding: 1px 8px 2px; background: var(--steel); color: var(--bone); font: 600 15px/1.3 "Barlow Semi Condensed"; }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin: 10px 0; }
 .stat { display: flex; align-items: center; gap: 6px; font-size: 16px; color: var(--mist); }
 .stat b { font: 26px/1 "Jersey 10"; color: var(--bone); }
@@ -261,6 +263,7 @@ input[type=range] { width: 260px; accent-color: var(--amber); }
 .acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 .choose > p { font-size: 20px; margin: 8px 0 20px; }
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.duo.trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .core { background: var(--steel); clip-path: var(--notch); padding: 20px 16px; display: grid; justify-items: center; gap: 14px; align-content: start; }
 .core:hover, .core:focus-visible { background: var(--teal); outline: none; }
 .core h3 { font-size: 34px; }

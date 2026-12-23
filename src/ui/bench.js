@@ -50,8 +50,7 @@ export class Bench {
     this.draw();
     const made = this.run.fused || [];
     if (made.length) { sfx('fuse'); made.forEach(m => toast(`Fused: ${ITEMS[m.id].name}${this.run.stash.some(i => i.uid === m.uid) ? ', now in storage' : ''}`, 'gold')); this.run.fused = []; }
-    (this.run.news || []).forEach(n => toast(`${ITEMS[n.id].name}: ${[n.scrap && `+${n.scrap} scrap`, ...n.got.map(id => ITEMS[id].name)].filter(Boolean).join(', ')}`));
-    this.run.news = [];
+    this.tell();
     let last = performance.now();
     const loop = now => {
       if (!this.el.isConnected) return;
@@ -60,6 +59,11 @@ export class Bench {
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
+  }
+  /** What gear did on its own: scrap and items it brought, eggs that hatched, boxes that were opened. */
+  tell(tone) {
+    (this.run.news || []).forEach(n => toast(`${ITEMS[n.id].name}: ${[n.scrap && `+${n.scrap} scrap`, ...n.got.map(id => ITEMS[id].name)].filter(Boolean).join(', ')}`, tone));
+    this.run.news = [];
   }
   unmount() {
     hideTip(); this.el.remove();
@@ -282,10 +286,10 @@ export class Bench {
   }
 
   // ---------------------------------------------------------------- marks
-  star(x, y, on) { return h(`div.star${on ? '.on' : ''}`, { style: `left:${x * C}px;top:${y * C}px` }, icon('star')); }
+  star({ x, y, c, lit }) { return h(`div.star${lit ? '.on' : ''}`, { style: `left:${x * C}px;top:${y * C}px` }, icon(c === '+' ? 'dia' : 'star')); }
   showStars(it) {
     if (isBag(it)) return;
-    this.marks.replaceChildren(...starLinks(this.run.items, it).map(l => this.star(l.x, l.y, l.lit)));
+    this.marks.replaceChildren(...starLinks(this.run.items, it).map(l => this.star(l)));
   }
 
   showDrop() {
@@ -314,8 +318,8 @@ export class Bench {
         d.target = spot;
         if (!bag) {
           const all = [...others.filter(o => !t.hits.includes(o)), next];
-          for (const l of starLinks(all, next)) out.push(this.star(l.x, l.y, l.lit));
-          for (const o of all) if (o !== next && !isBag(o)) for (const l of starLinks(all, o)) if (l.item === next) out.push(this.star(l.x, l.y, true), h('div.linked', { style: this.rect(o) }));
+          for (const l of starLinks(all, next)) out.push(this.star(l));
+          for (const o of all) if (o !== next && !isBag(o)) for (const l of starLinks(all, o)) if (l.item === next) out.push(this.star(l), h('div.linked', { style: this.rect(o) }));
         }
       }
     }
@@ -412,9 +416,9 @@ export class Bench {
   }
 
   pay(i) {
-    const sealed = this.run.shop[i]?.id === 'envelope', it = R.buy(this.run, i);
+    const it = R.buy(this.run, i);
     if (!it) { sfx('bad'); toast('Not enough scrap.', 'bad'); }
-    if (it && sealed) toast(`The envelope held ${ITEMS[it.id].name}.`, 'gold');
+    this.tell('gold');
     return it;
   }
   sell(uid) {

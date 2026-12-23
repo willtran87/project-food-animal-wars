@@ -465,6 +465,12 @@ def _():
     poly(star_pts(.37, .165), .18, .08, 'gAmber', bevel=.03)
 
 
+@icon('dia')
+def _():
+    for r, z, d, m in ((.5, .1, .14, 'steel'), (.38, .18, .08, 'gCyan')):
+        poly([(0, r), (r * .82, 0), (0, -r), (-r * .82, 0)], z, d, m, bevel=.03)
+
+
 @icon('damage')
 def _():
     with at(-.04, -.04, 0, rot=-45):

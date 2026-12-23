@@ -53,7 +53,10 @@ The shop is laid out like theirs too: your racks hang on the left, five offers s
 - Each offer has a 10% chance to be half price. The game shows the current chances under Restock, with whatever your gear adds.
 - Salvage changes the hatch or the whole kit. You can own one piece at a time. In rounds 1 to 3 it is always a patch, which adds another crew's gear to your offers.
 - Rounds 3 and 10 open with five tunings, round 8 with five frame cores. Buy one or skip, and the usual offers follow.
-- Glands are only offered while an Organ Cooler is racked.
+- Each run starts with a choice of three packs. The third is left to chance.
+- Most glands are only offered while an Organ Cooler is racked. A gland has five sizes, and two of one size fuse into the next.
+- Some gear changes over time: a Fortune Cookie opens when you buy it, and an egg hatches after two battles in your racks.
+- Ten wins earn a Service Star, which waits for you in the next run.
 - Gear that works for the shop does so when the hatch opens, and only while it is racked.
 - Some recipes need a helper next to the parts. It is not used up.
 - One spare core comes back at round 8, and one more if you go on after ten wins.
@@ -65,6 +68,9 @@ These are this game's own choices, because the wiki did not settle them:
 - 10 wins or 5 losses end a run. After 10 wins you may continue to round 18.
 - A draw counts as a win.
 - Recipes fuse after the battle, when the next shop opens.
+- Gear can have two kinds of marked slots, stars and diamonds. An effect says which of the two it looks at.
+- Tags such as Fresh, Brew, Blood, Spoiled and Loud are printed on the card. Effects count neighbours by tag.
+- A can is thrown once per battle and costs no charge.
 - Cooldowns vary by up to 7% each time, so identical items drift apart.
 - Rot and meltdown ignore armor.
 - Skipping tunings or frame cores is free.
@@ -94,14 +100,14 @@ Tooltips are written from the same data the fight runs, so they cannot disagree 
 
 1. Edit its entry in `src/data/items.js`.
 2. Run `npm test`.
-3. Run `node tools/breed-ghosts.mjs 6 --report` to see win rates by class and item. It takes about 3 minutes and changes nothing.
-4. Run `npm run ghosts` to rebuild the opponents. It takes about 4 minutes.
+3. Run `node tools/breed-ghosts.mjs 6 --report` to see win rates by class and item. It takes about 6 minutes and changes nothing. For a quick look, add `--rounds 4`.
+4. Run `npm run ghosts` to rebuild the opponents. It takes about 9 minutes.
 
 ## Art
 
 Battles are live 3D (see [3D battles](#3d-battles)). The items and status icons are smooth renders of Blender models in the same style. The 8 pilots on the title, bench and end screens are still pixel art, 288 pixels to a frame, rendered from Blender models with Cycles. Everything is lit separately for each rotation, so the light always comes from the top left. The title and battle backdrops are paintings from the old game, reduced to the pixel art's palette. The shop room is a Blender model.
 
-`export_items.py` still writes pixel-art versions of the items to `assets/items.png` and `assets/icons.png`, but the game no longer loads those two files. The eight newest weapons have no pixel-art version: `build_items.py` skips a weapon that only exists as a 3D model in `assets/mechs/gear/`.
+`export_items.py` still writes pixel-art versions of the items to `assets/items.png` and `assets/icons.png`, but the game no longer loads those two files. The newer weapons have no pixel-art version: `build_items.py` skips a weapon that only exists as a 3D model in `assets/mechs/gear/`.
 
 | File in `tools/blender/` | Contents |
 | --- | --- |
@@ -139,7 +145,7 @@ Two test pages show the mechs without playing a run. Run `npm start`, then open:
 | http://localhost:8174/mech.html | The Toast mech up close; `mech.html?mech=berry` and `mech.html?mech=sushi` show the others |
 | http://localhost:8174/mech-battle.html | A test battle: Toast, Berry or Sushi on each side, with four ready-made packs for each mech |
 
-Each mech carries the weapons and shields that touch its starting rack: up to two guns on the shoulders and two weapons, or a weapon and a shield, in the hands. All 40 weapons have a model. A worn shield always looks like the mech's own, whichever shield is packed. Sushi also has rocket pods on its shoulders. They fire when an item that isn't a weapon does damage, such as wasabi, and a shoulder gun takes a pod's place.
+Each mech carries the weapons and shields that touch its starting rack: up to two guns on the shoulders and two weapons, or a weapon and a shield, in the hands. All 66 weapons have a model. Cans are thrown: the mech lifts one, lets go, and the hand stays empty. A worn shield always looks like the mech's own, whichever shield is packed. Sushi also has rocket pods on its shoulders. They fire when an item that isn't a weapon does damage, such as wasabi, and a shoulder gun takes a pod's place.
 
 A shield's own block works against every weapon, guns included. In the picture, a worn shield is raised for every blow it helps to stop: damage taken off by its own block, and damage taken off by armor. Whatever gets past still hits the body. Toast holds its shield by a bar in the fist; Berry's shield grows out of its forearm; Sushi grips a slice of maki roll in a steel hoop. The arm poses are in `frames.js`, under `guard`.
 
@@ -169,6 +175,8 @@ The first visit after a shader changes is slower, because the computer has to bu
 | `armoury.py` | The list of all weapons, and how to build one of them |
 | `guns.py`, `melee.py`, `arsenal.py` | The weapons themselves. Those in the approved mech designs are in `toast.py`, `berry.py` and `sushi.py` |
 | `fused.py` | Weapons that come from fusing others, each with a recognisable piece of its parts |
+| `galley.py` | Mops, ladles, lashes, fangs and light cutters, and what they become |
+| `banquet.py` | The grand weapons, the odd ones, and the cans |
 | `export.py` | Bakes the materials to textures and writes the model |
 | `build.py` | Runs all of it |
 | `pack_art.py` | Item pictures, icons and the shop room, in the same style as the mechs |
