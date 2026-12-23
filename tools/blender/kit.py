@@ -1,4 +1,4 @@
-"""Modelling kit for Ark Pilots items.
+"""Modelling kit for Harvest Friends items.
 
 Everything is authored in *cell units*: 1.0 == one backpack cell, origin at the
 centre of the item's footprint, +X right, +Y up, +Z toward the camera.

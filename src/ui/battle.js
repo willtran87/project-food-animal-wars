@@ -1,10 +1,11 @@
 // Plays a Fight in real time and reports what each item did.
 import { ITEMS } from '../data/items.js';
 import { Fight, DT, BUFFS, DEBUFFS } from '../core/fight.js';
-import { shape, isBag } from '../core/grid.js';
+import { shape, isBag, relations } from '../core/grid.js';
 import { STATUS } from '../core/text.js';
 import { h, icon, stage, card, tastes, note, showTip, hideTip, hint, boxOf } from './dom.js';
 import { itemImg, itemUrl, tiled, socketSpot, PilotView } from './art.js';
+import { outline, pulse, wires } from './links.js';
 import { sfx } from './sound.js';
 
 const SPOT = [{ x: 568, y: 590 }, { x: 1032, y: 590 }], SIZE = 460; // pilot centres and drawn size
@@ -83,6 +84,8 @@ export class Battle {
     const s = this.fight.sides[i], { cell: C, x: BX, y: BY } = this.board;
     const u = { hpFill: h('i.fill'), hpLag: h('i.lag'), hpText: h('b'), armor: h('div.plate', icon('armor'), h('b')), chFill: h('i.fill'), chText: h('b'), chips: h('div.chips'), units: new Map() };
     u.board = h('div.mini', h('div.cells'));
+    const rel = relations(s.units.map(x => x.it)), hoses = h('div.layer'), els = new Map(), still = this.app.settings.still;
+    const focus = it => { hoses.replaceChildren(wires(rel, C, { it, still })); outline(u.board, els, rel, it); };
     for (const bags of [true, false]) for (const unit of s.units) if (isBag(unit.it) === bags) {
       const it = unit.it, sh = shape(it.id, it.r);
       const el = h(`div.it${bags ? '' : '.gear'}`, { style: `left:${it.x * C}px;top:${it.y * C}px;width:${sh.w * C}px;height:${sh.h * C}px` }, ...tiled(it.id, it.r, C));
@@ -90,11 +93,15 @@ export class Battle {
       if (cool) el.append(cool);
       if (it.gl?.length) el.append(h('div.gems', { style: socketSpot(it.id, it.r, C) }, ...it.gl.map(g => h('i', itemImg(g, 0, C * .3)))));
       if (it.fl) el.append(tastes(it, C));
-      el.addEventListener('pointerenter', () => showTip(card(it, { brief: true }), boxOf(el)));
-      el.addEventListener('pointerleave', hideTip);
+      if (unit.queue && !unit.def.rail) el.append(h('b.turn', String(unit.at + 1)));
+      el.addEventListener('pointerenter', () => { focus(it); showTip(card(it, { brief: true }), boxOf(u.board)); });
+      el.addEventListener('pointerleave', () => { focus(null); hideTip(); });
+      els.set(it.uid, el);
       u.units.set(unit.uid, { unit, el, bar: cool?.firstChild, x: BX[i] + (it.x + sh.w / 2) * C, y: BY + (it.y + sh.h / 2) * C });
       u.board.append(el);
     }
+    focus(null);
+    u.board.append(hoses);
     u.el = h(`section.combatant.s${i}`,
       h('div.plateau', h('div.id', h('b', who.name), h('span', who.sub)),
         h('div.bar.hp', u.hpLag, u.hpFill, h('span', icon('hull'), u.hpText), u.armor),
@@ -168,7 +175,12 @@ export class Battle {
 
   show(e) {
     const src = this.unit(e), p = this.spot(e.side);
-    const pop = () => src && src.el.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.16)', offset: .3 }, { transform: 'scale(1)' }], { duration: 260 / Math.min(2, this.speed) });
+    const pop = () => {
+      if (!src?.el.animate) return;
+      const pace = Math.min(2, this.speed);
+      src.el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)', offset: .3 }, { transform: 'scale(1)' }], { duration: 260 / pace });
+      if (!this.app.settings.still) pulse(src.el.parentElement, e.uid, 420 / pace);
+    };
     switch (e.k) {
       case 'swing': pop(); this.swing(e); sfx(e.melee ? 'melee' : 'ranged'); break;
       case 'hurt':

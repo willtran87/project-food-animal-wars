@@ -514,3 +514,20 @@ test('a Jar of Riches grows two glands and counts gear that has one', () => {
 test('every pilot has five cores of their own and racks that hold their gear', () => {
   for (const cls in CLASSES) { const c = CLASSES[cls]; assert.equal(new Set(c.cores).size, 5); for (const id of c.cores) assert.ok(ITEMS[id].core && ITEMS[id].cls === cls, id); c.packs.forEach((p, k) => legal(R.newRun(cls, 5, k))); }
 });
+
+test('an Order Rail brings a ticket, sells more of them, and there is only one', () => {
+  const run = until(bare('boar', 4), 5); if (run.menu) R.reroll(run); run.scrap = 60; run.stash = [];
+  const tickets = () => { let n = 0; for (let i = 0; i < 120; i++) { run.shop = []; R.rollShop(run); n += run.shop.filter(o => ITEMS[o.id].type === 'ticket').length; } return n; };
+  assert.equal(tickets(), 0); run.shop = [{ id: 'orderrail', sale: false, held: false }]; const rail = R.buy(run, 0); assert.equal(ITEMS[run.shop[0].id].type, 'ticket');
+  run.shop = [{ id: 'orderrail', sale: false, held: false }]; assert.equal(R.buy(run, 0), null); assert.ok(R.place(run, rail.uid, 4, 2, 0).ok); assert.ok(tickets() > 10);
+});
+
+test('a flask beside the Coven Kettle becomes a Double one, the kettle stays', () => {
+  const run = bare('boar'); rack(run, 'covenkettle', 4, 2); rack(run, 'marinade', 6, 2); const made = R.fuse(run);
+  assert.deepEqual(made.map(m => m.id), ['marinade2']); assert.ok(run.items.some(i => i.id === 'covenkettle') && !run.items.some(i => i.id === 'marinade'));
+});
+
+test('a Mushroom Cellar grows a kimchi for two toxic foods', () => {
+  const run = bare('boar'); run.stash = []; run.round = 2; rack(run, 'mushcellar', 2, 2); rack(run, 'kimchi', 4, 2); R.enterShop(run); assert.equal(run.stash.length, 0);
+  rack(run, 'kimchi', 5, 2); R.enterShop(run); assert.deepEqual(run.stash.map(i => i.id), ['kimchi']);
+});

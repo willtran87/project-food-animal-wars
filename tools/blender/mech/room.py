@@ -158,30 +158,55 @@ def decor():
             px, py = P(x, y, .14)
             cyl(px, py, .14, r * 1.35, .12, 'brass', axis='y', bevel=.02)
     valve(*P(912, 300, .3), .3, .2, 'red')
-    gauge(*P(684, 392, .3), .3, .17, 'brass', a=20)
+    dial(*P(684, 392, .3), .3, .17)  # its needle is drawn by the page, src/ui/room.js
     line([(684, 440), (740, 450), (812, 454), (912, 440)], .12, .05, 'copper')
     line([(720, 252), (904, 252)], .5, .045, 'steel', smooth=False)  # meat rail
-    for x, kind in ((752, 'ham'), (806, 'garlic'), (862, 'chilli')):
-        line([(x, 252), (x + 5, 262), (x, 272)], .5, .02, 'chrome')
-        X, Y = P(x, 330, .4)
-        if kind == 'ham':
-            fuse('meat', (X, Y - .1, .4, (.25, .34, .2)), ([(X, Y + .2, .4), (X, Y + .46, .42)], .09, .05), voxel=.02, amp=.04, freq=5)
-            femur(X, Y + .42, X, Y + .58, .04, .42)
-            tube([(X - .14, Y + .02, .58), (X, Y - .12, .61), (X + .12, Y - .3, .55)], .026, 'fat')
-        elif kind == 'garlic':
-            tube([(X, Y + .56, .45), (X + .02, Y + .2, .45), (X - .02, Y - .5, .45)], .03, 'cloth')
-            for i in range(7):
-                s = -1 if i % 2 else 1
-                fuse('cream', (X + s * .1, Y + .4 - i * .14, .5, (.1, .095, .09)), ([(X + s * .1, Y + .46 - i * .14, .5), (X + s * .05, Y + .54 - i * .14, .48)], .03, .012), voxel=.014)
-        else:
-            for i in range(9):
-                s = -1 if i % 2 else 1
-                y = Y + .5 - i * .1
-                tube([(X, y, .46), (X + s * .1, y - .05, .5), (X + s * .15, y - .22, .48), (X + s * .11, y - .32, .46)], .042, 'pepper', r_end=.01)
     rect(692, 470, 926, 604, .62, .1, 'gun', .04)  # notice for the advice line
     rect(702, 480, 916, 594, .65, .05, 'pCream', .01)
     for x in (704, 914):
         ball(*P(x, 482, .7), .68, .06, 'red')
+
+
+def dial(x, y, z, r):
+    """The gauge from kit.py without its needle."""
+    cyl(x, y, z, r * 1.12, .09, 'brass', bevel=.02)
+    cyl(x, y, z + .045, r * .88, .03, 'white', bevel=.004)
+    tor(x, y, z + .06, r * .97, r * .13, 'brass')
+    for i in range(7):
+        t = math.radians(-30 + i * 40)
+        box(x + r * .66 * math.cos(t), y + r * .66 * math.sin(t), z + .064, r * .2, r * .08, .012, 'ink', rot=-30 + i * 40, bevel=0)
+
+
+# What hangs from the meat rail. Rendered on its own, in its place in the room, so that the page can swing it.
+def hook(x):
+    line([(x, 252), (x + 5, 262), (x, 272)], .5, .02, 'chrome')
+    return P(x, 330, .4)
+
+
+def ham(x=752):
+    X, Y = hook(x)
+    fuse('meat', (X, Y - .1, .4, (.25, .34, .2)), ([(X, Y + .2, .4), (X, Y + .46, .42)], .09, .05), voxel=.02, amp=.04, freq=5)
+    femur(X, Y + .42, X, Y + .58, .04, .42)
+    tube([(X - .14, Y + .02, .58), (X, Y - .12, .61), (X + .12, Y - .3, .55)], .026, 'fat')
+
+
+def garlic(x=806):
+    X, Y = hook(x)
+    tube([(X, Y + .56, .45), (X + .02, Y + .2, .45), (X - .02, Y - .5, .45)], .03, 'cloth')
+    for i in range(7):
+        s = -1 if i % 2 else 1
+        fuse('cream', (X + s * .1, Y + .4 - i * .14, .5, (.1, .095, .09)), ([(X + s * .1, Y + .46 - i * .14, .5), (X + s * .05, Y + .54 - i * .14, .48)], .03, .012), voxel=.014)
+
+
+def chilli(x=862):
+    X, Y = hook(x)
+    for i in range(9):
+        s = -1 if i % 2 else 1
+        y = Y + .5 - i * .1
+        tube([(X, y, .46), (X + s * .1, y - .05, .5), (X + s * .15, y - .22, .48), (X + s * .11, y - .32, .46)], .042, 'pepper', r_end=.01)
+
+
+HANGING = {'ham': (ham, 752), 'garlic': (garlic, 806), 'chilli': (chilli, 862)}  # each picture is 100 x 160, from 50 left of its hook and 8 above it
 
 
 def crate(x0=612, y0=652, x1=1044, y1=842):
@@ -215,18 +240,7 @@ def grinder(x0=1086, y0=640, x1=1322, y1=858):
     for s, x in ((1, a), (-1, b)):
         poly([(x, t), (x + s * .12, t), (x + s * .34, u), (x + s * .2, u)], 1.0, 1.0, 'steel', bevel=.03)
     rect(x0 + 30, y0 + 66, x1 - 30, y0 + 96, .7, .1, 'gRed', .01)
-    for k, (dy, dz) in enumerate(((70, 1.0), (78, 1.34))):
-        cx, cy = P(mid, y0 + dy, dz)
-        cyl(cx, cy, dz, .13, 1.7, 'gun', axis='x', bevel=.02)
-        for i in range(9):
-            for q in range(6):
-                t2 = math.radians(q * 60 + i * 22 + k * 30)
-                with at(cx - .76 + i * .19, cy, dz):
-                    with at(0, .16 * math.sin(t2), .16 * math.cos(t2), rx=math.degrees(t2) * -1):
-                        cone(0, 0, .02, .05, .14, 'chrome', axis='z', seg=6)
     rect(x0 - 2, y0 - 8, x1 + 2, y0 + 4, z + .02, .12, 'brass', .02)
-    for s in (x0 + 26, x1 - 26):
-        gear(*P(s, y1 - 24, z + .1), z + .08, .2, 11, 'steel', .1, s, 'brass')
     for x in (x0 + 20, x1 - 20):
         rect(x - 16, y1, x + 16, y1 + 16, z, 1.1, 'dark', .02)
     rect(mid - 46, y1 - 34, mid + 46, y1 - 8, z + .05, .1, 'ink', .02)
@@ -234,6 +248,26 @@ def grinder(x0=1086, y0=640, x1=1322, y1=858):
         x, y = P(mid - 36 + i * 12, y1 - 6 + (i % 3) * 4, z + .2)
         rock(x, y, z + .2, .07, ('rust', 'steel', 'brass')[i % 3])
     hose([(*P(x1 - 10, y0 + 120, 1.2), 1.2), (*P(x1 + 16, y0 + 160, 1.1), 1.1), (*P(x1 + 8, y1 - 20, 1.2), 1.2)], .06, 'copper', 'brass')
+
+
+TURNS = 8  # pictures in one step of the grinder
+MILL = (1086, 676, 1322, 864)  # what they cover
+
+
+def mill(step=0, x0=1086, y0=640, x1=1322, y1=858):
+    """The parts of the grinder that turn, a fraction of a step on: the rollers go on by one tooth in a step, against each other, and so do the gears."""
+    z, mid = 1.5, (x0 + x1) / 2
+    for k, (dy, dz) in enumerate(((70, 1.0), (78, 1.34))):
+        cx, cy = P(mid, y0 + dy, dz)
+        cyl(cx, cy, dz, .13, 1.7, 'gun', axis='x', bevel=.02)
+        for i in range(9):
+            for q in range(6):
+                t2 = math.radians(q * 60 + i * 22 + k * 30 + (60 if k else -60) * -step)
+                with at(cx - .76 + i * .19, cy, dz):
+                    with at(0, .16 * math.sin(t2), .16 * math.cos(t2), rx=math.degrees(t2) * -1):
+                        cone(0, 0, .02, .05, .14, 'chrome', axis='z', seg=6)
+    for s, way in ((x0 + 26, 1), (x1 - 26, -1)):
+        gear(*P(s, y1 - 24, z + .1), z + .08, .2, 11, 'steel', .1, s + way * step * 360 / 11, 'brass')
 
 
 def papers():

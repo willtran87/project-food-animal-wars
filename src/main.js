@@ -10,7 +10,7 @@ import { Title, loadTitle } from './ui/title.js';
 import { openManual } from './ui/panels.js';
 import { setVolume, sfx } from './ui/sound.js';
 
-const SAVE = 'ark-pilots.run', PREFS = 'ark-pilots.settings', AWARD = 'ark-pilots.award';
+const SAVE = 'ark-pilots.run', PREFS = 'ark-pilots.settings', AWARD = 'ark-pilots.award'; // from the game's first name: a new one would lose everybody's saved run
 const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const write = (key, v) => { try { v == null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode: play on without saving */ } };
 
@@ -117,7 +117,7 @@ setVolume(app.settings.volume);
 Promise.all([loadArt(), loadTitle(), document.fonts.load('20px "Jersey 10"'), document.fonts.load('16px "Barlow Semi Condensed"')])
   .then(() => {
     document.getElementById('boot')?.remove(); app.title();
-    for (const k of ['', '-sign', '-cord', '-tag', '-flag']) new Image().src = `assets/backdrops/shop${k}.webp`; // ready before the first shop opens
+    for (const k of ['', '-sign', '-cord', '-tag', '-flag', '-mill', '-ham', '-garlic', '-chilli']) new Image().src = `assets/backdrops/shop${k}.webp`; // ready before the first shop opens
   })
   .catch(e => { document.getElementById('boot').textContent = `${e.message}. Start a local server in this folder and reload.`; });
 if (new URLSearchParams(location.search).has('debug')) window.app = app;

@@ -111,7 +111,7 @@ export function perks(run) {
   return p;
 }
 
-const sold = (d, stock) => (!d.egg || stock.has('egg')) && (!d.cls || d.type === 'plate' || stock.has(d.cls) || (d.type === 'critter' && stock.has('critters'))) && (d.type !== 'gland' || d.plain || stock.has('gland')) && (d.type !== 'plate' || stock.has('plate'));
+const sold = (d, stock) => (!d.egg || stock.has('egg')) && (!d.cls || d.type === 'plate' || d.type === 'ticket' || stock.has(d.cls) || stock.has(d.also) || (d.type === 'critter' && stock.has('critters'))) && (d.type !== 'gland' || d.plain || stock.has('gland')) && (!['plate', 'ticket'].includes(d.type) || stock.has(d.type));
 /** Chance that this is half price. */
 const saleFor = (d, p) => Object.entries(p.saleOf).reduce((n, [of, v]) => n + (matches(d, of) ? v : 0), p.sale + (d.type === 'bag' ? p.rackSale : 0));
 /** Can be handed out by other gear. Racks can't, and neither can what is opened when you pay for it. */
@@ -252,7 +252,7 @@ export function enterShop(run) {
   run.news = [];
   const pay = GOLD[run.round - 1], jobs = run.items.flatMap(it => ITEMS[it.id].fx.filter(f => f.shop).map(f => ({ it, ...f.shop })));
   if (!jobs.some(j => j.pack)) run.scrap += pay;
-  for (const { it, scrap, gland, find: upTo, melt: pot, pack, prize, fee, age, smash, make: id, price, chance, burn: up } of jobs) {
+  for (const { it, scrap, gland, find: upTo, melt: pot, pack, prize, fee, age, smash, make: id, price, chance, burn: up, sprout } of jobs) {
     if (!run.items.includes(it)) continue; // melted by a pot, or broken
     let got = [];
     const goods = GOODS.filter(d => gift(d) && sold(d, perks(run).stock) && !barred(run, d));
@@ -265,6 +265,7 @@ export function enterShop(run) {
     if (smash) for (const jar of run.items.filter(i => i.id === 'tipjar' && !i.hold)) if (draw(run) < smash) { remove(run, jar.uid); got.push(...worth(run, 8, goods)); }
     if (id && run.round > 1 && run.scrap >= price && (!chance || draw(run) < chance)) { run.scrap -= price; run.stash.push(...got = [make(run, id === 'common' ? oneOf(run, goods.filter(d => d.rarity === 'c')).id : id)]); }
     if (up && run.round > 1) got = burn(run, it, up);
+    if (sprout && run.items.filter(i => matches(ITEMS[i.id], sprout.of)).length >= sprout.n) run.stash.push(...got = [make(run, sprout.id)]);
     if (pack) got = worth(run, Math.round(pay * pack), goods);
     if (pot) got = melt(run, it, pot === 'all');
     if (scrap || got.length) run.news.push({ id: it.id, scrap, got: got.map(i => i.id) });
@@ -313,6 +314,7 @@ export function buy(run, i) {
   const news = [...(its[0].id === o.id ? [] : its), ...extra];
   if (news.length) run.news.push({ id: o.id, got: news.map(n => n.id) });
   if (run.menu) closeMenu(run);
+  else if (d.rail) run.shop[i] = offer(run, oneOf(run, GOODS.filter(t => t.type === 'ticket' && oddsNow(run, t.rarity))), p);
   else if (d.id === 'cord' && p.cord && draw(run) < p.cord) run.shop[i] = offer(run, d, p);
   else if (d.type === 'food' && p.refill) run.shop[i] = rollOffer(run, p, false, 'food');
   else if (d.type === 'gadget' && p.donor && draw(run) < p.donor) run.shop[i] = offer(run, oneOf(run, FORTUNES), p);

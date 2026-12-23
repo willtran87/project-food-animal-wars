@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { ITEMS, RECIPES, CLASSES } from '../src/data/items.js';
 import { readFileSync } from 'node:fs';
 import { ICONS } from '../src/data/atlas.js';
-import { COLS, ROWS, shape, cellsOf, test as check, starLinks, fusions, contents, floating, findSpot } from '../src/core/grid.js';
+import { COLS, ROWS, shape, cellsOf, test as check, starLinks, fusions, contents, floating, findSpot, relations, isBag } from '../src/core/grid.js';
 import { describe, STATUS } from '../src/core/text.js';
 
 const it = (uid, id, x, y, r = 0) => ({ uid, id, x, y, r, gl: [] });
@@ -94,4 +94,24 @@ test('a star lights up for the right neighbour, or for an empty rack slot if the
   assert.deepEqual(lit(lance, 4).sort(), [false, false, false, true]); // one slot free, one taken, two without a rack
   const mitts = [it(1, 'crate', 0, 0), it(2, 'crate', 2, 0), it(4, 'butchers', 1, 0), it(5, 'hardtack', 0, 0), it(6, 'fork', 3, 0)];
   assert.deepEqual(lit(mitts, 4).sort(), [false, true]); // it wants weapons, not food
+});
+
+test('relations say which gear feeds which, and why', () => {
+  const rel = items => relations(items).map(r => `${r.from.id}>${r.to.id} ${r.via}`).sort();
+  const row = [it(1, 'crate', 0, 0), it(2, 'crate', 2, 0), it(3, 'crate', 4, 0)];
+  assert.deepEqual(rel([...row, it(5, 'butchers', 1, 0), it(6, 'fork', 3, 0)]), ['butchers>fork *']); // the mitts help the weapon
+  assert.deepEqual(rel([...row, it(5, 'butchers', 1, 0), it(6, 'hardtack', 3, 0)]), []); // but not food
+  // every link has an effect behind it that can be read out, and joins two different pieces of gear
+  for (const id in ITEMS) {
+    const host = it(5, id, 3, 3), spots = shape(id).stars;
+    for (const s of spots.slice(0, 4)) for (const other of ['fork', 'hardtack', 'plating', 'whetstone', 'tsteak']) {
+      const items = [it(1, 'crate', 0, 0), host, it(6, other, 3 + s.x, 3 + s.y)];
+      for (const r of relations(items)) {
+        assert.notEqual(r.from, r.to);
+        assert.ok(r.fx.length || ITEMS[r.owner.id].link, `${id} with ${other}`);
+      }
+      const lit = starLinks(items, host).filter(l => l.item).length;
+      assert.equal(relations(items).filter(r => r.owner === host && r.via !== 'in' && r.via !== 'all').length, isBag(host) ? 0 : lit, `${id} with ${other}`);
+    }
+  }
 });

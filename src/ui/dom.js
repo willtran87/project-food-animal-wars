@@ -68,7 +68,7 @@ export function card(it, opt = {}) {
   });
   const from = RECIPES.find(r => r.out === it.id), egg = !opt.brief && d.fx.find(f => f.hatches)?.hatches, left = egg && egg.after - (it.age || 0);
   return h(`div.card.r-${d.rarity}`,
-    h('header', h('h3', d.name), h('div.kind', `${RARITY[d.rarity].name} ${TYPES[d.type].toLowerCase()}${placeOf(it.id) ? `, ${PLACES[placeOf(it.id)]}` : ''}`), d.cls && h('div.kind', `${CLASSES[d.cls].name} gear`),
+    h('header', h('h3', d.name), h('div.kind', `${RARITY[d.rarity].name} ${TYPES[d.type].toLowerCase()}${placeOf(it.id) ? `, ${PLACES[placeOf(it.id)]}` : ''}`), d.cls && h('div.kind', `${CLASSES[d.cls].name}${CLASSES[d.also] ? ` and ${CLASSES[d.also].name}` : ''} gear`),
       tagsOf(d).length > 0 && h('div.kinds', ...tagsOf(d).map(t => h('span', t)))),
     !opt.brief && portrait(it.id),
     d.weapon && h('div.stats',
@@ -79,6 +79,7 @@ export function card(it, opt = {}) {
       const g = it.gl?.[i];
       return g ? h('div.sock', itemImg(g, 0, 26), h('span', ...describeSocket(it.id, g).flatMap(rich))) : h('div.sock.empty', h('i'), h('span', 'Empty socket'));
     })),
+    opt.ties,
     seen.size > 0 && h('dl', ...[...seen].flatMap(k => [h('dt', ...rich(`{${k}}`)), h('dd', STATUS[k][1])])),
     !opt.brief && from && !d.gland && h('div.uses', icon('fuse'), h('span', `Made from ${names(from.parts)}${from.keep.length ? `, next to ${names(from.keep)}` : ''}`)),
     !opt.brief && recipesWith(it.id, opt.have),
@@ -101,7 +102,7 @@ function recipesWith(id, have = []) {
     all.length > 5 && h('li', `and ${all.length - 5} more in the field manual`)));
 }
 
-/** Large picture for a card: the item on the slots it takes, with its star and diamond slots around it. Long weapons lie on their side. */
+/** Large picture for a card: the item on the slots it takes, with its fork and spoon slots around it. Long weapons lie on their side. */
 function portrait(id) {
   const size = r => { // with its stars
     const s = shape(id, r), at = [...s.cells, ...s.stars], x = Math.min(...at.map(c => c.x)), y = Math.min(...at.map(c => c.y));

@@ -6,7 +6,7 @@
 
 items: the small gear, from the models in art/items.blend, with grime and hangar light and no pixel reduction.
 weapons: what a mech can carry, from the mech's own models, so the picture in the rack is the thing on its arm.
-room: the shop room and its signs, straight to assets/backdrops/. Needs only the first line's -P part, on --factory-startup.
+room: the shop room, its signs and its moving parts, straight to assets/backdrops/. Needs only the first line's -P part, on --factory-startup.
 finish: writes assets/mechs/pack/<item>-<quarter turns>.webp and icon-<name>.webp. LOOSE lists pictures that leave a slot nearly empty,
 stay short of the edges, or stick out into a slot that is not theirs.
 Every picture is lit again for each quarter turn, so the light always comes from the top left.
@@ -30,8 +30,9 @@ ARGS = sys.argv[sys.argv.index('--') + 1:]
 opt = lambda k, d=None: ARGS[ARGS.index(k) + 1] if k in ARGS else d
 OUT, PX, IPX, TURNS = opt('--out'), int(opt('--px', 128)), 64, int(opt('--turns', 4))
 ONLY = opt('--only')  # a few names, to add pictures to a folder that already has the others
-RACKS = ['goodwill', 'repaircase', 'bbqpit', 'offertray', 'shellrack', 'quiver', 'bento', 'crate', 'bandolier', 'sling', 'ribcage', 'flaskrack', 'tin', 'pantry', 'belfry', 'icebox', 'jubakocare', 'jubakoplenty', 'jubakospoil', 'jubakothrift', 'jubakopatience']
-GEAR = """hardtack colander coil kiln wishbone spore whetstone chip butter peaches mitts battery pepper jam urchin coolant marrow crouton optic sprig hotsauce goggles elder roe wasabi
+RACKS = ['rootcrate', 'cellarvault', 'goodwill', 'repaircase', 'bbqpit', 'offertray', 'shellrack', 'quiver', 'bento', 'crate', 'bandolier', 'sling', 'ribcage', 'flaskrack', 'tin', 'pantry', 'belfry', 'icebox', 'jubakocare', 'jubakoplenty', 'jubakospoil', 'jubakothrift', 'jubakopatience']
+GEAR = """patchboar toad toadking shroomling blacktruffle crow fatcock frozencock badluck weepjar inklotus deathcap hexflask hexflask2 consomme2 brothflask2 marinade2 tonic2 orderrail ttable trush tsteak tsentback twellington tsambuca tsurprise trisotto covenkettle grinjar midnightsnack trufflesnake headpass rottenbanquet mushcellar toxicprecision badbroth
+hardtack colander coil kiln wishbone spore whetstone chip butter peaches mitts battery pepper jam urchin coolant marrow crouton optic sprig hotsauce goggles elder roe wasabi
     kelp phase miso urchinshield plating ossuary gauntlets boots censer tipjar coral aegis capacitor pump stitcher echo bell heart blackbox leechpod messrat scrambler dumpling paste
     kimchi mystery honey thermos stock ironbroth marinade blood1 blood2 blood3 rime1 rime2 rime3 adrenal1 adrenal2 adrenal3 venom1 venom2 venom3 mirror veil bulkhead lattice kingham
     bastion furnace razor signal shade mender condenser
@@ -75,6 +76,7 @@ WEAPONS = {
     'moltenshiv': ((1, 2), FLAT, 90), 'flamesaber': ((1, 3), FLAT, 90), 'infernosaber': ((1, 3), FLAT, 90), 'firelash': ((1, 4), FLAT, 90), 'fireladle': ((1, 4), FLAT, 90),
     'moltendrill': ((1, 4), (-.5, 0, 1), 90), 'blazingdrill': ((1, 4), (-.5, 0, 1), 90), 'moltenmortar': ((2, 3), (-1, -.62, .3), 42),
     'longdrill': ((1, 5), (-.5, 0, 1), 90), 'shears': ((2, 3), FLAT, 90), 'magpieladle': ((1, 4), (-1, 0, .8), 90), 'returnrib': ((2, 2), FLAT, 90), 'returnshiv': ((2, 2), FLAT, 90), 'thorncannon': ((4, 2), SIDE, 0),
+    'hexknife': ((1, 2), FLAT, 90), 'sickle': ((2, 3), FLAT, 90), 'warsickle': ((2, 3), FLAT, 90), 'illladle': ((1, 4), (-1, 0, .85), 90),
     'buckler': ((2, 2), None, 40),
 }
 if ONLY:
@@ -339,7 +341,8 @@ def room():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     OUT = OUT or tempfile.mkdtemp()  # the raw renders
     parts = {}
-    for name, fn in [('room', rm.room)] + [(k, v[0]) for k, v in rm.PIECES.items()]:
+    mill = [f'mill{i}' for i in range(rm.TURNS)]
+    for name, fn in [('room', rm.room)] + [(k, v[0]) for k, v in (*rm.PIECES.items(), *rm.HANGING.items())] + [(k, lambda i=i: rm.mill(i / rm.TURNS)) for i, k in enumerate(mill)]:
         parts[name] = kit.begin(name)
         fn()
     cam = pixel.stage()
@@ -350,14 +353,24 @@ def room():
     k = float(opt('--scale', 2))
     to = os.path.join(ROOT, 'assets', 'backdrops')
 
-    def snap(name, w, h, samples):
+    def take(name, w, h, samples, *also):
         for n, root in parts.items():
             for o in root.children_recursive:
                 if o.type == 'MESH' and not o.get('cut'):
-                    o.hide_render = n != name
-        im = shoot(cam, w / 100, h / 100, 100 * k, samples, name)
-        if name != 'room':  # a soft shadow, so it hangs in front of the wall
-            c, al = im[..., :3] * 1.25, im[..., 3]
+                    o.hide_render = n != name and n not in also
+        return shoot(cam, w / 100, h / 100, 100 * k, samples, name)
+
+    def aim(x0, y0, x1, y1):
+        """Look at these pixels of the room."""
+        x, y = ((x0 + x1) / 2 - 800) / 100, (450 - (y0 + y1) / 2) / 100
+        cam.location = (x, 40 * math.sin(a) + y * math.cos(a), 40 * math.cos(a) - y * math.sin(a))
+
+    def snap(name, w, h, samples, *also, glow=1.25):
+        save(name, take(name, w, h, samples, *also), name != 'room', glow)
+
+    def save(name, im, loose, glow=1):
+        if loose:  # a soft shadow, so it hangs in front of the wall
+            c, al = im[..., :3] * glow, im[..., 3]
             sh = np.pad(blur(al, round(4 * k)), ((round(5 * k), 0), (round(3 * k), 0)))[:al.shape[0], :al.shape[1]] * .6
             out = al + sh * (1 - al)
             im = np.dstack((np.clip(c, 0, 1) * (al / np.maximum(out, 1e-4))[..., None], out)).astype(np.float32)
@@ -372,7 +385,53 @@ def room():
         snap(name, w, h, 64)
     cam.location, cam.rotation_euler = (0, 40 * math.sin(a), 40 * math.cos(a)), (-a, 0, 0)
     rm.lights()
-    snap('room', 1600, 900, int(opt('--samples', 96)))
+    n = int(opt('--samples', 96))
+    snap('room', 1600, 900, n, 'mill0')
+    for name, (fn, x) in rm.HANGING.items():
+        aim(x - 50, 244, x + 50, 404)
+        snap(name, 100, 160, n, glow=1)
+    x0, y0, x1, y1 = rm.MILL
+    aim(*rm.MILL)
+    save('mill', np.hstack([take('room', x1 - x0, y1 - y0, n, m) for m in mill]), False)
 
 
-{'items': items, 'weapons': weapons, 'room': room, 'finish': finish}[ARGS[0]]()
+def rat():
+    """The mess rat and its pipe, for the floor of the shop room: shop-rat.webp has one picture per pose, side by side. --only rat or pipe makes one of the two."""
+    global OUT
+    import tempfile
+    import kit
+    import rat as r
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    OUT = OUT or tempfile.mkdtemp()
+    parts = {}
+    for name, fn in [(f'rat{i}', lambda i=i: r.rat(i)) for i in range(len(r.FRAMES))] + [('pipe', r.pipe)]:
+        parts[name] = kit.begin(name)
+        fn()
+    cam = pixel.stage()
+    look(.5, .9)
+    for m in [m for m in bpy.data.materials if m.use_nodes and not m.name.startswith('stage')]:
+        weather(m, (.7, .8), ('furAsh', 'furCream', 'fleshL', 'red', 'feltR', 'ink'))
+    k, a = 3, math.radians(8)
+
+    def take(name, size):
+        w, h = size
+        for n, root in parts.items():
+            for o in root.children_recursive:
+                if o.type == 'MESH' and not o.get('cut'):
+                    o.hide_render = n != name
+        y = h / 2 / r.SCALE - 4 / r.SCALE  # four pixels below the floor
+        cam.location, cam.rotation_euler = (.12 if name != 'pipe' else .0, 40 * math.sin(a) + y * math.cos(a), 40 * math.cos(a) - y * math.sin(a)), (-a, 0, 0)
+        return shoot(cam, w / r.SCALE, h / r.SCALE, r.SCALE * k, int(opt('--samples', 64)), name)
+
+    todo = {'rat': lambda: np.hstack([take(f'rat{i}', r.SIZE) for i in range(len(r.FRAMES))]), 'pipe': lambda: take('pipe', r.PIPE)}
+    for name in [ONLY] if ONLY else todo:
+        im = todo[name]()
+        pic = bpy.data.images.new(name, im.shape[1], im.shape[0], alpha=True)
+        pic.alpha_mode = 'STRAIGHT'
+        pic.pixels.foreach_set(im[::-1].astype(np.float32).ravel())
+        pic.filepath_raw, pic.file_format = os.path.join(ROOT, 'assets', 'backdrops', f'shop-{name}.webp'), 'WEBP'
+        pic.save(quality=86)
+        print('SHOT', name, im.shape, os.path.getsize(pic.filepath_raw) // 1024, 'KB', flush=True)
+
+
+{'items': items, 'weapons': weapons, 'room': room, 'rat': rat, 'finish': finish}[ARGS[0]]()

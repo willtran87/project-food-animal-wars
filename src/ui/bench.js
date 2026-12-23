@@ -1,7 +1,7 @@
 // Between-battle screen: the shop room. Racks hang on the peg board, offers stand on the shelves, spare gear lies in the crate.
 import { ITEMS, CLASSES, RARITY, RECIPES } from '../data/items.js';
 import * as R from '../core/run.js';
-import { COLS, ROWS, shape, cellsOf, test, starLinks, fusions, contents, isBag, isMain, worn, findSpot } from '../core/grid.js';
+import { COLS, ROWS, shape, cellsOf, test, starLinks, relations, chain, fusions, contents, isBag, isMain, worn, findSpot } from '../core/grid.js';
 import { LIMIT, carried, placeOf } from '../core/arms.js';
 import { Fight, BUFFS } from '../core/fight.js';
 import { STATUS, pct } from '../core/text.js';
@@ -9,6 +9,10 @@ import { h, icon, rich, card, tastes, note, showTip, hideTip, hint, at, boxOf, t
 import { itemImg, itemUrl, tiled, socketSpot, PilotView } from './art.js';
 import { sfx } from './sound.js';
 import { openManual, openSettings } from './panels.js';
+import { GULP, facing, gulp, nameOf, outline, ties, touches, wires } from './links.js';
+import { Dangle, act, anyAct, enliven, friends, isAlive } from './critters.js';
+import { Room, middle } from './room.js';
+import { toss, slide, press, pop } from './flight.js';
 
 // These places are modelled into the backdrop: keep them in step with tools/blender/mech/room.py.
 const C = 68, GX = 34, GY = 40;
@@ -16,6 +20,8 @@ const TRAY = { x: 612, y: 652, w: 432, h: 190 };
 const SHELF = [[1268, 226], [950, 410], [1268, 410], [950, 594], [1268, 594]], WIDE = 310, TALL = 146; // left end and top of the board under each offer
 const inBox = (p, b) => p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h;
 const CHUTE = { x: 1086, y: 636, w: 236, h: 236 };
+const PURSE = { x: 64, y: 629 }; // where scrap is counted
+const DOZE = 40; // seconds without a hand on anything until the pilot nods off
 const BOARD = { x: GX - 20, y: GY - 20, w: COLS * C + 40, h: ROWS * C + 40 };
 
 /** Long weapons lie on the shelf, the rest stands. */
@@ -37,8 +43,14 @@ export class Bench {
   constructor(app) {
     this.app = app; this.run = app.run; this.drag = null; this.hover = null;
     this.past = []; this.next = []; this.now = R.layout(this.run);
-    this.pilot = new PilotView(this.run.cls, 0, 330);
-    this.el = h('div.screen.bench');
+    this.pilot = new PilotView(this.run.cls, 0, 330).settle(); this.calm = 0; this.zzz = 0; this.glance = 0;
+    this.pilot.el.addEventListener('pointerdown', () => { this.react('cheer', .8); sfx('chirp', 5); }); // a pat on the back
+    this.room = new Room(() => app.settings.still);
+    this.room.bite = it => { this.react('wince', .55); if (isAlive(it.id)) this.crowd('hop', 40); };
+    this.body = h('div.desk');
+    this.el = h('div.screen.bench', this.room.el, this.body, this.room.front);
+    this.hand = new Map(); this.flights = new Map(); this.stocked = new WeakSet(); this.shelf = []; // for travel() and restock()
+    this.cash = this.run.scrap; this.cashFrom = 0; this.egg = 3;
     this.down = this.down.bind(this); this.move = this.move.bind(this); this.up = this.up.bind(this);
     this.key = this.key.bind(this); this.wheel = this.wheel.bind(this); this.menu = this.menu.bind(this);
   }
@@ -49,12 +61,14 @@ export class Bench {
     addEventListener('keydown', this.key); addEventListener('wheel', this.wheel, { passive: false }); addEventListener('contextmenu', this.menu);
     this.draw();
     const made = this.run.fused || [];
-    if (made.length) { sfx('fuse'); made.forEach(m => toast(`Fused: ${ITEMS[m.id].name}${this.run.stash.some(i => i.uid === m.uid) ? ', now in storage' : ''}`, 'gold')); this.run.fused = []; }
+    if (made.length) { sfx('fuse'); this.react('cheer', 1.1) || this.pilot.play('attack', .5); made.forEach(m => { const el = this.at(m.uid); if (el) { const p = middle(el); this.room.sparks(p.x, p.y, 26); this.go(el, pop()); } }); made.forEach(m => toast(`Fused: ${ITEMS[m.id].name}${this.run.stash.some(i => i.uid === m.uid) ? ', now in storage' : ''}`, 'gold')); this.run.fused = []; }
+    if (!made.length && this.run.history.at(-1)?.win && this.run.phase === 'shop') this.react('cheer', 1.3);
     this.tell();
     let last = performance.now();
     const loop = now => {
       if (!this.el.isConnected) return;
       this.pilot.tick((now - last) / 1000, this.app.settings.still);
+      this.tick((now - last) / 1000);
       last = now;
       requestAnimationFrame(loop);
     };
@@ -89,18 +103,164 @@ export class Bench {
     this.app.save(); hideTip(); this.draw();
   }
 
+  // ---------------------------------------------------------------- motion
+  tick(dt) {
+    const d = this.drag, over = this.mouse && inBox(this.mouse, CHUTE);
+    this.room.tick(dt, d?.live && d.from !== 'shop' ? (over ? 3 : 2) : over && !d ? 1 : 0);
+    if (this.cash !== this.run.scrap && performance.now() > this.cashFrom) this.count(dt);
+    if ((this.egg -= dt) < 0) this.stir();
+    this.mood(dt, d?.live ? d : null, over);
+  }
+  /** What the pilot and the critters make of what you do. */
+  mood(dt, d, over) {
+    const { pilot } = this, still = this.app.settings.still, alive = d && isAlive(d.it.id), afraid = !!alive && d.from !== 'shop' && over;
+    this.el.classList.toggle('afraid', afraid && !still);
+    if (alive && !still) {
+      const pic = d.el.querySelector(':scope > img');
+      if (pic) { pic.style.transformOrigin = `${d.ox}px ${d.oy}px`; pic.style.transform = (d.dangle ??= new Dangle()).step(d, dt, afraid); }
+    }
+    this.glance -= dt;
+    pilot.look = d ? (inBox(d.p, BOARD) ? 'back' : d.p.x > 900 && d.p.y < 620 ? 'up' : 'ahead') : this.glance > 0 ? 'up' : null;
+    this.calm = d || document.querySelector('.veil') ? 0 : this.calm + dt;
+    if (this.calm > DOZE && !still) {
+      pilot.asleep = true;
+      if ((this.zzz -= dt) < 0) { this.zzz = 1.5; this.room.snore(536, 706); }
+    } else if (pilot.asleep) { pilot.asleep = false; this.zzz = 0; if (!still) this.go(pilot.el, { frames: [0, -16, 0, -5, 0].map(y => ({ transform: `translateY(${y}px)`, easing: 'ease-out' })), ms: 420 }); }
+  }
+  /** The pilot shows what it feels. False if nothing may move. */
+  react(name, len) { if (this.app.settings.still) return false; this.calm = 0; this.pilot.play(name, len); return true; }
+  /** All critters on the racks do the same, one after the other. */
+  crowd(name, gap) { if (!this.app.settings.still) this.run.items.filter(i => isAlive(i.id)).forEach((i, n) => act(this.at(i.uid), name, { delay: n * gap, k: .8 })); }
+  /** A critter that moves in says hello, and its neighbours answer. */
+  greet(it) {
+    if (this.app.settings.still || !isAlive(it.id)) return;
+    const near = friends(this.run.items, it);
+    this.room.later(150, () => { act(this.at(it.uid), 'hop'); near.forEach((o, i) => act(this.at(o.uid), 'hop', { delay: 210 + i * 90, k: .8 })); if (near.length) sfx('chirp', cellsOf(near[0]).length); });
+  }
+  /** The scrap on the clipboard runs up or down to what you have. */
+  count(dt) {
+    const to = this.run.scrap, left = to - this.cash;
+    this.cash = this.app.settings.still || Math.abs(left) < .5 ? to : this.cash + Math.sign(left) * Math.min(Math.abs(left), dt * Math.max(14, Math.abs(left) * 6));
+    this.purse.textContent = Math.round(this.cash);
+    if (this.cash === to) this.swell(this.purse);
+  }
+  swell(el) { if (!this.app.settings.still) el.animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); }
+  /** Now and then an egg or a critter moves by itself, or something runs through a hose. */
+  stir() {
+    this.egg = 1.6 + Math.random() * 3;
+    if (this.app.settings.still) return;
+    const one = list => list[Math.floor(Math.random() * list.length)], egg = i => ITEMS[i.id].fx.some(f => f.hatches);
+    const it = one([...this.run.items, ...this.run.stash].filter(i => egg(i) || isAlive(i.id))), hose = one([...this.wires.querySelectorAll('.wire')]);
+    if (it) act(this.at(it.uid), egg(it) ? 'egg' : anyAct(), { k: .6 });
+    if (hose && !this.drag && Math.random() < .5) gulp(hose);
+  }
+
+  at(uid) { return this.body.querySelector(`.it[data-uid="${uid}"]`); }
+  /** Where every piece of gear is seen at this moment: its middle, the size of a slot, its rotation, and what it lies on. */
+  seen() { return new Map([...this.body.querySelectorAll('.it[data-uid]')].map(el => [+el.dataset.uid, { ...middle(el), cell: +el.dataset.cell, r: +el.dataset.r, on: el.dataset.on }])); }
+  go(el, { frames, ms }, delay = 0, high = false) {
+    if (this.app.settings.still) return null;
+    if (high) { el.style.zIndex = 16; el.classList.add('flying'); }
+    const a = el.animate(frames, { duration: ms, delay, fill: 'backwards' });
+    a.onfinish = () => { if (high) { el.style.zIndex = ''; el.classList.remove('flying'); } };
+    return a;
+  }
+
+  /** Drawing puts everything in its new place at once. This lets what moved travel there from where it was seen, or from the hand. */
+  travel(was) {
+    const { hand, flights } = this, now = performance.now(), main = this.run.items.find(isMain)?.uid;
+    let n = 0;
+    for (const [uid, to] of this.seen()) {
+      const el = this.at(uid), held = hand.get(uid), from = held || was.get(uid) || (this.source && { ...this.source, cell: to.cell, r: to.r, on: 'shop' }), old = flights.get(uid);
+      if (!held && old && now < old.end && old.x === to.x && old.y === to.y && old.cell === to.cell) { // still on its way there
+        const a = this.go(el, old.path, old.delay, old.high);
+        if (a) a.currentTime = now - old.start;
+        continue;
+      }
+      flights.delete(uid);
+      if (!from) { this.go(el, pop()); this.room.sparks(to.x, to.y, 8); continue; }
+      const way = { dx: from.x - to.x, dy: from.y - to.y, scale: from.cell / to.cell, turn: ((from.r - to.r) * 90 + 540) % 360 - 180 };
+      if (Math.abs(way.dx) < 1 && Math.abs(way.dy) < 1 && way.scale === 1 && !way.turn) continue;
+      let path, delay = 0, high = true, drop = false;
+      if (held?.put) path = to.on === 'grid' ? press(way) : toss(way, { lift: 0, spin: 5 }), drop = to.on === 'stash';
+      else if (to.on === 'stash' && from.on !== 'stash') path = toss(way, { lift: Math.min(60 + n % 3 * 34, Math.max(6, Math.min(from.y, to.y) - 60 - Math.abs(way.dx) * .06)), spin: 16 + n % 4 * 7 }), delay = Math.min(420, 45 * n++), drop = true; // kicked out, but not over the top of the screen
+      else if (from.on !== to.on) path = toss(way, { lift: 34, spin: 12, pull: 9500 }), drop = true;
+      else path = slide(way), high = !!held;
+      if (!this.go(el, path, delay, high)) continue;
+      flights.set(uid, { ...to, path, delay, high, start: now, end: now + delay + path.ms });
+      if (drop) this.room.later(delay + path.land, () => this.land(uid, to));
+      if (uid === main) this.body.querySelectorAll('.main-rack, .main-corners').forEach(e => this.go(e, path, delay));
+    }
+    hand.clear(); this.source = null;
+  }
+  /** Gear hits the crate or a rack: a thud, some dust, and what lies next to it jumps. */
+  land(uid, { x, y, on }) {
+    const el = this.at(uid), it = R.find(this.run, uid);
+    if (!el || !it) return;
+    const s = shape(it.id, it.r), cell = +el.dataset.cell, big = s.w * s.h;
+    sfx(on === 'stash' ? 'land' : 'drop');
+    this.room.dust(x, y + s.h * cell / 2 - 3, s.w * cell, 4 + big);
+    this.room.thump(Math.min(1, .15 + big * .1));
+    if (on === 'stash') for (const o of this.body.querySelectorAll('.tray .it')) if (o !== el && Math.abs(middle(o).x - x) < 130) o.animate([{ translate: '0 0' }, { translate: `0 ${-2 - Math.min(5, big)}px`, easing: 'ease-in' }, { translate: '0 0' }], { duration: 170 });
+  }
+
+  /** New offers drop onto their shelves, and the ones before them fall away. */
+  restock(was) {
+    const { run, shelf, room } = this, still = this.app.settings.still;
+    let n = 0;
+    run.shop.forEach((o, i) => {
+      const old = was.get(i), el = this.body.querySelector(`.offer[data-slot="${i}"]`);
+      if (shelf[i] && shelf[i] !== o && old && !still) this.clear(old, this.bought === i);
+      if (!o || this.stocked.has(o)) return;
+      this.stocked.add(o);
+      const k = 55 * n++ + (shelf[i] ? 70 : 0), { rarity } = ITEMS[o.id], pic = el.querySelector('.pic'), path = toss({ dx: 0, dy: -Math.max(16, 150 - boxOf(pic).h) }, { lift: 0, spin: 0, pull: 4200 }); // from below the shelf above
+      path.frames[0].opacity = 0; path.frames[8].opacity = 1;
+      if (!this.go(pic, path, k)) return;
+      room.later(k + path.land, () => { sfx('drop'); const b = SHELF[i]; room.dust(b[0] + 200, b[1] - 4, 120, 5); if (rarity !== 'c' && rarity !== 'r') room.sparks(b[0] + 200, b[1] - 60, rarity === 'e' ? 12 : 24, getComputedStyle(el).getPropertyValue('--rc')); });
+      this.go(el.querySelector('.tag'), { frames: [{ transform: 'perspective(300px) rotateX(-88deg)', transformOrigin: '50% 100%' }, { transform: 'perspective(300px) rotateX(16deg)', transformOrigin: '50% 100%', offset: .7 }, { transform: 'none', transformOrigin: '50% 100%' }], ms: 240 }, k + 90);
+      const flag = el.querySelector('.flag');
+      if (flag) this.go(flag, { frames: [-24, 17, -11, 7, -4, 2, 0].map(a => ({ transform: `rotate(${a}deg)`, transformOrigin: '50% 8%', easing: 'ease-in-out' })), ms: 1300 }, k + 60);
+      if (rarity !== 'c' && rarity !== 'r') pic.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.5)', opacity: 1, offset: .4 }, { transform: 'none', opacity: .85 }], { duration: 800, delay: k + path.land - 60, fill: 'backwards', pseudoElement: '::before' });
+    });
+    if (n > 1) this.glance = 1.3;
+    this.shelf = [...run.shop]; this.bought = null;
+  }
+  /** Take an old offer off its shelf. After a sale only the price card is left to fall over. */
+  clear(old, sold) {
+    old.classList.add('gone'); old.removeAttribute('tabindex');
+    old.querySelectorAll(sold ? '.pic, .pin, .match, .name' : '.pin, .match, .name').forEach(e => e.remove());
+    this.room.el.append(old);
+    const pic = old.querySelector('.pic'), tag = old.querySelector('.tag');
+    pic?.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(46px) rotate(9deg)', opacity: 0 }], { duration: 170, easing: 'ease-in', fill: 'forwards' });
+    old.querySelector('.flag')?.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(50px) rotate(-20deg)', opacity: 0 }], { duration: 230, easing: 'ease-in', fill: 'forwards' });
+    tag.animate([{ transform: 'perspective(300px)', opacity: 1 }, { transform: 'perspective(300px) rotateX(-90deg)', opacity: .6 }], { duration: 190, easing: 'ease-in', fill: 'forwards' }).onfinish = () => setTimeout(() => old.remove(), 60);
+    tag.style.transformOrigin = '50% 100%';
+  }
+  /** An offer that was picked up and not bought goes back to its shelf. */
+  putBack(slot, from) {
+    const pic = this.body.querySelector(`.offer[data-slot="${slot}"] .pic img`), it = this.run.shop[slot];
+    if (!pic || !it) return;
+    const to = middle(pic), s = shape(it.id, laid(it.id)), cell = boxOf(pic).w / s.w;
+    this.go(pic, slide({ dx: from.x - to.x, dy: from.y - to.y, scale: from.cell / cell, turn: ((from.r - laid(it.id)) * 90 + 540) % 360 - 180 }, 230));
+  }
+
   // ---------------------------------------------------------------- drawing
   draw() {
-    const run = this.run;
+    const run = this.run, was = this.seen(), old = new Map([...this.body.querySelectorAll('.offer[data-slot]')].map(el => [+el.dataset.slot, el])), rows = [...this.body.querySelectorAll('.clipboard .row b')].map(b => b.textContent), first = !this.body.firstChild;
     this.have = [...run.items, ...run.stash].map(i => i.id);
-    this.el.replaceChildren(
+    this.body.replaceChildren(
       h('div.stand', this.pilot.el),
       this.board(), this.hatch(), this.tray(), this.clipboard(), this.advice(),
-      h('button.fight', { onclick: () => this.app.fight() }, h('b', 'Fight'), h('span', `Round ${run.round}`)),
+      h('button.fight', { onpointerdown: () => this.room.hold('fight'), onclick: () => this.app.fight() }, h('span.swing', h('b', 'Fight'), h('small', `Round ${run.round}`))),
       h('div.chute', { 'aria-label': 'Sell chute' }, h('b', 'Sell'), h('span', 'for half its price')),
       h('nav.slips', h('button', { onclick: () => openManual(run.cls) }, 'Field manual'), h('button', { onclick: () => openSettings(this.app) }, 'Settings')),
       run.swap ? this.swap() : '',
     );
+    const q = s => this.body.querySelector(s);
+    this.room.bind({ fight: q('.fight .swing'), restock: q('.reroll .swing'), chute: q('.chute') });
+    this.purse = q('.row.cash b'); this.purse.textContent = Math.round(this.cash);
+    if (!first) { this.travel(was); [...this.body.querySelectorAll('.clipboard .row b')].forEach((b, i) => { if (i && b.textContent !== rows[i]) this.swell(b); }); }
+    this.restock(old);
   }
 
   hatch() {
@@ -122,15 +282,16 @@ export class Bench {
         h('div.name', d.name),
         !menu && h('button.pin', { 'aria-pressed': o.held, 'aria-label': o.held ? 'Release this offer' : 'Hold this offer for next round',
           onpointerdown: e => e.stopPropagation(), ondblclick: e => e.stopPropagation(), onclick: () => this.hold(i) }, o.held ? 'Held' : 'Hold'));
+      if (isAlive(o.id) && !this.app.settings.still) { enliven(el.querySelector('.pic'), { id: o.id, r, uid: i }); el.addEventListener('pointerenter', () => { if (!this.drag) act(el.querySelector('.pic'), 'hop', { k: 1.2 }); }); }
       return this.tipOn(el, () => card({ id: o.id, gl: [] }, { have: this.have }), () => ({ ...boxOf(el), x: 962, w: 616 })); // beside the shelves, so no offer is covered
     });
     const cost = R.rerollCost(run);
     if (menu) return h('section.hatch', { 'aria-label': menu === 'core' ? 'Frame cores' : 'Tunings' }, ...slots,
-      h('button.reroll', { onclick: () => this.reroll() }, h('b', 'Skip'), h('small', `Buy no ${menu === 'core' ? 'core' : 'tuning'}, see the usual offers`)));
+      h('button.reroll', { onpointerdown: () => this.room.hold('restock'), onclick: () => this.reroll() }, h('span.swing', h('b', 'Skip'), h('small', `Buy no ${menu === 'core' ? 'core' : 'tuning'}, see the usual offers`))));
     const p = R.perks(run), odds = Object.entries(R.ODDS).map(([k, by]) => [k, by[Math.min(run.round, by.length) - 1]]);
     return h('section.hatch', { 'aria-label': 'Serving hatch' }, ...slots,
-      h('button.reroll', { onclick: () => this.reroll(), disabled: run.scrap < cost }, h('b', 'Restock ', icon('scrap'), String(cost)),
-        h('small', run.rerolls < 4 ? `${4 - run.rerolls} at this price` : 'Held offers stay')),
+      h('button.reroll', { onpointerdown: () => this.room.hold('restock'), onclick: () => this.reroll(), disabled: run.scrap < cost }, h('span.swing', h('b', 'Restock ', icon('scrap'), String(cost)),
+        h('small', run.rerolls < 4 ? `${4 - run.rerolls} at this price` : 'Held offers stay'))),
       hint(h('div.odds', { tabindex: 0, 'aria-label': `Chances in round ${run.round}` }, ...odds.map(([k, n]) => h(`span.r-${k}${n ? '' : '.no'}`, `${n}%`))),
         () => h('div.card.plain', h('header', h('h3', `Chances in round ${run.round}`)), h('dl.chances',
           ...odds.flatMap(([k, n]) => [h(`dt.r-${k}`, RARITY[k].name), h('dd', `${n}%`)]),
@@ -156,6 +317,7 @@ export class Bench {
     const mark = on => this.el.querySelector(`.it[data-uid="${uid}"]`)?.classList.toggle('wanted', on);
     const el = h('button.swap', { 'aria-label': `Swap your ${ITEMS[it.id].name} for ${ITEMS[id].name}`, onclick: () => {
       const got = R.swap(this.run);
+      this.source = middle(el);
       sfx('fuse');
       toast(`Swapped ${ITEMS[it.id].name} for ${ITEMS[got.id].name}${this.run.stash.includes(got) ? ', now in storage' : ''}`, 'gold');
       this.changed();
@@ -165,9 +327,9 @@ export class Bench {
     return el;
   }
 
-  /** Cards for racked gear open beside the board, so its star slots stay visible. */
+  /** Cards for racked gear open beside the board, so its fork slots and hoses stay visible. */
   tipOn(el, build, anchor = () => boxOf(el)) {
-    el.addEventListener('pointerenter', () => { if (!this.drag) showTip(build(), anchor()); });
+    el.addEventListener('pointerenter', () => { if (!this.drag && !el.classList.contains('flying')) showTip(build(), anchor()); }); // what flies past the pointer was not asked about
     el.addEventListener('pointerleave', () => { if (!this.drag) hideTip(); });
     el.addEventListener('focus', () => el.matches(':focus-visible') && showTip(build(), anchor()));
     el.addEventListener('blur', hideTip);
@@ -176,16 +338,20 @@ export class Bench {
 
   piece(it, cell, from) {
     const d = ITEMS[it.id];
-    const el = h(`div.it.t-${d.type}`, { tabindex: 0, 'aria-label': d.name, data: { uid: it.uid },
+    const el = h(`div.it.t-${d.type}`, { tabindex: 0, 'aria-label': d.name, data: { uid: it.uid, cell, r: it.r, on: from },
       onpointerdown: e => this.down(e, { from, it }), ondblclick: () => this.quickMove(it, from),
       onkeydown: e => { if (e.key === 'Enter') this.quickMove(it, from); if (e.key === 'Delete') this.sell(it.uid); } },
       ...tiled(it.id, it.r, cell, from === 'grid' ? c => this.taken.has(`${it.x + c.x},${it.y + c.y}`) : undefined));
+    if (!this.app.settings.still) enliven(el, it, from === 'stash' ? 1.7 : 1);
     if (d.sockets) el.append(h('div.gems', { style: socketSpot(it.id, it.r, cell) }, ...Array.from({ length: d.sockets }, (_, i) => h('i', it.gl[i] && itemImg(it.gl[i], 0, cell * .3)))));
     if (it.fl) el.append(tastes(it, cell));
-    el.addEventListener('pointerenter', () => { if (this.drag) return; this.hover = { it, from }; if (from === 'grid') this.showStars(it); });
-    el.addEventListener('pointerleave', () => { if (this.drag) return; this.hover = null; this.marks?.replaceChildren(); });
+    const turn = from === 'grid' ? this.turns.indexOf(it.uid) + 1 : 0;
+    if (turn) el.append(h('b.turn', { title: `Served ${turn}${['th', 'st', 'nd', 'rd'][turn] || 'th'}` }, String(turn)));
+    if (from === 'grid') this.pieces.set(it.uid, el);
+    el.addEventListener('pointerenter', () => { if (this.drag) return; this.hover = { it, from }; if (isAlive(it.id) && !this.app.settings.still && !el.classList.contains('flying')) act(el, 'hop', { k: cell / C }); if (from === 'grid') this.showStars(it); });
+    el.addEventListener('pointerleave', () => { if (this.drag) return; this.hover = null; if (from === 'grid') this.showStars(null); });
     const has = list => list.some(p => p.uid === it.uid), recipe = from === 'grid' && this.fus?.find(f => has(f.parts) || has(f.kept));
-    return this.tipOn(el, () => card(it, { have: this.have, note: recipe ? `${has(recipe.kept) ? `Helps make ${ITEMS[recipe.out].name} after this battle, and stays.` : `Becomes ${ITEMS[recipe.out].name} after this battle.`} Press F to stop it.` : it.hold ? 'Fusing is off for this item. Press F to allow it.'
+    return this.tipOn(el, () => card(it, { have: this.have, ties: from === 'grid' && ties(this.rel, it), note: recipe ? `${has(recipe.kept) ? `Helps make ${ITEMS[recipe.out].name} after this battle, and stays.` : `Becomes ${ITEMS[recipe.out].name} after this battle.`} Press F to stop it.` : it.hold ? 'Fusing is off for this item. Press F to allow it.'
       : from === 'grid' && placeOf(it.id) && !worn(this.run.items).includes(it) ? 'Fights from off stage. To put it on the mech, let it touch the rack with the gold outline.'
       : it.gl?.length ? 'Right-click removes the last gland.' : null }),
       from === 'grid' ? () => ({ ...boxOf(el), x: BOARD.x, w: BOARD.w }) : undefined);
@@ -194,6 +360,15 @@ export class Bench {
   board() {
     const run = this.run;
     this.fus = fusions(run.items);
+    this.turns = chain(run.items).map(i => i.uid); // the order in which tickets are served
+    this.rel = relations(run.items); this.pieces = new Map();
+    const old = this.plugged, start = performance.now();
+    this.plugged = new Set(this.rel.map(nameOf));
+    this.isNew = r => old && !old.has(nameOf(r)) && performance.now() < start + GULP; // the pointer rests on gear that was just dropped, which draws its hoses again
+    this.since = () => performance.now() - start;
+    this.wires = h('div.layer.hoses', wires(this.rel, C, { isNew: this.isNew, still: this.app.settings.still }));
+    const fresh = this.rel.filter(this.isNew);
+    if (fresh.length && !this.app.settings.still) { sfx('gulp'); this.room.later(GULP - 90, () => fresh.forEach(r => this.swallow(r.to.uid))); }
     this.taken = new Set(run.items.filter(i => !isBag(i)).flatMap(cellsOf).map(c => `${c.x},${c.y}`));
     const slots = run.items.filter(isBag).flatMap(cellsOf).length;
     const layer = bags => run.items.filter(i => isBag(i) === bags).map(it => {
@@ -208,7 +383,7 @@ export class Bench {
       return h('div.fuse', { style: `left:${(x0 + x1) / 2 - 17}px;top:${(y0 + y1) / 2 - 17}px` }, icon('fuse', 'mid'));
     });
     const main = run.items.find(isMain);
-    return h('section.board', { 'aria-label': 'Your racks' }, h('div.cells'), h('div.layer', ...layer(true)), main && h('div.main-rack', { style: this.rect(main) }), h('div.layer.gear', ...layer(false), ...links), main && h('div.main-corners', { style: this.rect(main) }), this.marks,
+    return h('section.board', { 'aria-label': 'Your racks' }, h('div.cells'), h('div.layer', ...layer(true)), main && h('div.main-rack', { style: this.rect(main) }), h('div.layer.gear', ...layer(false), ...links), this.wires, main && h('div.main-corners', { style: this.rect(main) }), this.marks,
       h('p.usage', h('b', `${this.taken.size}/${slots}`), ' slots in use'));
   }
 
@@ -285,16 +460,25 @@ export class Bench {
     else if (!worn(run.items).some(i => ITEMS[i.id].weapon)) t = 'Your mech holds no weapon. Let one touch the rack with the gold outline.';
     else if (use > regen * 1.6) t = 'Your weapons burn {charge} faster than it refills, so some attacks will be skipped.';
     else if (run.stash.length) t = 'Gear in storage does nothing. Rack it, or sell it.';
-    else t = ['Press R or right-click while dragging to rotate.', 'Hover an item to see its {star} slots. Fill them with the right neighbours.',
+    else t = ['Press R or right-click while dragging to rotate.', 'Hover gear to see what it feeds and what feeds it. Put the right neighbour on each {star}.',
       'Racks can move too, and they carry what is inside.', 'Hold an offer to keep it for the next round.'][run.round % 4];
     return h('p.advice', h('span', ...rich(t)));
   }
 
   // ---------------------------------------------------------------- marks
-  star({ x, y, c, lit }) { return h(`div.star${lit ? '.on' : ''}`, { style: `left:${x * C}px;top:${y * C}px` }, icon(c === '+' ? 'dia' : 'star')); }
-  showStars(it) {
-    if (isBag(it)) return;
-    this.marks.replaceChildren(...starLinks(this.run.items, it).map(l => this.star(l)));
+  /** A marked slot that nothing fills yet. Slots in use have a hose. */
+  star({ x, y, c, lit }, it) { return h(`div.star${lit ? '.on' : ''}`, { style: `left:${x * C}px;top:${y * C}px;--turn:${facing(it, x, y)}deg` }, icon(c === '+' ? 'dia' : 'star')); }
+  /** The lump has arrived. */
+  swallow(uid) { this.at(uid)?.querySelector('img')?.animate([1, 1.07, .98, 1].map(k => ({ transform: `scale(${k})`, easing: 'ease-out' })), { duration: 300 }); }
+  /** Brings forward what one piece of gear feeds and what feeds it. Without one, all hoses go back to rest. */
+  showStars(it, items = this.run.items, rel = this.rel) {
+    const still = this.app.settings.still;
+    this.wires.replaceChildren(wires(rel, C, { it, still, isNew: this.isNew, since: this.since() }));
+    this.drag?.over?.replaceChildren(wires(it ? rel.filter(r => touches(r, it)) : [], C, { it, still })); // also in front of the gear in hand
+    outline(this.el.querySelector('.board'), this.pieces, rel, it);
+    const open = it && !isBag(it) ? starLinks(items, it).filter(l => !l.item).map(l => this.star(l, it)) : [];
+    this.marks.replaceChildren(...open);
+    return open;
   }
 
   showDrop() {
@@ -304,6 +488,7 @@ export class Bench {
     const spot = this.spot();
     d.target = null; d.host = null; d.full = false;
     const out = [];
+    let linked = false;
     if (spot) {
       const p = d.p, cx = Math.floor((p.x - GX) / C), cy = Math.floor((p.y - GY) / C);
       if (ITEMS[d.it.id].type === 'gland') {
@@ -323,11 +508,12 @@ export class Bench {
         d.target = spot;
         if (!bag) {
           const all = [...others.filter(o => !t.hits.includes(o)), next];
-          for (const l of starLinks(all, next)) out.push(this.star(l));
-          for (const o of all) if (o !== next && !isBag(o)) for (const l of starLinks(all, o)) if (l.item === next) out.push(this.star(l), h('div.linked', { style: this.rect(o) }));
+          out.push(...this.showStars(next, all, relations(all)));
+          linked = true;
         }
       }
     }
+    if (!linked) this.showStars(null, others, relations(others));
     this.marks.replaceChildren(...out);
   }
   rect(o) { const s = shape(o.id, o.r); return `left:${o.x * C}px;top:${o.y * C}px;width:${s.w * C}px;height:${s.h * C}px`; }
@@ -354,13 +540,15 @@ export class Bench {
     d.live = true;
     for (let r = 0; r < 4; r++) new Image().src = itemUrl(d.it.id, r); // so that turning it doesn't flicker
     hideTip(); sfx('pick');
-    d.node.classList.add('lifted');
+    if (isAlive(d.it.id)) sfx('chirp', cellsOf(d.it).length);
+    d.node.classList.add('lifted'); d.node.getAnimations().forEach(a => a.cancel()); this.flights.delete(d.it.uid);
     for (const r of d.riders) this.el.querySelector(`[data-uid="${r.uid}"]`)?.classList.add('lifted');
+    d.over = h('div.hoses.over', { style: `left:${GX}px;top:${GY}px;width:${COLS * C}px;height:${ROWS * C}px` });
     d.el = h('div.held-item');
     this.el.classList.add('dragging', isBag(d.it) ? 'moves-rack' : 'moves-gear');
     if (d.from !== 'shop') this.el.classList.add('sellable');
     if (d.from === 'grid' && !isBag(d.it)) this.vacate(cellsOf(d.home));
-    stage().append(d.el);
+    stage().append(d.el, d.over);
     this.skin();
   }
   /** Show the slots of the gear in hand as free. Dropping it draws everything again. */
@@ -379,7 +567,10 @@ export class Bench {
   }
 
   move(e) {
-    const d = this.drag;
+    const d = this.drag, was = this.mouse;
+    this.calm = 0;
+    this.mouse = e.target.closest?.('.veil') ? null : at(e);
+    if (was && this.mouse) this.room.brush(was, this.mouse, d?.live ? 1.7 : 1);
     if (!d) return;
     d.p = at(e);
     if (!d.live) { if (Math.hypot(d.p.x - d.start.x, d.p.y - d.start.y) < 5) return; this.lift(); }
@@ -388,7 +579,6 @@ export class Bench {
   follow() {
     const d = this.drag;
     d.el.style.transform = `translate(${d.p.x - d.ox}px,${d.p.y - d.oy}px)`;
-    this.el.classList.toggle('over-chute', d.from !== 'shop' && inBox(d.p, CHUTE));
     this.showDrop();
   }
   rotate() {
@@ -401,15 +591,26 @@ export class Bench {
     this.skin(); this.follow();
   }
 
-  up() {
-    const d = this.drag;
-    if (!d) return;
+  /** Nothing is in hand any more. What was starts its way from here, see travel(). */
+  letGo(d) {
     this.drag = null;
     if (!d.live) return;
-    d.el.remove();
-    this.el.classList.remove('dragging', 'moves-rack', 'moves-gear', 'sellable', 'over-chute');
-    const run = this.run;
-    const pay = () => this.pay(d.slot);
+    d.el.remove(); d.over.remove();
+    this.el.classList.remove('dragging', 'moves-rack', 'moves-gear', 'sellable');
+    const here = (it, x, y) => { const s = shape(it.id, it.r); return { x: d.p.x - d.ox + (x + s.w / 2) * C, y: d.p.y - d.oy + (y + s.h / 2) * C, cell: C, r: it.r, on: d.from }; };
+    this.hand.set(d.home.uid, here(d.it, 0, 0));
+    if (d.it.r === d.home.r) for (const r of d.riders) this.hand.set(r.uid, here(r, r.x - d.home.x, r.y - d.home.y));
+  }
+
+  up() {
+    this.room.release();
+    const d = this.drag;
+    if (!d) return;
+    this.letGo(d);
+    if (!d.live) return;
+    const run = this.run, mine = this.hand.get(d.home.uid), worn0 = worn(run.items).length;
+    if (d.target || inBox(d.p, TRAY)) for (const p of this.hand.values()) p.put = true;
+    const pay = () => { const it = this.pay(d.slot); if (it) this.hand.set(it.uid, mine), this.source = { x: mine.x, y: mine.y }; return it; };
     if (d.host) {
       const g = d.from === 'shop' ? pay() : d.home;
       if (g && R.socket(run, g.uid, d.host.uid)) { R.settle(run); sfx('fuse'); }
@@ -419,31 +620,42 @@ export class Bench {
         const res = R.place(run, it.uid, d.target.x, d.target.y, d.it.r);
         sfx(res.ok ? 'drop' : 'bad');
         if (d.from === 'shop') sfx('buy');
+        if (res.ok && worn(run.items).length > worn0) this.pilot.play('attack', .45); // the mech tries out what it was given
       }
     } else if (d.full) this.refuse(d.it.id);
     else if (d.from !== 'shop' && inBox(d.p, CHUTE)) { this.sell(d.home.uid); return; } else if (inBox(d.p, TRAY)) {
       if (d.from === 'shop') { if (pay()) sfx('buy'); } else { d.home.r = d.it.r; if (d.from === 'grid') R.stow(run, d.home.uid); sfx('drop'); }
     }
     this.changed();
+    if (d.target && !d.host) { const it = run.items.find(i => i.uid === (d.from === 'shop' ? this.newest : d.home.uid)); if (it) this.greet(it); }
+    if (d.from === 'shop' && run.shop[d.slot]) this.putBack(d.slot, mine);
   }
 
   pay(i) {
     const full = R.barred(this.run, ITEMS[this.run.shop[i].id]);
-    const it = R.buy(this.run, i);
-    if (!it) { sfx('bad'); toast(full ? 'You can own only one spirit.' : 'Not enough scrap.', 'bad'); }
+    const had = this.run.scrap, it = R.buy(this.run, i);
+    if (it) { this.newest = it.uid; if (!['c', 'r'].includes(ITEMS[it.id].rarity)) this.react('cheer', 1); this.bought = i; this.spend(had, { x: SHELF[i][0] + 50, y: SHELF[i][1] - 24 }); } else { sfx('bad'); this.sulk(); toast(full ? 'You can own only one spirit.' : 'Not enough scrap.', 'bad'); }
     this.tell('gold');
     return it;
   }
   sell(uid) {
     const it = R.find(this.run, uid);
     if (R.keeps(it)) { sfx('bad'); toast(`Your ${isMain(it) ? 'starting rack' : 'frame core'} cannot be sold.`, 'bad'); return this.changed(); }
+    const el = this.at(uid), from = this.hand.get(uid) || { ...middle(el), cell: +el.dataset.cell }, got = R.sell(this.run, uid);
     sfx('sell');
-    toast(`Sold ${ITEMS[it.id].name} for ${R.sell(this.run, uid)} scrap.`);
+    toast(`Sold ${ITEMS[it.id].name} for ${got} scrap.`);
+    this.cashFrom = performance.now() + this.room.grind(it, from, got, PURSE);
     this.changed();
   }
+  /** Scrap leaves the clipboard for whatever costs it. */
+  spend(had, to) { this.cashFrom = 0; this.room.coins(had - this.run.scrap, PURSE, to, { gap: 28, len: .42, high: 110 }); }
+  /** The pilot shakes its head. */
+  sulk() { this.go(this.pilot.el, { frames: [0, -7, 7, -5, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), ms: 320 }); }
   quickBuy(i) {
+    const pic = this.body.querySelector(`.offer[data-slot="${i}"] .pic img`), o = this.run.shop[i], from = pic && { ...middle(pic), cell: boxOf(pic).w / shape(o.id, laid(o.id)).w, r: laid(o.id), on: 'shop' };
     const it = this.pay(i);
     if (!it) return;
+    if (from) this.hand.set(it.uid, from), this.source = { x: from.x, y: from.y };
     sfx('buy');
     this.quickMove(it, 'stash');
   }
@@ -459,13 +671,20 @@ export class Bench {
   }
   /** Say why the mech can't wear this. */
   refuse(id) {
-    sfx('bad');
+    sfx('bad'); this.sulk();
     toast(`The mech’s ${placeOf(id) === 'back' ? 'back is' : 'hands are'} full. Swap one out, or use another rack.`, 'bad');
   }
-  hold(i) { const o = this.run.shop[i]; if (this.run.menu) return; o.held = !o.held; sfx('click'); this.changed(); }
-  reroll() { if (R.reroll(this.run)) { sfx('roll'); this.changed(); } }
+  hold(i) { const o = this.run.shop[i]; if (this.run.menu) return; o.held = !o.held; sfx('click'); this.changed(); this.go(this.body.querySelector(`.offer[data-slot="${i}"] .pin`), { frames: [{ transform: 'scale(1.5) rotate(-8deg)' }, { transform: 'none' }], ms: 160 }); }
+  reroll() {
+    const had = this.run.scrap;
+    if (!R.reroll(this.run)) return;
+    sfx('roll'); sfx('chain');
+    this.room.yank('restock'); this.room.thump(.5); this.spend(had, { x: 1160, y: 186 });
+    this.changed();
+  }
 
   key(e) {
+    this.calm = 0;
     if (document.querySelector('.veil')) return;
     const k = e.key.toLowerCase();
     if (e.ctrlKey || e.metaKey) {
@@ -474,7 +693,7 @@ export class Bench {
       return k === 'y' || e.shiftKey ? this.undo(this.next, this.past) : this.undo(this.past, this.next);
     }
     if (k === 'r') this.drag ? this.rotate() : null;
-    if (k === 'escape' && this.drag) { const d = this.drag; this.drag = null; d.el?.remove(); this.el.classList.remove('dragging', 'moves-rack', 'moves-gear', 'sellable', 'over-chute'); this.draw(); }
+    if (k === 'escape' && this.drag) { const d = this.drag; this.letGo(d); const from = this.hand.get(d.home.uid); this.draw(); if (d.live && d.from === 'shop') this.putBack(d.slot, from); }
     if (k === 'f' && this.hover?.from === 'grid' && !isBag(this.hover.it)) { this.hover.it.hold = !this.hover.it.hold; sfx('click'); this.changed(); }
   }
   wheel(e) { if (this.drag?.live) { e.preventDefault(); this.rotate(); } }
@@ -483,6 +702,7 @@ export class Bench {
     const offer = e.target.closest?.('.offer[data-slot]'), piece = e.target.closest?.('.it');
     if (offer) { e.preventDefault(); this.hold(+offer.dataset.slot); } else if (piece) {
       e.preventDefault();
+      this.source = middle(piece);
       if (R.eject(this.run, +piece.dataset.uid)) { sfx('pick'); this.changed(); }
     }
   }

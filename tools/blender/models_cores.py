@@ -459,16 +459,32 @@ def _():
     cyl(0, -.17, .18, .21, .04, 'ink', bevel=.01)
 
 
+def _cutlery(outline, m, dark, collar):
+    """What an item reaches into its neighbour with: cutlery on the end of a feed hose. It points up and to the right; the bench turns it."""
+    n = len(outline)
+    way = [Vector((outline[(i + 1) % n][1] - outline[i - 1][1], outline[i - 1][0] - outline[(i + 1) % n][0])).normalized() for i in range(n)]
+    with at(-.035, -.035, 0, rot=-45, s=.82):
+        poly([(x + w.x * .07, y + w.y * .07) for (x, y), w in zip(outline, way)], .04, .1, 'ink', bevel=.02)
+        poly(outline, .16, .16, m, bevel=.035)
+        tube([(0, -.06, .25), (0, -.4, .25)], .022, dark, smooth=False)
+        cyl(0, -.5, .2, .13, .2, 'gun', axis='y', bevel=.03)
+        for y in (-.42, -.58):
+            tor(0, y, .2, .13, .035, collar, axis='y')
+
+
 @icon('star')
-def _():
-    poly(star_pts(.47, .21), .1, .14, 'brass', bevel=.03)
-    poly(star_pts(.37, .165), .18, .08, 'gAmber', bevel=.03)
+def _():  # a fork: three long tines on a round shoulder, still readable at 17 pixels
+    half = [(.085, -.46), (.085, -.12), (.2, -.05), (.275, .06), (.295, .2), (.295, .54), (.235, .64), (.175, .54), (.168, .22), (.12, .165), (.072, .22), (.066, .56)]
+    _cutlery(half + [(0, .67)] + [(-x, y) for x, y in half[::-1]], 'forkY', 'crustD', 'brass')
 
 
 @icon('dia')
-def _():
-    for r, z, d, m in ((.5, .1, .14, 'steel'), (.38, .18, .08, 'gCyan')):
-        poly([(0, r), (r * .82, 0), (0, -r), (-r * .82, 0)], z, d, m, bevel=.03)
+def _():  # a spoon
+    half = [(.085, -.46), (.085, -.1)] + [(.27 * math.cos(math.radians(v)), .33 + .33 * math.sin(math.radians(v))) for v in range(-64, 90, 14)]
+    _cutlery(half + [(0, .665)] + [(-x, y) for x, y in half[::-1]], 'spoonC', 'spoonD', 'chrome')
+    with at(-.035, -.035, 0, rot=-45, s=.82):
+        poly([(.165 * math.cos(math.tau * i / 24), .345 + .22 * math.sin(math.tau * i / 24)) for i in range(24)], .25, .03, 'spoonD', bevel=.01)
+        shine(-.05, .44, .28, .03, .07, -20)
 
 
 @icon('damage')

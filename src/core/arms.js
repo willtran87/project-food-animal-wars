@@ -6,7 +6,7 @@ const KINDS = {
   shoulder: ['cannon', 'gatling', 'mortar', 'sporelob', 'toaster', 'shriek', 'siege', 'cryocannon', 'moltenmortar', 'thorncannon'],
   hand: ['baguette', 'blaster', 'bramble', 'cryo', 'swordfish', 'fork', 'peashooter', 'skillet', 'knife', 'saw', 'skewer', 'cleaver', 'carrion', 'saber', 'brand', 'shockrail', 'flambe', 'siphon', 'thunder', 'crustmaul', 'glaive', 'carvers', 'filleter', 'spiker', 'fourleaf', 'nightshade',
     'mop', 'lighter', 'conch', 'lash', 'bloodletter', 'ladle', 'freezerfang', 'brothdrinker', 'everflame', 'venomladle', 'ghostshiv', 'arccutter', 'oyster', 'blackout', 'cathedral',
-    'layersaber', 'blackthorn', 'artichoke', 'carvingstation', 'mutineer', 'gourd', 'liondance', 'breadhammer', 'sausagechain', 'halberd', 'spikedladle', 'splitter', 'brambleladle', 'longbow', 'urchinbow', 'fourleafbow', 'nightshadebow', 'mochiladle', 'nullknife', 'moltenshiv', 'flamesaber', 'infernosaber', 'firelash', 'fireladle', 'shears', 'magpieladle', 'returnrib', 'returnshiv', 'can', 'peabomb', 'expired', 'flashfry'],
+    'layersaber', 'blackthorn', 'artichoke', 'carvingstation', 'mutineer', 'gourd', 'liondance', 'breadhammer', 'sausagechain', 'halberd', 'spikedladle', 'splitter', 'brambleladle', 'longbow', 'urchinbow', 'fourleafbow', 'nightshadebow', 'mochiladle', 'nullknife', 'moltenshiv', 'flamesaber', 'infernosaber', 'firelash', 'fireladle', 'shears', 'magpieladle', 'sickle', 'warsickle', 'illladle', 'hexknife', 'returnrib', 'returnshiv', 'can', 'peabomb', 'expired', 'flashfry'],
   sleeve: ['drill', 'talons', 'breacher', 'splicer', 'crackers', 'rotbore', 'moltendrill', 'blazingdrill', 'longdrill'],
 };
 export const MODELS = Object.fromEntries(Object.entries(KINDS).flatMap(([kind, ids]) => ids.map(id => [id, kind])));

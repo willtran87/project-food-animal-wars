@@ -1,5 +1,5 @@
 // Drafts bot runs in parallel, ranks every build in a tournament and writes src/data/ghosts.js.
-//   node tools/breed-ghosts.mjs [bots per worker] [--report] [--rounds n]   (--report prints balance data, writes nothing; --rounds stops early, for a quick look)
+//   node tools/breed-ghosts.mjs [bots per worker] [--report] [--rounds n] [--gear pilot]   (--report prints balance data, writes nothing; --rounds stops early, for a quick look; --gear lists everything that pilot can use alone)
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -10,7 +10,7 @@ import { Fight, rng } from '../src/core/fight.js';
 import { ROUNDS, CORE_ROUND } from '../src/core/run.js';
 import { Bot } from './bot.mjs';
 
-const CLS = Object.keys(CLASSES), FIRST = { toast: 'fork', berry: 'peashooter', sushi: 'cryo', gecko: 'knife', hare: 'fork' }; // the weapon of each pilot's first sparring partner
+const CLS = Object.keys(CLASSES), FIRST = { toast: 'fork', berry: 'peashooter', sushi: 'cryo', gecko: 'knife', hare: 'fork', boar: 'fork' }; // the weapon of each pilot's first sparring partner
 const starter = (cls, weapon) => ({ cls, items: [
   { uid: 1, id: 'crate', x: 3, y: 2, r: 0, gl: [] }, { uid: 2, id: 'crate', x: 5, y: 2, r: 0, gl: [] },
   { uid: 3, id: weapon, x: 3, y: 2, r: 0, gl: [] }, { uid: 4, id: 'hardtack', x: 5, y: 2, r: 0, gl: [] }, { uid: 5, id: 'sprig', x: 6, y: 3, r: 0, gl: [] },
@@ -76,6 +76,8 @@ if (!isMainThread) {
   each('starting racks, rounds 5-18:', Object.values(CLASSES).flatMap(c => c.packs.map(k => k[0][0])), 5, 18);
   each('cores:', Object.values(CLASSES).flatMap(c => c.cores), CORE_ROUND, ROUNDS);
   each('tunings:', Object.values(ITEMS).filter(d => d.type === 'tuning').map(d => d.id), 3, ROUNDS);
+  const whose = process.argv.includes('--gear') && process.argv[process.argv.indexOf('--gear') + 1];
+  if (whose) each(`${whose} gear:`, Object.values(ITEMS).filter(d => (d.cls === whose || d.also === whose) && !d.core && d.type !== 'tuning').map(d => d.id), 1, ROUNDS);
   console.log('rarely built:', Object.values(ITEMS).filter(d => (use[d.id]?.length || 0) < 12).map(d => d.id).join(' '));
 
   if (!report) {

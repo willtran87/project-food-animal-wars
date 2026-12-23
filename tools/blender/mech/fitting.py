@@ -40,8 +40,11 @@ BANDS = {
     'gatling': ['x', (0, .38, GAP, 1.1, *G(0, 2)), (.38, 1, 1.1, 3 - GAP, .3, 1.7)],
 }
 BANDS['breadhammer'] = grip(.7, .92, 2, 1, .2, .8)
-for _k in ('spikedladle', 'brambleladle', 'mochiladle', 'fireladle', 'magpieladle'):
+for _k in ('spikedladle', 'brambleladle', 'mochiladle', 'fireladle', 'magpieladle', 'illladle'):
     BANDS[_k] = BANDS['ladle']
+BANDS['hexknife'] = grip(.36, .74, 2, 1, .2, .8)
+for _k in ('sickle', 'warsickle'):  # the pole in one column, the hook across the top
+    BANDS[_k] = [(0, .7, GAP, 2.0, .2, .8), (.7, 1, 2.0, 3 - GAP, *G(0, 2))]
 BANDS['splitter'] = [(0, .42, GAP, 1.0, 1.14, 1.86), (.42, 1, 1.0, 3 - GAP, *G(0, 3))]
 BOWS = 'longbow', 'urchinbow', 'fourleafbow', 'nightshadebow'  # they stand like a C; whatever lies in its middle looks like the arrow
 for _k in BOWS:

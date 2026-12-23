@@ -54,12 +54,20 @@ const FX = {
   melt: () => { tone('sawtooth', 110, 55, .9, .3); tone('sawtooth', 116, 58, .9, .25); },
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone('square', f, f, .2, .1, i * .11)),
   lose: () => [330, 277, 220, 165].forEach((f, i) => tone('triangle', f, f * .97, .28, .22, i * .15)),
+  land: () => { noise(.1, 260, .5); tone('triangle', 150, 80, .09, .28); },
+  grind: () => { tone('sawtooth', 74, 52, .6, .16); for (let i = 0; i < 9; i++) noise(.07, 420 + (i % 3) * 330, .42, 1.6, i * .062); },
+  coin: () => tone('triangle', 1650 + Math.random() * 500, 1500, .07, .07),
+  chain: () => { for (let i = 0; i < 3; i++) noise(.03, 3600 - i * 500, .16, 5, i * .05); },
   click: () => tone('square', 700, 560, .04, .08),
+  chirp: size => { const f = 1500 / Math.sqrt(size); tone('sine', f, f * 1.5, .07, .13); tone('sine', f * 1.25, f * 1.8, .08, .1, .09); },
+  squeak: () => { tone('sine', 2100, 3300, .07, .13); tone('sine', 2500, 1700, .11, .11, .08); },
+  nibble: () => noise(.03, 2600 + Math.random() * 900, .09, 4),
+  gulp: () => { tone('sine', 300, 130, .1, .2); tone('sine', 170, 330, .07, .12, .1); },
 };
-export function sfx(name) {
+export function sfx(name, x = 1) {
   if (!ctx || !audio.volume) return;
   const now = performance.now();
   if (now - (lastAt[name] || 0) < 45) return; // busy fights stay readable
   lastAt[name] = now;
-  FX[name]?.();
+  FX[name]?.(x);
 }

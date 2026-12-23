@@ -107,6 +107,18 @@
   "name": "Field Repair Case",
   "bag": true
  },
+ "rootcrate": {
+  "w": 2,
+  "h": 2,
+  "name": "Rooting Crate",
+  "bag": true
+ },
+ "cellarvault": {
+  "w": 4,
+  "h": 2,
+  "name": "Cellar Vault",
+  "bag": true
+ },
  "fork": {
   "w": 1,
   "h": 2,
@@ -1139,6 +1151,12 @@
   "w": 1,
   "h": 1,
   "name": "Longhaul Patch",
+  "bag": false
+ },
+ "patchboar": {
+  "w": 1,
+  "h": 1,
+  "name": "Rootbreaker Patch",
   "bag": false
  },
  "fleetpass": {
@@ -2853,6 +2871,216 @@
   "name": "Giant Greens",
   "bag": false
  },
+ "sickle": {
+  "w": 2,
+  "h": 3,
+  "name": "Harvest Sickle",
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    2
+   ]
+  ]
+ },
+ "warsickle": {
+  "w": 2,
+  "h": 3,
+  "name": "War Sickle",
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    2
+   ]
+  ]
+ },
+ "illladle": {
+  "w": 1,
+  "h": 4,
+  "name": "Ladle of Ill Health",
+  "bag": false
+ },
+ "toad": {
+  "w": 1,
+  "h": 1,
+  "name": "Truffle Toad",
+  "bag": false
+ },
+ "toadking": {
+  "w": 2,
+  "h": 2,
+  "name": "Toad King",
+  "bag": false
+ },
+ "shroomling": {
+  "w": 2,
+  "h": 2,
+  "name": "Mushroom Dumpling",
+  "bag": false
+ },
+ "blacktruffle": {
+  "w": 2,
+  "h": 2,
+  "name": "Black Truffle Dim Sum",
+  "bag": false
+ },
+ "crow": {
+  "w": 2,
+  "h": 2,
+  "name": "Carrion Crow",
+  "bag": false
+ },
+ "fatcock": {
+  "w": 3,
+  "h": 2,
+  "name": "Fat Cockatrice",
+  "bag": false
+ },
+ "frozencock": {
+  "w": 3,
+  "h": 2,
+  "name": "Frozen Cockatrice",
+  "bag": false
+ },
+ "badluck": {
+  "w": 1,
+  "h": 2,
+  "name": "Bad Luck Charm",
+  "bag": false
+ },
+ "weepjar": {
+  "w": 1,
+  "h": 2,
+  "name": "Weeping Jar",
+  "bag": false
+ },
+ "inklotus": {
+  "w": 2,
+  "h": 2,
+  "name": "Ink Lotus",
+  "bag": false
+ },
+ "deathcap": {
+  "w": 2,
+  "h": 2,
+  "name": "Deathcap Stew",
+  "bag": false
+ },
+ "hexflask": {
+  "w": 2,
+  "h": 1,
+  "name": "Hex Flask",
+  "bag": false
+ },
+ "hexflask2": {
+  "w": 2,
+  "h": 1,
+  "name": "Double Hex Flask",
+  "bag": false
+ },
+ "consomme2": {
+  "w": 1,
+  "h": 2,
+  "name": "Double Consommé",
+  "bag": false
+ },
+ "brothflask2": {
+  "w": 1,
+  "h": 2,
+  "name": "Double Broth Flask",
+  "bag": false
+ },
+ "marinade2": {
+  "w": 1,
+  "h": 2,
+  "name": "Double Marinade",
+  "bag": false
+ },
+ "tonic2": {
+  "w": 1,
+  "h": 2,
+  "name": "Double Blood Tonic",
+  "bag": false
+ },
+ "orderrail": {
+  "w": 2,
+  "h": 1,
+  "name": "Order Rail",
+  "bag": false
+ },
+ "ttable": {
+  "w": 1,
+  "h": 2,
+  "name": "Ticket: Table for Two",
+  "bag": false
+ },
+ "trush": {
+  "w": 1,
+  "h": 2,
+  "name": "Ticket: Rush Order",
+  "bag": false
+ },
+ "tsteak": {
+  "w": 1,
+  "h": 2,
+  "name": "Ticket: Rare Steak",
+  "bag": false
+ },
+ "tsentback": {
+  "w": 1,
+  "h": 2,
+  "name": "Ticket: Sent Back",
+  "bag": false
+ },
+ "twellington": {
+  "w": 1,
+  "h": 2,
+  "name": "Ticket: Beef Wellington",
+  "bag": false
+ },
+ "tsambuca": {
+  "w": 1,
+  "h": 2,
+  "name": "Ticket: Flaming Sambuca",
+  "bag": false
+ },
+ "tsurprise": {
+  "w": 1,
+  "h": 2,
+  "name": "Ticket: Chef's Surprise",
+  "bag": false
+ },
+ "trisotto": {
+  "w": 1,
+  "h": 2,
+  "name": "Ticket: Black Risotto",
+  "bag": false
+ },
  "siege": {
   "w": 4,
   "h": 2,
@@ -3051,6 +3279,36 @@
   "w": 2,
   "h": 1,
   "name": "Old Snapper",
+  "bag": false
+ },
+ "covenkettle": {
+  "w": 2,
+  "h": 2,
+  "name": "Coven Kettle",
+  "bag": false
+ },
+ "grinjar": {
+  "w": 1,
+  "h": 2,
+  "name": "Grinning Jar",
+  "bag": false
+ },
+ "midnightsnack": {
+  "w": 1,
+  "h": 1,
+  "name": "Midnight Snack",
+  "bag": false
+ },
+ "trufflesnake": {
+  "w": 2,
+  "h": 2,
+  "name": "Truffle Snake",
+  "bag": false
+ },
+ "hexknife": {
+  "w": 1,
+  "h": 2,
+  "name": "Hexed Paring Knife",
   "bag": false
  },
  "frame3": {
@@ -3357,6 +3615,36 @@
   "w": 1,
   "h": 1,
   "name": "Sleight of Hand",
+  "bag": false
+ },
+ "headpass": {
+  "w": 1,
+  "h": 1,
+  "name": "Head of the Pass",
+  "bag": false
+ },
+ "rottenbanquet": {
+  "w": 1,
+  "h": 1,
+  "name": "Rotten Banquet",
+  "bag": false
+ },
+ "mushcellar": {
+  "w": 1,
+  "h": 1,
+  "name": "Mushroom Cellar",
+  "bag": false
+ },
+ "toxicprecision": {
+  "w": 1,
+  "h": 1,
+  "name": "Toxic Precision",
+  "bag": false
+ },
+ "badbroth": {
+  "w": 1,
+  "h": 1,
+  "name": "Bad Broth",
   "bag": false
  }
 }

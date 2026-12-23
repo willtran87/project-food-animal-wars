@@ -447,14 +447,14 @@ test('jubakos work for what is packed inside', () => {
 });
 
 test('a mech can come back: once by the pilot light, or on its last Sizzle', () => {
-  const f = calm(packed([['pilotlight', 0, 0]])), [s] = f.sides; assert.equal(s.hp, 250); s.armor = 0;
-  f.hurt(s, 900, 'effect', null); assert.equal(s.hp, 250); assert.ok(s.invuln > 1); s.invuln = 0;
+  const f = calm(packed([['pilotlight', 0, 0]])), [s] = f.sides; assert.equal(s.hp, 150); s.armor = 0;
+  f.hurt(s, 900, 'effect', null); assert.equal(s.hp, 350); assert.equal(s.st.sizzle, 6); assert.ok(s.invuln > 1); s.invuln = 0;
   f.hurt(s, 900, 'effect', null); assert.ok(s.hp <= 0, 'only once');
   const g = calm(packed([['ragingrotisserie', 0, 0]])), [q] = g.sides; q.armor = 0; q.st.sizzle = 12;
   g.hurt(q, 900, 'effect', null); assert.deepEqual([q.hp, q.st.sizzle, q.st.spice], [72, 0, 5]);
   const c = calm(packed([['rotisserie', 0, 0]])), [p] = c.sides; p.armor = 0; p.st.sizzle = 0; c.hurt(p, 900, 'effect', null); assert.ok(p.hp <= 0, 'no Sizzle, no way back');
   const two = calm(packed([['pilotlight', 0, 0], ['rotisserie', 2, 0]])), [t] = two.sides; t.armor = 0; t.st.sizzle = 10;
-  two.hurt(t, 900, 'effect', null); assert.ok(t.hp === 250 || t.hp === 60); const left = t.hp; t.invuln = 0; two.hurt(t, 900, 'effect', null); assert.equal(t.hp, 310 - left, 'the second one waits its turn');
+  two.hurt(t, 900, 'effect', null); assert.ok(t.hp === 350 || t.hp === 60); const left = t.hp; t.invuln = 0; two.hurt(t, 900, 'effect', null); assert.equal(t.hp, left === 60 ? 350 : 16 * 6, 'the second one waits its turn');
 });
 
 test('a hot drill turns a miss into a hit for Sizzle', () => {
@@ -479,7 +479,7 @@ test('hot gear counts as fresh beside a sunbaked carapace, and stays hot', () =>
 
 test('gear counts the frost it inflicts, and the barbs of its neighbours', () => {
   const f = calm(packed([['freezerburn', 0, 0], ['hotcrust', 3, 2], ['urchin', 3, 1]])), [s, foe] = f.sides, core = f.of(0, 'freezerburn'), thorn = f.of(0, 'urchin');
-  s.st.sizzle = 0; f.debuff(foe, 'frost', 12, thorn); assert.equal(s.st.sizzle, 2); f.debuff(foe, 'rot', 12, thorn); assert.equal(s.st.sizzle, 2);
+  s.st.sizzle = 0; f.debuff(foe, 'frost', 10, thorn); assert.equal(s.st.sizzle, 2); f.debuff(foe, 'rot', 12, thorn); assert.equal(s.st.sizzle, 2);
   assert.ok(f.of(0, 'hotcrust').stars.includes(thorn));
   const g = calm(packed([['hotcrust', 3, 2], ['urchin', 3, 1]])), [q] = g.sides, own = g.of(0, 'urchin'); q.st.sizzle = 0; const done = g.of(0, 'hotcrust').fx.find(x => x.on === 'starGained'); done.n = 0;
   g.gain(q, 'barbs', 5, own); assert.equal(q.st.sizzle, 2); g.gain(q, 'lock', 5, own); g.gain(q, 'barbs', 5, null); assert.equal(q.st.sizzle, 2); assert.equal(core.used, false);
@@ -540,4 +540,74 @@ test('Sleight of Hand turns charge into buffs, a Quicksilver Aspic armor into da
 test('greens and their dumpling aim first and heal after that', () => {
   const f = calm(packed([['greens', 0, 0], ['greensling', 2, 0], ['spark', 4, 0]])), [s] = f.sides, food = f.of(0, 'greens'); s.st.lock = 4; s.st.mend = 0;
   f.activate(food); assert.deepEqual([s.st.lock, s.st.mend], [6, 0]); f.activate(food); assert.deepEqual([s.st.lock, s.st.mend], [6, 2]);
+});
+
+// ---------------------------------------------------------------- the Truffle Boar: tickets, rot and doubled flasks
+/** A rail and its tickets in a line: each points right to the next, the fourth and later run down the edge. */
+const LINE = [[2, 0, 1], [4, 0, 1], [6, 0, 2], [6, 2, 2], [6, 4, 3]];
+const railed = (ids, more = [], theirs = []) => { const f = calm(packed([['orderrail', 0, 0], ...ids.map((id, i) => [id, ...LINE[i]]), ...more], theirs)); f.rail = f.of(0, 'orderrail'); return f; };
+
+test('the rail points to the first ticket and each ticket to the next', () => {
+  const f = railed(['ttable', 'tsteak', 'trush', 'twellington'], [['tsambuca', 0, 3]]); // the last one stands apart
+  assert.deepEqual(f.rail.queue.map(u => u.def.id), ['ttable', 'tsteak', 'trush', 'twellington']);
+  const two = packed([['orderrail', 0, 0], ['orderrail', 0, 2], ['ttable', 2, 0, 1]]); two.finish(5); assert.deepEqual(two.sides[0].units.filter(u => u.def.rail).map(u => u.queue.length), [1, 0], 'a second rail does nothing');
+  const g = calm(packed([['orderrail', 0, 0], ['ttable', 2, 1], ['fork', 2, 3]])); assert.deepEqual(g.of(0, 'orderrail').queue, [], 'below the star is not on it');
+});
+
+test('tickets are served once each, and look at what came before them', () => {
+  const f = railed(['ttable', 'tsteak', 'ttable', 'twellington']), [s, foe] = f.sides, act = () => { f.act(f.rail, ['call'], null, 0); return s.st; };
+  s.hp = 400; s.st.mend = s.st.lock = s.st.barbs = 0; const was = foe.hp;
+  assert.equal(act().mend, 2, 'none is an even number'); assert.equal(foe.hp, was - 7); assert.equal(s.hp, 407);
+  assert.deepEqual([act().lock, s.st.barbs, s.ace], [2, 3, 1], 'one is odd');
+  assert.equal(act().mend, 4); s.armor = 0; act(); assert.equal(s.armor, 12 + 3 * 6); assert.ok(f.rail.gone && f.rail.queue.every(t => t.gone));
+  const hp = foe.hp; act(); assert.equal(foe.hp, hp, 'nothing is served twice');
+  assert.equal(Math.round(f.hurt(s, 100, 'effect', foe.units[0])), 90, 'a Beef Wellington takes the edge off');
+});
+
+test('the rail runs by itself, faster after a Rush Order, and the fifth ticket can count twice', () => {
+  const time = ids => { const f = packed([['orderrail', 0, 0], ...ids.map((id, i) => [id, ...LINE[i]])]), r = f.of(0, 'orderrail'); while (!r.gone) f.step(); return f.t; };
+  assert.ok(time(['ttable', 'ttable', 'ttable', 'ttable']) > 4.6); assert.ok(time(['trush', 'ttable', 'ttable', 'ttable']) < 4.2);
+  const five = more => { const f = railed(['ttable', 'ttable', 'ttable', 'ttable', 'tsambuca'], more), foe = f.sides[1]; for (let i = 0; i < 4; i++) f.call(f.rail); const hp = foe.hp; f.sides[0].st.mend = 0; f.call(f.rail); return [hp - foe.hp, f.sides[0].st.mend]; };
+  assert.deepEqual(five([]), [28, 0]); assert.deepEqual(five([['headpass', 0, 5]]), [28 + 30, 3]); // the second time with its own 8% on top
+});
+
+test('a Sent Back takes buffs only when no ticket is on the rail twice, a Surprise calms crits for each pair', () => {
+  const took = ids => { const f = railed(ids), [s, foe] = f.sides; foe.st.spice = 9; f.call(f.rail); return [s.reflect, foe.st.spice]; };
+  assert.deepEqual(took(['tsentback', 'ttable']), [3, 6]); assert.deepEqual(took(['tsentback', 'ttable', 'ttable']), [3, 9]);
+  const f = railed(['ttable', 'ttable', 'tsurprise'], [], [['fork', 0, 0]]), [s] = f.sides; for (let i = 0; i < 3; i++) f.call(f.rail);
+  assert.equal(s.calm, 1); const fork = f.of(1, 'fork'); fork.acc = fork.crit = 5; f.events.length = 0; f.attack(fork); f.attack(fork); assert.deepEqual(f.events.filter(e => e.k === 'hurt' && e.uid === fork.uid && e.type === 'melee').map(e => !!e.crit), [false, true]);
+});
+
+test('a Harvest Sickle doubles the Rot of its neighbours, a War Sickle eats it', () => {
+  const f = calm(packed([['sickle', 1, 1], ['deathcap', 3, 2], ['warsickle', 5, 3]])), [s, foe] = f.sides, war = f.of(0, 'warsickle'); foe.st.rot = 0;
+  f.activate(f.of(0, 'deathcap')); assert.equal(foe.st.rot, f.of(0, 'deathcap').ripe === 2 ? 9 : 6); assert.ok(Math.abs(foe.healing - .9) < 1e-9);
+  foe.st.rot = 7; war.acc = 5; s.st.spice = 0; f.attack(war); assert.deepEqual([foe.st.rot, s.st.spice], [2, 1]); f.attack(war); assert.deepEqual([foe.st.rot, s.st.spice], [2, 1], 'less than 5 stays');
+});
+
+test('hex flasks count debuffs and neighbours, the double one works on both sides', () => {
+  const hit = id => { const f = calm(packed([[id, 1, 1], ['spark', 3, 1], ['spark', 1, 0]])), [s, foe] = f.sides, u = f.of(0, id); foe.st.rot = 10; foe.st.ash = 10; foe.hp = 260; f.hurt(foe, 20, 'direct', null); return [u.stars.length, 240 - foe.hp, u.used]; };
+  const [n, dealt, used] = hit('hexflask'); assert.ok(n > 0 && used); assert.equal(dealt, Math.round(20 * n * .4)); assert.equal(hit('hexflask2')[1], Math.round(20 * n * .8));
+  const f = calm(packed([['hexflask2', 1, 1], ['spark', 3, 1]])), [s, foe] = f.sides; foe.st.rot = 20; s.hp = 130; f.hurt(s, 10, 'direct', null); assert.equal(500 - foe.hp, 16);
+});
+
+test('a Grinning Jar shares debuffs without passing them back and forth', () => {
+  const f = calm(packed([['grinjar', 0, 0]], [['grinjar', 0, 0], ['messrat', 2, 0]])), [s, foe] = f.sides, rat = f.of(1, 'messrat'); s.share = foe.share = 1;
+  f.debuff(s, 'rot', 5, rat); assert.deepEqual([s.st.rot, foe.st.rot], [5, 5]);
+});
+
+test('a Ladle of Ill Health turns healing on the opponent for a while', () => {
+  const f = calm(packed([['illladle', 0, 0]])), [s, foe] = f.sides, u = f.of(0, 'illladle'); u.acc = 5; s.hp = 100; s.st.broth = 4;
+  f.heal(s, 10, null); assert.equal(foe.hp, 500); f.act(u, ['mirror', 2], null, 0); f.heal(s, 10, null); assert.equal(foe.hp, 490); f.t += 3; f.heal(s, 10, null); assert.equal(foe.hp, 490);
+});
+
+test('toads count every buff their neighbours give and spend', () => {
+  const f = calm(packed([['toad', 1, 1], ['paste', 2, 1], ['badluck', 0, 1]])), [s] = f.sides; s.hp = 100; s.st.broth = 0;
+  for (let i = 0; i < 10; i++) f.activate(f.of(0, 'paste')); assert.equal(s.hp, 118); s.st.lock = 10; s.st.mend = 0; const u = f.of(0, 'badluck');
+  for (let i = 0; i < 10; i++) f.pay(s, { lock: 1 }, u); assert.deepEqual([s.st.lock, s.st.mend], [2, 1]);
+});
+
+test('what triggers in a Cellar Vault can rot, and a Rooting Crate feeds its weapons', () => {
+  const rack = id => { const f = new Fight({ cls: 'boar', hp: 500, items: [{ uid: 1, id, x: 0, y: 0, r: 0, gl: [] }, { uid: 2, id: 'fork', x: 0, y: 0, r: 0, gl: [] }] }, { cls: 'boar', hp: 500, items: [] }, 3); return [f, f.sides[0].units[0], f.sides[0].units[1]]; };
+  const [f, , fork] = rack('cellarvault'); for (let i = 0; i < 200; i++) f.notify(fork, 0); assert.ok(Math.abs(f.sides[1].st.rot - 80) < 24, String(f.sides[1].st.rot));
+  const [g, crate, fed] = rack('rootcrate'); for (let i = 0; i < 15; i++) g.activate(crate); assert.ok(Math.abs(fed.dmgPct - .8) < 1e-9 && Math.abs(fed.save - .5) < 1e-9);
 });

@@ -6,7 +6,7 @@ import { Fight, rng } from '../src/core/fight.js';
 import * as R from '../src/core/run.js';
 
 /** What shop gear is worth to a bot in round 1, on top of what it does in a fight. It fades to nothing by round 12. */
-const EARNS = { tipjar: .12, magnet: .12, punchcard: .08, mealpass: .08, cooler: .12, coupons: .1, overtime: .12, rackdeal: .06, tasting: .05, patchtoast: .05, patchberry: .05, patchsushi: .05, patchgecko: .05, patchhare: .05, richesjar: .14, marketscale: .05, fleetpass: .05,
+const EARNS = { tipjar: .12, magnet: .12, punchcard: .08, mealpass: .08, cooler: .12, coupons: .1, overtime: .12, rackdeal: .06, tasting: .05, patchtoast: .05, patchberry: .05, patchsushi: .05, patchgecko: .05, patchhare: .05, patchboar: .05, orderrail: .16, mushcellar: .03, covenkettle: .05, richesjar: .14, marketscale: .05, fleetpass: .05,
   straytag: .05, contract: .02, freshdaily: .03, deepscrounge: .08, dumplingweek: .06, organdonor: .06, haggler: .04, smashjar: .03, whisperer: .02, kaiten: .16, luckyjar: .1, booksoup: .02 }; // a belt is nothing without the plates it brings to the hatch
 /** What opens into something else, or grows up later. A fight can't show that. */
 const OPENS = { cookie: .1, snowcone: .13, devilegg: .08, centuryegg: .1, teaegg: .1, brineegg: .1, supplydrop: .15 };
@@ -19,12 +19,13 @@ const K = (x, y) => y * 16 + x;
 export function arrange(bags, gear, rand, tries = 5) {
   const floor = new Set(bags.flatMap(b => cellsOf(b).map(c => K(c.x, c.y))));
   const rack = bags.find(isMain), main = new Set(rack ? cellsOf(rack).map(c => K(c.x, c.y)) : []);
-  const size = it => shape(it.id).cells.length;
+  const size = it => shape(it.id).cells.length, railed = gear.some(g => ITEMS[g.id].rail);
   let best = null;
   for (let t = 0; t < tries; t++) {
     const occ = new Map(), placed = [], left = [], used = { hands: 0, back: 0 };
-    let score = 0;
-    const order = [...gear].sort((a, b) => size(b) + ITEMS[b.id].cost * .15 - size(a) - ITEMS[a.id].cost * .15 + (rand() - .5) * 3);
+    let score = 0, tail = null; // the last ticket on the rail
+    const first = it => ITEMS[it.id].rail ? 2 : ITEMS[it.id].type === 'ticket' && railed ? 1 : 0; // a chain needs room, so it goes down before the rest
+    const order = [...gear].sort((a, b) => first(b) - first(a) || size(b) + ITEMS[b.id].cost * .15 - size(a) - ITEMS[a.id].cost * .15 + (rand() - .5) * 3);
     for (const it of order) {
       const spot = placeOf(it.id);
       let top = null;
@@ -36,14 +37,19 @@ export function arrange(bags, gear, rand, tries = 5) {
           const on = spot && s.cells.some(c => main.has(K(x + c.x, y + c.y)));
           if (on && used[spot] >= LIMIT) continue;
           let v = rand() * .3 + (on ? .8 : 0); // a mech should show what it fights with
-          const mine = new Set();
-          for (const st of s.stars) {
+          const mine = new Set(), link = ITEMS[it.id].link;
+          if (link) {
+            const next = s.stars[0], n = K(x + next.x, y + next.y);
+            if (floor.has(n) && !occ.has(n)) v += .6; // room for the ticket after it
+            if (tail && s.cells.some(c => x + c.x === tail.x && y + c.y === tail.y)) v += 3;
+          } else if (tail && s.cells.some(c => x + c.x === tail.x && y + c.y === tail.y)) v -= .3;
+          for (const st of link ? [] : s.stars) {
             const o = occ.get(K(x + st.x, y + st.y));
             if (o && !mine.has(o) && starWants(it, ITEMS[o.id])) { mine.add(o); v += 1; }
           }
           const cells = new Set(s.cells.map(c => K(x + c.x, y + c.y)));
           for (const o of placed) {
-            if (starWants(o, ITEMS[it.id]) && shape(o.id, o.r).stars.some(q => cells.has(K(o.x + q.x, o.y + q.y)))) v += 1;
+            if (!ITEMS[o.id].link && starWants(o, ITEMS[it.id]) && shape(o.id, o.r).stars.some(q => cells.has(K(o.x + q.x, o.y + q.y)))) v += 1;
             for (const rec of RECIPES) if (rec.all.includes(o.id) && rec.all.includes(it.id) && (o.id !== it.id || rec.all[0] === rec.all[1])
               && cellsOf(o).some(c => cells.has(K(c.x + 1, c.y)) || cells.has(K(c.x - 1, c.y)) || cells.has(K(c.x, c.y + 1)) || cells.has(K(c.x, c.y - 1)))) v += 1.5;
           }
@@ -52,13 +58,14 @@ export function arrange(bags, gear, rand, tries = 5) {
             const n = K(x + c.x + dx, y + c.y + dy);
             if (!cells.has(n) && (!floor.has(n) || occ.has(n))) v += .07;
           }
-          if (!top || v > top.v) top = { v, x, y, r, on };
+          if (!top || v > top.v) top = { v, x, y, r, on, link };
         }
       }
       if (!top) { left.push(it); continue; }
       const p = { ...it, x: top.x, y: top.y, r: top.r };
       placed.push(p);
       if (top.on) used[spot]++;
+      if (top.link && (ITEMS[it.id].rail || (tail && cellsOf(p).some(c => c.x === tail.x && c.y === tail.y)))) { const q = shape(p.id, p.r).stars[0]; tail = { x: p.x + q.x, y: p.y + q.y }; }
       score += top.v;
       for (const c of cellsOf(p)) occ.set(K(c.x, c.y), p);
     }
@@ -130,6 +137,7 @@ export class Bot {
       let best = null;
       run.shop.forEach((o, i) => {
         if (!o || R.priceOf(o) > run.scrap) return;
+        if (ITEMS[o.id].solo && gear.some(g => ITEMS[g.id].solo === ITEMS[o.id].solo)) return;
         const d = ITEMS[o.id], it = { uid: 9e6, id: o.id, x: 0, y: 0, r: 0, gl: [], ...(d.flavours && { fl: ['mend'] }) };
         let v;
         if (d.type === 'bag') {
@@ -141,6 +149,7 @@ export class Bot {
           if (next.left.some(l => l.uid === 9e6)) return;
           v = NEVER.has(o.id) ? -1 : this.judge([...bags, ...next.placed], panel) - base + this.like(o.id) + this.earns(o.id);
           for (const rec of RECIPES) if (rec.all.includes(o.id) && rec.all.some(p => p !== o.id && owned.has(p))) v += .06;
+          if (d.type === 'ticket' && !gear.some(g => ITEMS[g.id].rail)) return; // nothing would call it
           if (next.left.length > now.left.length) v -= .1;
         }
         v += o.sale ? .04 : 0;

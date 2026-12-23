@@ -11,10 +11,12 @@
 //            {hatch:{sale, salvage, limit, lift, swap, racks, rackSale, ...}}  changes the offers  only while racked
 //            {stock:<class>|'all'|'none'|'gland'|'plate'|'critters'}  what else the hatch sells
 //            {buy:{open|split|get|gland|crate}}  when you buy it     {hatches:{into, after}}  after some rounds on a rack
+//            {link:true} on the rail and the tickets: the star points to the next in the chain, see chain() in core/grid.js
 //   trigger  {on:<event>, at:'+', chance, nth, use:{broth:2}, cd, above, under, once, wait, do:[[action, ...args]], consume}
 // Events: start every hit attack crit miss foeMiss struck below both empty at healed armored dealt gained spent reach ready meltdown inUsed
 //         star starHit starCrit starDealt starUsed starArmor starBlock (what a neighbour does)
-//         rage (the mech is cornered) fall (a hit would take it down) down (it did) slip (the attack would miss) inflicted starGained
+//         rage (the mech is cornered) fall (a hit would take it down) down (it did) slip (the attack would miss) inflicted starGained starSpent
+//         served (a ticket, if: 'first'|'even'|'odd'|'unique' by its place on the rail) ticket (one was served) inAct (gear on this rack triggers) foeBelow
 // Conditions: rage (only while cornered), with / lack: [<what>, n] (at least / less than n of it), above, under, chancePer:{<buff>:x}
 // Amounts: a number, [from, to], or {per:<buff>|'foe:frost'|'foe:debuffs'|'free'|'stars'|'dealt'|'missing'|'own'|'acts'|'first'|'held'|'grown'|'armor', of, base, x, max} or {per:{<buff>:x}, base}. free: empty rack slots under its stars
 
@@ -52,23 +54,27 @@ bag('mysterydrop', 'Mystery Drop', 'u', 10, ['##', '##'], { shop: false, fx: [{ 
 bag('shellrack', 'Shellback Rack', 'u', 6, ['###', '###'], { shop: false, cls: 'toast',
   fx: [{ on: 'rage', do: [['rushIn', .4, 'rage'], ['guard', .25, 'rage']] }] });
 bag('quiver', 'Nightwing Harness', 'u', 6, ['###', '###'], { shop: false, cls: 'berry',
-  fx: [{ aura: 'in', of: 'any', crit: .1, critPer: { lock: .02 } }] });
+  fx: [{ aura: 'in', of: 'any', crit: .11, critPer: { lock: .02 } }] });
 bag('bento', 'Bento Cradle', 'u', 6, ['###', '###'], { shop: false, cls: 'sushi',
   fx: [{ aura: 'in', of: 'any', speedPer: { broth: .02 }, cap: .3 }, { on: 'start', do: [['gain', 'broth', 3], ['gain', 'mend', 1]] }] });
 bag('pantry', 'Pantry Locker', 'u', 6, ['####', '####'], { shop: false, cls: 'toast', cd: 3,
-  fx: [{ aura: 'in', of: 'food', speed: .2 }, { on: 'every', do: [['armor', 2]] }] });
+  fx: [{ aura: 'in', of: 'food', speed: .2 }, { on: 'every', do: [['armor', 3]] }] });
 bag('belfry', 'Belfry Frame', 'u', 6, ['####', '####'], { shop: false, cls: 'berry',
-  fx: [{ aura: 'in', of: 'weapon', speed: .12 }, { on: 'start', do: [['gain', 'leech', 1]] }] });
+  fx: [{ aura: 'in', of: 'weapon', speed: .14 }, { on: 'start', do: [['gain', 'leech', 1]] }] });
 bag('icebox', 'Ice Locker', 'u', 6, ['####', '####'], { shop: false, cls: 'sushi',
   fx: [{ aura: 'in', of: 'weapon', save: .2 }, { on: 'start', do: [['inflict', 'frost', 4]] }] });
 bag('bbqpit', 'Barbecue Pit', 'u', 6, ['###', '###', '###'], { shop: false, cls: 'gecko',
-  fx: [{ shop: { make: 'spark', price: 1 } }, { on: 'start', do: [['gain', 'sizzle', { per: 'held', of: 'hot', x: 1, max: 5 }]] }] });
+  fx: [{ shop: { make: 'spark', price: 1 } }, { on: 'start', do: [['gain', 'sizzle', { per: 'held', of: 'hot', x: 2, max: 10 }]] }] });
 bag('offertray', 'Burnt Offering Tray', 'u', 6, ['##', '##'], { shop: false, cls: 'gecko',
-  fx: [{ shop: { burn: 3 } }, { on: 'start', do: [['gain', 'spice', 1]] }] });
+  fx: [{ shop: { burn: 3 } }, { on: 'start', do: [['gain', 'spice', 2], ['gain', 'sizzle', 1]] }] });
 bag('goodwill', 'Goodwill Pack', 'u', 6, ['###', '###'], { shop: false, cls: 'hare',
   fx: [{ stock: 'all' }, { shop: { make: 'common', price: 1 } }, { on: 'start', do: [['random', 2]] }] });
 bag('repaircase', 'Field Repair Case', 'u', 6, ['###', '###'], { shop: false, cls: 'hare',
   fx: [{ hatch: { cord: .7 } }, { aura: 'in', of: 'made', speed: .25 }] });
+bag('rootcrate', 'Rooting Crate', 'u', 6, ['##', '##'], { shop: false, cls: 'boar', cd: 2.2,
+  fx: [{ on: 'every', do: [['stirIn', 'weapon', { dmgPct: .08, save: .05 }, 10]] }] });
+bag('cellarvault', 'Cellar Vault', 'u', 6, ['####', '####'], { shop: false, cls: 'boar',
+  fx: [{ on: 'inAct', of: 'any', chance: .4, do: [['inflict', 'rot', 1]] }] });
 
 // ---------------------------------------------------------------- weapons
 const wpn = (id, name, r, cost, type, map, dmg, charge, acc, cd, sockets, fx = [], extra = {}) =>
@@ -89,7 +95,7 @@ wpn('cannon', 'Pulse Cannon', 'e', 8, 'ranged', ['###', '.#.'], [9, 12], 2.6, .8
   [{ on: 'hit', do: [['drain', .3]] }], { tags: ['tech'] });
 wpn('drill', 'Drill Lance', 'l', 9, 'melee', ['#', '#', '#', '#'], [5, 9], 1, .9, 1.4, 2,
   [{ on: 'hit', chance: .4, do: [['grow', 1]] }], { pierce: .5, tags: ['tech'] });
-wpn('mortar', 'Bone Mortar', 'l', 12, 'ranged', ['##', '##', '##'], [20, 28], 4.5, .82, 3.4, 3,
+wpn('mortar', 'Bone Mortar', 'l', 12, 'ranged', ['##', '##', '##'], [23, 32], 4.5, .82, 3.4, 3,
   [{ on: 'hit', do: [['shred', 8], ['inflict', 'rot', 2]] }]);
 wpn('gatling', 'Popcorn Gatling', 'l', 13, 'ranged', ['###', '###'], [2, 3], .3, .8, .48, 3,
   [{ on: 'hit', chance: .15, do: [['gain', 'sizzle', 1]] }], { tags: ['tech'] });
@@ -309,6 +315,7 @@ patch('patchberry', 'Nightwing Patch', 'berry', [{ on: 'every', do: [['gain', 'l
 patch('patchsushi', 'Tidewalker Patch', 'sushi', [{ on: 'every', do: [['gain', 'broth', 1]] }], { cd: 3 });
 patch('patchgecko', 'Emberline Patch', 'gecko', [{ shop: { make: 'spark', price: 1, chance: .65 } }]);
 patch('patchhare', 'Longhaul Patch', 'hare', [{ hatch: { cord: .4 } }]);
+patch('patchboar', 'Rootbreaker Patch', 'boar', [{ on: 'every', do: [['hex', 1]] }], { cd: 3 });
 patch('fleetpass', 'Fleet Pass', 'all', [{ on: 'at', t: 7, do: [['random', 6]] }]);
 patch('straytag', 'Stray Tag', 'none', [{ shop: { find: 2 } }, { on: 'every', do: [['armor', 4]] }], { cd: 3 });
 
@@ -418,7 +425,7 @@ stone('rancid', 'Rancid Crystal', 'e', 7, { weapon: [{ on: 'hit', do: [['sour', 
 stone('gus', 'Gallstone Gus', 'u', 10, { weapon: [{ on: 'hit', do: [['dmg', 5]] }], armor: [{ on: 'every', cd: 5, do: [['random', 1]] }], loose: [{ shop: { age: 1 } }] }, { tags: ['bio'] });
 
 // ---------------------------------------------------------------- Toast Tortoise
-const T = { cls: 'toast' }, B = { cls: 'berry' }, S = { cls: 'sushi' }, G = { cls: 'gecko' }, H = { cls: 'hare' };
+const T = { cls: 'toast' }, B = { cls: 'berry' }, S = { cls: 'sushi' }, G = { cls: 'gecko' }, H = { cls: 'hare' }, O = { cls: 'boar' };
 eat('butter', 'Butter Pat', 'c', 2, F1, 4, [{ do: [['armor', 2]] }, { chance: .35, do: [['resist', 1]] }], T);
 wpn('baguette', 'Baguette Bludgeon', 'c', 5, 'melee', ['#', '#', '#'], [3, 6], 1.4, .85, 1.7, 1, [{ on: 'hit', do: [['armor', 2]] }], T);
 acc('crouton', 'Crouton Caltrops', 'r', 5, ['##'], [{ on: 'start', do: [['gain', 'barbs', 2]] }], T);
@@ -552,7 +559,7 @@ eat('lanternfish', 'Lantern Fish', 'l', 13, ALONG, 4, [{ do: [['gain', 'broth', 
 ITEMS.lanternfish.fx.push({ per: '*', of: 'fresh', self: { keepChance: .05 } });
 
 // the Kaiten Belt and its plates: fight.js, serve()
-acc('kaiten', 'Kaiten Belt', 'r', 4, ['*****', '*###*', '*****'], [{ on: 'every', do: [['serve']] }, { stock: 'plate' }, { buy: { get: ['tamago', 'kappa'] } }], { ...S, cd: 1.5, belt: true, tags: ['tech'] });
+acc('kaiten', 'Kaiten Belt', 'r', 4, ['*****', '*###*', '*****'], [{ on: 'every', do: [['serve']] }, { stock: 'plate' }, { buy: { get: ['tamago', 'kappa'] } }], { ...S, cd: 1.7, belt: true, tags: ['tech'] });
 const plate = (id, name, r, cost, dish, served, cleared, host) => add(id, name, r, cost, 'plate', ['#'], { ...S, dish, served, cleared, ...(host && { host: { dish, do: host } }) });
 plate('tamago', 'Tamago Plate', 'c', 1, 'gold', [['gain', 'mend', 2]], [['gain', 'lock', 1]]);
 plate('ebi', 'Ebi Plate', 'r', 3, 'gold', [['rushBelt', .5, 3]], [['maxCharge', 1], ['charge', 1]]);
@@ -585,7 +592,7 @@ wpn('firelash', 'Fire Lash', 'l', 10, 'melee', ['#', '#', '#', '#'], [4, 8], 1.4
   [{ on: 'start', do: [['gain', 'barbs', 2]] }, { on: 'hit', use: { barbs: 1 }, do: [['gain', 'sizzle', 4], ['next', 8]] }], { ...G, ...fused(['lash', ...SPARKS(2)]), tags: ['bio', 'hot'] });
 wpn('fireladle', 'Fire Ladle', 'l', 18, 'melee', ['#', '#', '#', '#'], [6, 8], 1, .9, 1.5, 1,
   [{ on: 'attack', use: { broth: 2, sizzle: 2 }, do: [['grow', 6]] }], { ...G, ...fused(['ladle', 'embereye']), tags: ['hot'] });
-wpn('moltenmortar', 'Molten Mortar', 'g', 16, 'ranged', ['##', '##', '##'], [22, 30], 4.5, .85, 3.4, 3,
+wpn('moltenmortar', 'Molten Mortar', 'g', 16, 'ranged', ['##', '##', '##'], [26, 35], 4.5, .85, 3.4, 3,
   [{ on: 'hit', use: { sizzle: 2 }, do: [['gain', 'spice', 4]] }, { on: 'reach', of: 'spice', min: 5, do: [['haste', .55], ['thrifty', .5]] }], { ...G, ...fused(['mortar', ...SPARKS(4)]), tags: ['hot'] });
 const TALL = ['.**.', '*##*', '*##*', '*##*', '.**.'];
 add('sunbulkhead', 'Sunbaked Bulkhead', 'g', 13, 'shield', TALL, { ...G, sockets: 3, tags: ['hot', 'tech'], ...fused(['bulkhead', ...SPARKS(2)]),
@@ -647,6 +654,46 @@ acc('supplydrop', 'Supply Drop', 'e', 7, ['#'], [{ buy: { crate: 10 } }], H);
 eat('greens', 'Field Greens', 'r', 3, F2, 6, [{ with: ['lock', 5], do: [['gain', 'mend', 2]] }, { lack: ['lock', 5], do: [['gain', 'lock', 2]] }], H);
 eat('giantgreens', 'Giant Greens', 'g', 10, TALL, 6, [{ do: [['gain', 'lock', 3], ['gain', 'mend', 2]] }, { on: 'gained', of: 'mend', nth: 1, do: [['regen', .01]] }], { ...H, ...fused(['greens'], ['hotsauce']) });
 
+// ---------------------------------------------------------------- Boar: rot and debuffs, stronger flasks, and a rail that serves tickets in order
+wpn('sickle', 'Harvest Sickle', 'l', 12, 'melee', ['.**.', '*##*', '*#*.', '*#*.', '.*..'], [8, 12], 1.4, .9, 2, 2,
+  [{ aura: '*', of: 'any', ripe: 1 }, { on: 'reach', of: 'foe:rot', min: 25, do: [['sharp', .65]] }], { ...O, tags: ['bio', 'toxic'] });
+wpn('warsickle', 'War Sickle', 'g', 16, 'melee', ['.**.', '*##*', '*#*.', '*#*.', '.*..'], [10, 15], 1.4, .9, 1.9, 2,
+  [{ aura: '*', of: 'any', ripe: 1 }, { on: 'hit', with: ['foe:rot', 5], do: [['wither', 'rot', 5], ['gain', 'spice', 1], ['dmg', 5]] }], { ...O, ...fused(['sickle', 'whetstone']), tags: ['bio', 'toxic'] });
+wpn('illladle', 'Ladle of Ill Health', 'g', 17, 'melee', ['#', '#', '#', '#'], [7, 11], 1, .9, 1.9, 2,
+  [{ on: 'attack', do: [['heal', 14]] }, { on: 'attack', use: { broth: 4 }, do: [['mirror', 2]] }], { ...O, ...fused(['ladle', 'hexflask']), tags: ['toxic'] });
+acc('toad', 'Truffle Toad', 'e', 6, RING, [{ on: 'starGained', of: 'any', nth: 10, do: [['heal', 18]] }, { on: 'starSpent', of: 'any', nth: 10, do: [['gain', 'lock', 2], ['gain', 'mend', 1]] }], { ...O, type: 'critter', tags: ['bio'] });
+acc('toadking', 'Toad King', 'g', 16, ALL4, [{ on: 'starGained', of: 'any', nth: 10, do: [['cleanse', 1, 0, 'ash'], ['heal', 20]] }, { on: 'starSpent', of: 'any', nth: 30, do: [['invuln', 2]] }], { ...O, type: 'critter', sockets: 2, tags: ['bio'], ...fused(['toad', 'lattice']) });
+dumpling('shroomling', 'Mushroom Dumpling', 'e', 15, 5, [['heal', 10], ['inflict', 'rot', 4]], ['kimchi', 'kimchi'], { ...O, tags: ['bio', 'toxic'] });
+dimsum('blacktruffle', 'Black Truffle Dim Sum', 60, [['heal', 40], ['inflict', 'rot', 5]], 'shroomling', { ...O, tags: ['bio', 'toxic'] });
+acc('crow', 'Carrion Crow', 'g', 13, ['...*.', '##***', '##***', '...*.'], [{ on: 'every', do: [['stir', 'any', { speed: .06, twinHex: .06 }, 10]] }], { ...O, type: 'critter', cd: 3, tags: ['bio'], ...fused(['magpie', 'hexflask']) });
+cockatrice('fatcock', 'Fat Cockatrice', 15, 2.3, [{ on: 'every', do: [['dmg', [10, 14]], ['gain', 'sizzle', 1]] }, { on: 'every', with: ['sizzle', 12], chance: .3, do: [['stun', .5]] }, { on: 'start', do: [['gain', 'sizzle', 5], ['reflect', 3]] }], ['tsambuca'], O);
+cockatrice('frozencock', 'Frozen Cockatrice', 14, 2.1, [{ on: 'every', do: [['dmg', [8, 12]], ['inflict', 'frost', 1]] }, { on: 'reach', of: 'foe:frost', min: 10, do: [['armor', 90], ['thicken', .2]] }], ['twellington'], { ...O, also: 'gecko', tags: ['bio', 'cold'] });
+acc('badluck', 'Bad Luck Charm', 'e', 7, ['#', '#'], [{ on: 'start', do: [['gain', 'lock', 3]] }, { on: 'every', use: { lock: 1 }, do: [['top', 3]] }], { ...O, cd: 2.1, tags: ['bio'] });
+acc('weepjar', 'Weeping Jar', 'l', 7, F2, [{ on: 'every', do: [['stripEach', 1]] }, { per: '*', of: 'spoiled', speed: .1 }], { ...O, cd: 4.7, tags: ['bio'] });
+acc('inklotus', 'Ink Lotus', 'g', 9, ['##', '##'], [{ on: 'every', do: [['gain', 'broth', 4], ['purge', 3]] }, { on: 'every', use: { lock: 1 }, do: [['charge', 1]] }], { ...S, also: 'boar', cd: 3, tags: ['bio'], ...fused(['trisotto', 'paste', 'paste']) });
+eat('deathcap', 'Deathcap Stew', 'g', 11, BIG, 3.1, [{ do: [['inflict', 'rot', 3], ['cloy', .1]] }], { ...O, tags: ['toxic'], ...fused(['kimchi', 'hexflask']) });
+// flasks. Beside the Coven Kettle each kind has a Double
+const HEXED = ['.**.', '*##*', '.**.'], hexed = x => [{ on: 'foeBelow', pct: .5, do: [['dmg', { per: 'hexed', x }]] }];
+flask('hexflask', 'Hex Flask', 'g', 7, HEXED, hexed(.4), { ...O, tags: ['toxic'] });
+const double = (id, name, r, cost, from, map, fx, tags) => flask(id, name, r, cost, map, fx, { ...O, tags, ...fused([from], ['covenkettle']) });
+double('hexflask2', 'Double Hex Flask', 'g', 14, 'hexflask', HEXED, [...hexed(.8), { on: 'below', pct: .25, do: hexed(.8)[0].do }], ['toxic']);
+double('consomme2', 'Double Consommé', 'g', 14, 'consomme', ['#', '#'], [{ on: 'reach', of: 'debuffs', min: 10, do: [['cleanse', 10], ['random', 8]] }], []);
+const refill2 = { do: [['gain', 'broth', 9], ['bulk', 25]] };
+double('brothflask2', 'Double Broth Flask', 'l', 9, 'brothflask', ['#', '#'], [{ on: 'spent', of: 'broth', nth: 1, ...refill2 }, { on: 'below', pct: .5, ...refill2 }], []);
+double('marinade2', 'Double Marinade', 'l', 10, 'marinade', ['#', '#'], [{ on: 'at', t: 5, do: [['inflict', 'rot', 8], ['dmg', 14]] }], ['toxic', 'hot']);
+double('tonic2', 'Double Blood Tonic', 'g', 8, 'tonic', ['#', '#'], [{ on: 'both', pct: .8, do: [['gain', 'leech', 5], ['thirst', .35, 4]] }], ['bio']);
+// the rail and its tickets. You can own only one rail; buying it puts a ticket in its place in the hatch
+const T3 = ['*', '#', '#'], ticket = (id, name, r, cost, fx) => add(id, `Ticket: ${name}`, r, cost, 'ticket', T3, { ...O, link: true, fx: fx.map(f => ({ on: 'served', ...f })) });
+acc('orderrail', 'Order Rail', 'r', 3, ['##*'], [{ stock: 'ticket' }, { on: 'start', do: [['gain', 'lock', 2]] }, { on: 'every', do: [['call']] }], { ...O, cd: 1.3, link: true, rail: true, solo: 'rail', tags: ['tech'] });
+ticket('ttable', 'Table for Two', 'c', 3, [{ do: [['steal', 7]] }, { if: 'even', do: [['gain', 'mend', 2], ['tonic', .06]] }]);
+ticket('trush', 'Rush Order', 'e', 1, [{ do: [['hasteRail', .5]] }, { if: 'first', do: [['gain', 'spice', 1]] }]);
+ticket('tsteak', 'Rare Steak', 'r', 3, [{ do: [['ace', 1]] }, { if: 'odd', do: [['gain', 'lock', 2], ['gain', 'barbs', 3]] }]);
+ticket('tsentback', 'Sent Back', 'r', 3, [{ do: [['reflect', 3]] }, { if: 'unique', do: [['pilfer', 3]] }]);
+ticket('twellington', 'Beef Wellington', 'e', 4, [{ do: [['armor', { per: 'before', base: 12, x: 6 }]] }, { do: [['thicken', .1]] }]);
+ticket('tsambuca', 'Flaming Sambuca', 'l', 5, [{ do: [['dmg', { per: 'before', base: 12, x: 4 }]] }, { do: [['sear', .08]] }]);
+ticket('tsurprise', "Chef's Surprise", 'g', 4, [{ do: [['random', 7]] }, { do: [['calm', { per: 'pairs', x: 1 }]] }]);
+ticket('trisotto', 'Black Risotto', 'g', 5, [{ do: [['gain', 'broth', { per: 'before', x: 4 }]] }, { do: [['purge', 3]] }]);
+
 // ---------------------------------------------------------------- neutral godly
 wpn('siege', 'Siege Breaker', 'g', 15, 'ranged', ['####', '.##.'], [28, 36], 2.8, .9, 2.8, 4, [{ on: 'hit', chance: .3, do: [['stun', .6]] }], { pierce: .5, tags: ['tech'] });
 add('bulkhead', 'Bulkhead Door', 'g', 11, 'shield', ['##', '##', '##'], { sockets: 3, tags: ['tech'],
@@ -656,34 +703,40 @@ eat('kingham', 'Emperor Ham', 'g', 9, ['.**.', '*##*', '*##*', '.**.'], 4, [{ do
 
 // ---------------------------------------------------------------- frame cores (sold in round 8, one to a mech)
 const core = (cls, frame) => ({ cls, frame, shop: false, core: true });
-acc('bastion', 'Bastion Keel', 'u', 10, ['##', '##'], [{ on: 'start', do: [['armor', 40], ['gain', 'barbs', 2]] }, { on: 'every', do: [['armor', { per: 'barbs', x: 1.5, max: 25 }]] }], { ...core('toast', 'Bastion'), cd: 2.5 });
-acc('furnace', 'Furnace Core', 'u', 10, ['##', '##'], [{ on: 'every', do: [['gain', 'sizzle', 1]] }, { aura: 'all', of: 'weapon', dmgPer: { sizzle: .4 } }], { ...core('toast', 'Furnace'), cd: 2.5, tags: ['hot'] });
-wpn('breacher', 'Breacher Ram', 'u', 10, 'melee', ['##', '##', '##'], [15, 20], 2, .95, 2.5, 3, [{ on: 'hit', do: [['stun', .3], ['grow', 2]] }], { ...core('toast', 'Breacher'), pierce: 1, tags: ['tech'] });
-acc('razor', 'Razor Wings', 'u', 10, ['##', '##'], [{ aura: 'all', of: 'weapon', crit: .25, critDmg: .5, speed: .2 }], core('berry', 'Razor'));
-acc('signal', 'Signal Crown', 'u', 10, ['##', '##'], [{ on: 'start', do: [['gain', 'lock', 5]] }, { on: 'every', do: [['gain', 'lock', 1]] }, { self: { overAim: 1 } }], { ...core('berry', 'Signal'), cd: 4, tags: ['tech'] });
-acc('shade', 'Shade Cloak', 'u', 10, ['##', '##'], [{ on: 'every', do: [['invuln', .8], ['gain', 'leech', 1], ['inflict', 'ash', 1]] }], { ...core('berry', 'Shade'), cd: 4 });
-acc('mender', 'Mender Organ', 'u', 10, ['##', '##'], [{ self: { healing: .3 } }, { on: 'every', do: [['gain', 'mend', 1]] }, { on: 'healed', nth: 18, do: [['dmg', 8]] }], { ...core('sushi', 'Mender'), cd: 3, tags: ['bio'] });
+acc('bastion', 'Bastion Keel', 'u', 10, ['##', '##'], [{ on: 'start', do: [['armor', 45], ['gain', 'barbs', 3]] }, { on: 'every', do: [['armor', { per: 'barbs', x: 1.5, max: 25 }]] }], { ...core('toast', 'Bastion'), cd: 2.5 });
+acc('furnace', 'Furnace Core', 'u', 10, ['##', '##'], [{ on: 'every', do: [['gain', 'sizzle', 1]] }, { aura: 'all', of: 'weapon', dmgPer: { sizzle: .5 } }], { ...core('toast', 'Furnace'), cd: 1.9, tags: ['hot'] });
+wpn('breacher', 'Breacher Ram', 'u', 10, 'melee', ['##', '##', '##'], [21, 28], 2, .95, 2.5, 3, [{ on: 'hit', do: [['stun', .4], ['grow', 3]] }], { ...core('toast', 'Breacher'), pierce: 1, tags: ['tech'] });
+acc('razor', 'Razor Wings', 'u', 10, ['##', '##'], [{ aura: 'all', of: 'weapon', crit: .3, critDmg: .5, speed: .25 }], core('berry', 'Razor'));
+acc('signal', 'Signal Crown', 'u', 10, ['##', '##'], [{ on: 'start', do: [['gain', 'lock', 8]] }, { on: 'every', do: [['gain', 'lock', 1]] }, { self: { overAim: 1 } }], { ...core('berry', 'Signal'), cd: 2.8, tags: ['tech'] });
+acc('shade', 'Shade Cloak', 'u', 10, ['##', '##'], [{ on: 'every', do: [['invuln', .9], ['gain', 'leech', 2], ['inflict', 'ash', 1]] }], { ...core('berry', 'Shade'), cd: 3.7 });
+acc('mender', 'Mender Organ', 'u', 10, ['##', '##'], [{ self: { healing: .15 } }, { on: 'every', do: [['gain', 'mend', 1]] }, { on: 'healed', nth: 25, do: [['dmg', 7]] }], { ...core('sushi', 'Mender'), cd: 3, tags: ['bio'] });
 acc('condenser', 'Condenser Tower', 'u', 10, ['##', '##'], [{ on: 'every', do: [['inflict', 'frost', 2], ['dmg', { per: 'foe:frost', x: .5, max: 18 }]] }], { ...core('sushi', 'Condenser'), cd: 2.5, tags: ['cold', 'tech'] });
 wpn('splicer', 'Splicer Claw', 'u', 10, 'melee', ['##', '##'], [3, 5], .7, .95, 2.2, 3, [{ on: 'hit', do: [['pilfer', 1], ['steal', 2]] }], { ...core('sushi', 'Splicer'), tags: ['bio'] });
 
-acc('proofer', 'Proofing Oven', 'u', 10, ['##', '##'], [{ aura: 'all', of: 'food', speed: .4 }, { on: 'every', do: [['armor', 8], ['heal', 5]] }], { ...core('toast', 'Hearth'), cd: 2.5, tags: ['hot'] });
-acc('anchor', 'Anchor Crust', 'u', 10, ['##', '##'], [{ self: { hull: .35, stunResist: .5 } }, { on: 'struck', chance: .35, prevent: 12, do: [] }], core('toast', 'Anchor'));
-acc('brood', 'Brood Nest', 'u', 10, ['##', '##'], [{ aura: 'all', of: 'critter', speed: .5 }, { on: 'every', do: [['steal', 6]] }], { ...core('berry', 'Brood'), cd: 2, tags: ['bio'] });
-acc('spur', 'Overdrive Spur', 'u', 10, ['##', '##'], [{ aura: 'all', of: 'weapon', speedPer: { lock: .04 }, cap: .6 }, { on: 'every', do: [['gain', 'lock', 1], ['charge', 1]] }], { ...core('berry', 'Overdrive'), cd: 3, tags: ['tech'] });
+acc('proofer', 'Proofing Oven', 'u', 10, ['##', '##'], [{ aura: 'all', of: 'food', speed: .4 }, { on: 'every', do: [['armor', 9], ['heal', 8]] }], { ...core('toast', 'Hearth'), cd: 2.5, tags: ['hot'] });
+acc('anchor', 'Anchor Crust', 'u', 10, ['##', '##'], [{ self: { hull: .4, stunResist: .5 } }, { on: 'struck', chance: .35, prevent: 15, do: [] }], core('toast', 'Anchor'));
+acc('brood', 'Brood Nest', 'u', 10, ['##', '##'], [{ aura: 'all', of: 'critter', speed: .6 }, { on: 'every', do: [['steal', 9]] }], { ...core('berry', 'Brood'), cd: 2, tags: ['bio'] });
+acc('spur', 'Overdrive Spur', 'u', 10, ['##', '##'], [{ aura: 'all', of: 'weapon', speedPer: { lock: .05 }, cap: .6 }, { on: 'every', do: [['gain', 'lock', 2], ['charge', 1]] }], { ...core('berry', 'Overdrive'), cd: 2.6, tags: ['tech'] });
 acc('cistern', 'Broth Cistern', 'u', 10, ['##', '##'], [{ on: 'start', do: [['gain', 'broth', 5]] }, { on: 'every', do: [['gain', 'broth', 1]] }, { on: 'every', use: { broth: 4 }, do: [['dmg', 20]] }], { ...core('sushi', 'Cistern'), cd: 1.7, tags: ['hot'] });
 acc('riptide', 'Riptide Engine', 'u', 10, ['##', '##'], [{ aura: 'all', of: 'any', speed: .15 }, { on: 'every', do: [['purge', 1], ['inflict', 'frost', 1]] }], { ...core('sushi', 'Riptide'), cd: 3, tags: ['cold', 'tech'] });
 
 acc('smokebanner', 'Smoke Banner', 'u', 10, ['##'], [{ self: { keepChance: .3, stick: .3 } }, { on: 'every', do: [['gain', 'sizzle', 1], ['inflict', 'ash', 1]] }], { ...core('gecko', 'Smokescreen'), cd: 2.2, tags: ['hot'] });
-acc('pilotlight', 'Pilot Light', 'u', 10, ['#', '#'], [{ self: { wounded: .5 } }, { on: 'down', once: true, do: [['revive', .5], ['invuln', 1.5]] }], { ...core('gecko', 'Relight'), tags: ['hot'] });
-acc('cocknest', 'Cockatrice Nest', 'u', 10, ALL4, [{ hatch: { eggs: .12, sooner: 1 } }, { stock: 'egg' }, { aura: '*', of: 'cockatrice', speed: .4 }, { on: 'start', do: [['gain', 'lock', 4], ['gain', 'mend', 4], ['gain', 'broth', 8], ['gain', 'sizzle', 4]] }], { ...core('gecko', 'Broodfire'), tags: ['bio'] });
-acc('backdraft', 'Backdraft', 'u', 10, ALONG, [{ on: 'every', use: { broth: 1 }, do: [['gain', 'sizzle', 2]] }, { on: 'every', with: ['sizzle', 20], do: [['dmg', 4]] }, { per: '*', of: 'hot', speed: .1 }, { on: 'start', do: [['gain', 'broth', 4]] }], { ...core('gecko', 'Backdraft'), cd: 2.9, tags: ['hot', 'tech'] });
-acc('freezerburn', 'Freezer Burn', 'u', 10, F2, [{ on: 'start', do: [['armor', { per: 'stars', of: 'cold', x: 12 }], ['gain', 'sizzle', 2]] }, { on: 'gained', of: 'sizzle', nth: 4, do: [['inflict', 'frost', 2]] }, { on: 'inflicted', of: 'frost', nth: 6, do: [['gain', 'sizzle', 1]] }], { ...core('gecko', 'Freezer Burn'), tags: ['hot', 'cold'] });
+acc('pilotlight', 'Pilot Light', 'u', 10, ['#', '#'], [{ self: { wounded: .7 } }, { on: 'down', once: true, do: [['revive', .7], ['invuln', 2], ['gain', 'sizzle', 6]] }], { ...core('gecko', 'Relight'), tags: ['hot'] });
+acc('cocknest', 'Cockatrice Nest', 'u', 10, ALL4, [{ hatch: { eggs: .12, sooner: 1 } }, { stock: 'egg' }, { aura: '*', of: 'cockatrice', speed: .4 }, { on: 'start', do: [['gain', 'lock', 4], ['gain', 'mend', 5], ['gain', 'broth', 8], ['gain', 'sizzle', 5]] }], { ...core('gecko', 'Broodfire'), tags: ['bio'] });
+acc('backdraft', 'Backdraft', 'u', 10, ALONG, [{ on: 'every', use: { broth: 1 }, do: [['gain', 'sizzle', 2]] }, { on: 'every', with: ['sizzle', 12], do: [['dmg', 6]] }, { per: '*', of: 'hot', speed: .1 }, { on: 'start', do: [['gain', 'broth', 6]] }], { ...core('gecko', 'Backdraft'), cd: 2.2, tags: ['hot', 'tech'] });
+acc('freezerburn', 'Freezer Burn', 'u', 10, F2, [{ on: 'start', do: [['armor', { per: 'stars', of: 'cold', x: 18 }], ['gain', 'sizzle', 4]] }, { on: 'gained', of: 'sizzle', nth: 3, do: [['inflict', 'frost', 2]] }, { on: 'inflicted', of: 'frost', nth: 5, do: [['gain', 'sizzle', 1]] }], { ...core('gecko', 'Freezer Burn'), tags: ['hot', 'cold'] });
 
 acc('marketscale', 'Market Scale', 'u', 10, ['##', '##'], [{ hatch: { swap: .4 } }, { on: 'every', do: [['tilt', ['sizzle', 3], ['mend', 4]]] }], { ...core('hare', 'Trader'), cd: 2.4, tags: ['tech'] });
-acc('banjo', 'Campfire Banjo', 'u', 10, ['.***.', '*###*', '.***.'], [{ on: 'star', of: 'loud', nth: 1, do: [['hurryQuiet', .5]] }, { on: 'every', do: [['random', 3]] }], { ...core('hare', 'Troubadour'), cd: 2.4 });
+acc('banjo', 'Campfire Banjo', 'u', 10, ['.***.', '*###*', '.***.'], [{ on: 'star', of: 'loud', nth: 1, do: [['hurryQuiet', .5]] }, { on: 'every', do: [['random', 3]] }], { ...core('hare', 'Troubadour'), cd: 2.2 });
 acc('prospecthat', "Prospector's Hat", 'u', 10, ['##', '##'], [{ hatch: { salvage: .6, limit: 3 } }, { on: 'start', do: [['gain', 'spice', 2], ['armor', { per: 'own', of: 'salvage', x: 10 }]] }], core('hare', 'Prospector'));
 acc('aspic', 'Quicksilver Aspic', 'u', 10, ['##', '##'], [{ aura: 'all', of: 'weapon', plate: .5 }, { on: 'every', do: [['dmg', { per: 'armor', x: .25, max: 40 }]] }], { ...core('hare', 'Quicksilver'), type: 'critter', cd: 3.5, tags: ['bio', 'tech'] });
 acc('snapper', 'Old Snapper', 'u', 10, ALONG, [{ aura: '*', of: 'shield', stop: 1 }, { on: 'start', do: [['truce', .35, 8], ['armor', 50]] }, { on: 'every', do: [['armor', 10]] }], { ...core('hare', 'Slowpoke'), type: 'critter', cd: 2.5, tags: ['bio'] });
+
+acc('covenkettle', 'Coven Kettle', 'u', 10, ['##', '##'], [{ doubles: true }, { on: 'every', do: [['oneOf', [[['heal', 24]], [['gain', 'broth', 7]], [['armor', 18]]]]] }], { ...core('boar', 'Coven'), cd: 2.3, tags: ['hot'] });
+acc('grinjar', 'Grinning Jar', 'u', 10, ['#', '#'], [{ on: 'every', do: [['melt']] }, { self: { share: .35 } }], { ...core('boar', 'Grinner'), cd: 2.5, tags: ['bio'] });
+acc('midnightsnack', 'Midnight Snack', 'u', 10, RING, [{ on: 'start', do: [['gain', 'leech', 5]] }, { aura: '*', of: 'weapon', sap: .3, plus: { of: 'blood', sap: .1 } }], { ...core('boar', 'Midnight'), tags: ['bio'] });
+acc('trufflesnake', 'Truffle Snake', 'u', 10, ['##', '##'], [{ self: { stickRot: .04 } }, { on: 'start', do: [['inflict', 'rot', 4]] }, { on: 'every', do: [['inflict', 'rot', 1]] }], { ...core('boar', 'Serpent'), type: 'critter', cd: 1.7, tags: ['bio', 'toxic'] });
+wpn('hexknife', 'Hexed Paring Knife', 'u', 10, 'melee', ['.*.', '*#*', '*#*', '.*.'], [5, 8], .5, .95, 1.3, 2, [{ on: 'hit', do: [['hex', 2]] }, { boost: { critPer: { 'foe:debuffs': .01 } } }, { aura: '*', of: 'weapon', critPer: { 'foe:debuffs': .01 } }], { ...core('boar', 'Hex'), tags: ['bio'] });
 
 // ---------------------------------------------------------------- tunings (sold in rounds 3 and 10, one each time)
 const tuning = (id, name, rounds, fx, extra = {}) => add(id, name, 'u', extra.cost || 5, 'tuning', ['#'], { shop: false, rounds, fx, ...extra }); // extra.map: with stars
@@ -742,14 +795,20 @@ tuning('bothhands', 'Both Hands Full', [3, 10], [{ aura: 'worn', of: 'weapon', e
 tuning('promotion', 'Field Promotion', [3, 10], [{ on: 'every', do: [['bulk', 10], ['charge', 1], ['gain', 'broth', 1], ['gain', 'lock', 1], ['haste', .1]] }], { ...H, cd: 5.3 });
 tuning('sleight', 'Sleight of Hand', [3, 10], [{ on: 'at', t: 3, do: [['cash', 5, 2]] }, { on: 'at', t: 6, do: [['pilfer', 4]] }], { ...S, also: 'hare' });
 
+tuning('headpass', 'Head of the Pass', [3, 10], [{ on: 'ticket', do: [['gain', 'mend', 3]] }, { self: { fifth: 1 } }], { ...O, needs: 'orderrail' });
+tuning('rottenbanquet', 'Rotten Banquet', [3, 10], [{ on: 'every', once: true, do: [['curse', 20], ['gain', 'leech', 12]] }, { per: '*', of: 'spoiled', speed: .35 }], { ...O, cd: 17, map: RING });
+tuning('mushcellar', 'Mushroom Cellar', [3, 10], [{ shop: { sprout: { of: 'toxicfood', n: 2, id: 'kimchi' } } }, { on: 'start', do: [['inflict', 'rot', 2]] }], { ...O, tags: ['toxic'] });
+tuning('toxicprecision', 'Toxic Precision', [3, 10], [{ self: { rotCrit: .05 } }, { on: 'starDealt', of: 'weapon', nth: 5, chance: .25, do: [['inflict', 'rot', 1]] }], { ...B, also: 'boar', map: RING, tags: ['toxic'] });
+tuning('badbroth', 'Bad Broth', [3, 10], [{ on: 'every', use: { broth: 1 }, do: [['worst', 4]] }], { ...S, also: 'boar', cd: 2.5 });
+
 // ---------------------------------------------------------------- more tags, by what the food or the graft is
 const TAGGED = {
-  fresh: 'greens giantgreens greensling beet beetling wildberry orchardcock firefly luckyjar bookseaweed sachetstock lanternfish lotus sprig peaches honey coral kelp cobbler mender stock consomme conch crownroast sugar arccutter cathedral pricklypear',
-  brew: 'magpieladle brineegg brinecock teaegg teacock fireladle backdraft spikedladle brambleladle mochiladle booksoup sachetstock blueberrysight deepsea lanternfish paste roe miso cistern ironbroth marrowbroth thermos stock hotroe wasabi phase phoenix boil slop stew swordfish brothcore ladle venomladle ghostshiv brothdrinker everflame samovar stockpot brothflask consomme popimp blackout moonlit',
-  blood: 'thorncannon sausagechain sharkbrand pearl goldencrust leechpod siphon pump tonic bloodling bloodplate carrion bramble splicer bloodletter freezerfang brothdrinker blackthorn blood1 blood2 blood3 blood4 blood5',
-  spoiled: 'centuryegg centurycock nightshadebow sachetgarlic bookink crossedsticks spore fermenter kimchi scrambler messrat ratking sporelob nightshade rotbore marinade shade blackout rancid spoiledheart spoiledshell expired pressurehelm thing',
+  fresh: 'consomme2 greens giantgreens greensling beet beetling wildberry orchardcock firefly luckyjar bookseaweed sachetstock lanternfish lotus sprig peaches honey coral kelp cobbler mender stock consomme conch crownroast sugar arccutter cathedral pricklypear',
+  brew: 'illladle covenkettle inklotus trisotto brothflask2 consomme2 badbroth magpieladle brineegg brinecock teaegg teacock fireladle backdraft spikedladle brambleladle mochiladle booksoup sachetstock blueberrysight deepsea lanternfish paste roe miso cistern ironbroth marrowbroth thermos stock hotroe wasabi phase phoenix boil slop stew swordfish brothcore ladle venomladle ghostshiv brothdrinker everflame samovar stockpot brothflask consomme popimp blackout moonlit',
+  blood: 'warsickle tonic2 ttable tsteak midnightsnack thorncannon sausagechain sharkbrand pearl goldencrust leechpod siphon pump tonic bloodling bloodplate carrion bramble splicer bloodletter freezerfang brothdrinker blackthorn blood1 blood2 blood3 blood4 blood5',
+  spoiled: 'deathcap hexflask hexflask2 marinade2 illladle shroomling blacktruffle crow weepjar grinjar tsentback trufflesnake centuryegg centurycock nightshadebow sachetgarlic bookink crossedsticks spore fermenter kimchi scrambler messrat ratking sporelob nightshade rotbore marinade shade blackout rancid spoiledheart spoiledshell expired pressurehelm thing',
   loud: 'banjo bell timer shriek whistle brass',
-  dumpling: 'greensling travellersum chililing firecracker beetling goldencrust wildberry deepsea dumplet dumpling bloodling ironling mochi fondue steamling kingling',
+  dumpling: 'shroomling blacktruffle greensling travellersum chililing firecracker beetling goldencrust wildberry deepsea dumplet dumpling bloodling ironling mochi fondue steamling kingling',
 };
 for (const tag in TAGGED) for (const id of TAGGED[tag].split(' ')) ITEMS[id].tags = [...ITEMS[id].tags, tag];
 
@@ -790,6 +849,13 @@ export const CLASSES = {
       [['mysterydrop', 3, 2, 0]],
     ],
     blurb: 'Lives off swaps and salvage, and ties two weapons into one with Trussing Cord.' },
+  boar: { name: 'Truffle Boar', frame: 'Rootbreaker', cores: ['covenkettle', 'grinjar', 'midnightsnack', 'trufflesnake', 'hexknife'],
+    packs: [
+      [['rootcrate', 4, 2, 0], ['crate', 2, 2, 0], ['crate', 6, 2, 0], ['fork', 4, 2, 0], ['kimchi', 5, 2, 0], ['hardtack', 2, 2, 0]],
+      [['cellarvault', 3, 2, 0], ['crate', 1, 2, 0], ['fork', 3, 2, 0], ['kimchi', 4, 2, 0], ['paste', 5, 2, 0]],
+      [['mysterydrop', 3, 2, 0]],
+    ],
+    blurb: 'Rots its opponent from within, doubles its flasks, and serves tickets one after another.' },
 };
 
 /** parts are used up, keep only has to touch, all is both. */
@@ -799,6 +865,7 @@ export const RECIPES = Object.values(ITEMS).filter(d => d.recipe).map(d => ({ ou
 const KINDS = {
   any: d => d.type !== 'bag', weapon: d => d.weapon, basic: d => d.type === 'melee' && d.rarity === 'c', forged: d => d.weapon && !!d.recipe,
   opener: d => !!d.flavours || d.fx.some(f => f.on === 'start'), salvage: d => d.shop && d.rarity === 'u', common: d => d.rarity === 'c' && d.type !== 'bag', made: d => !!d.recipe && d.type !== 'gland' && d.type !== 'bag', page: d => !!d.page, sachet: d => !!d.page && !!d.uses,
+  toxicfood: d => d.type === 'food' && d.tags.includes('toxic'),
   egg: d => d.fx.some(f => f.hatches), cockatrice: d => d.id.endsWith('cock') || d.id === 'cockatrice', thorny: d => /"gain","barbs"/.test(JSON.stringify(d.fx)),
 };
 export const matches = (def, of = 'any') => KINDS[of] ? !!KINDS[of](def) : def.type === of || def.id === of || def.tags.includes(of);

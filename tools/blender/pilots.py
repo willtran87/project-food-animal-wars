@@ -1,9 +1,10 @@
-"""Pilots fused into their frames: five playable, four rivals. Builds art/pilots.blend and exports
+"""Pilots fused into their frames: six playable, four rivals. Builds art/pilots.blend and exports
 assets/pilots/<id>.png sprite sheets.
 
-    blender -b --factory-startup -P tools/blender/pilots.py [-- --only hare]
+    blender -b --factory-startup -P tools/blender/pilots.py [-- --only hare] [--bench]
 
 Sheet layout: one column per pose (POSES), row 0 faces right, row 1 faces left. 288 x 288 px per frame.
+With --bench it makes assets/pilots/<id>-bench.webp instead: one row of what the pilot does while you pack (BENCH).
 """
 import json
 import math
@@ -19,6 +20,8 @@ import pixel  # noqa: E402
 import random  # noqa: E402
 from parts import *  # noqa: E402,F403
 from models_haul import rope, tile  # noqa: E402
+from models_galley import mould  # noqa: E402
+from models_truffle import marbling, shroom, truffle  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -32,15 +35,26 @@ def pilot(name):
     return deco
 
 
-def eye(x, y, z, r=.17, iris='brass', lid=None, white='white'):
+def loose(kind, r):
+    """A part of an eye that the poses can use: 'gaze' moves with the look, 'shut' is only there while the eye is closed."""
+    e = pivot(kind)
+    e['r'] = r
+    return under(e)
+
+
+def eye(x, y, z, r=.17, iris='brass', lid=None, white='white', skin=None):
     """Wet eye: sclera, iris with a darker ring, pupil, two highlights and an optional heavy lid."""
     ball(x, y, z - r * .1, (r * 1.14, r * 1.26, r * .5), 'ink')
     ball(x, y, z, (r, r * 1.12, r * .55), white)
-    ball(x + r * .24, y - r * .04, z + r * .3, (r * .7, r * .8, r * .32), 'ink')
-    ball(x + r * .25, y - r * .06, z + r * .37, (r * .58, r * .68, r * .3), iris)
-    ball(x + r * .28, y - r * .02, z + r * .52, (r * .34, r * .44, r * .2), 'ink')
-    ball(x + r * .1, y + r * .3, z + r * .66, r * .2, 'gWhite', sub=3)
-    ball(x + r * .46, y - r * .3, z + r * .62, r * .1, 'gWhite', sub=3)
+    with at(x, y, z), loose('gaze', r):
+        ball(r * .24, -r * .04, r * .3, (r * .7, r * .8, r * .32), 'ink')
+        ball(r * .25, -r * .06, r * .37, (r * .58, r * .68, r * .3), iris)
+        ball(r * .28, -r * .02, r * .52, (r * .34, r * .44, r * .2), 'ink')
+        ball(r * .1, r * .3, r * .66, r * .2, 'gWhite', sub=3)
+        ball(r * .46, -r * .3, r * .62, r * .1, 'gWhite', sub=3)
+    with at(x, y, z), loose('shut', r):
+        ball(0, 0, r * .3, (r * 1.08, r * 1.2, r * .72), skin or lid)
+        tube([(-r * .92, -r * .1, r * .72), (-r * .1, -r * .5, r * 1.02), (r * .92, -r * .14, r * .72)], r * .13, 'ink')
     if lid:
         tube([(x - r * 1.05, y + r * .5, z + r * .1), (x - r * .1, y + r * 1.1, z + r * .42), (x + r * 1.05, y + r * .7, z + r * .1)], r * .36, lid)
 
@@ -56,6 +70,10 @@ def monocle(x, y, z, r, glow, rim='brass'):
     tor(x, y, z + .03 + r * .3, r * .5, r * .05, 'ink')
     ball(x, y, z + .05 + r * .36, r * .12, 'gWhite', sub=3)
     shine(x - r * .4, y + r * .42, z + .05 + r * .34, r * .2, r * .11, 38)
+    with at(x, y, z + .05), loose('shut', r):  # a shutter in front of the glass
+        ball(0, 0, 0, (r * .92, r * .92, r * .62), 'dark')
+        for i in (-1, 0, 1):
+            tube([(-r * (.8 - abs(i) * .16), i * r * .4, r * .4), (0, i * r * .4, r * .68), (r * (.8 - abs(i) * .16), i * r * .4, r * .4)], r * .07, 'steel')
 
 
 def mouth(pts, z=None, r=.026):
@@ -413,6 +431,97 @@ def longhaul(shell, trim, glow, tip='steel'):
     return body, gun
 
 
+def rootbreaker(shell, trim, glow, tip='iron'):
+    """A fortress on tracks: a tusked plough in front, truffle for shoulders, and tanks of rot fermenting on its back."""
+    def track(z, far):
+        d1, d2 = ('ink', 'ironD') if far else ('ironD', 'iron')
+        with at(-.14, -1.86, z):
+            wheels = ((-1.02, .03, .27), (-.56, -.18, .2), (0, -.18, .2), (.56, -.18, .2), (1.02, .06, .27))
+            loop = [(-1.02 + .3 * math.cos(a), .03 + .3 * math.sin(a)) for a in (math.radians(v) for v in range(90, 226, 15))]
+            loop += [(x, -.41) for x in (-.8, -.6, -.4, -.2, 0, .2, .4, .6, .8)] + [(1.02 + .3 * math.cos(a), .06 + .3 * math.sin(a)) for a in (math.radians(v) for v in range(-55, 91, 15))]
+            loop += [(x, .35 - .035 * math.sin((x + 1) * 5) ** 2) for x in (.8, .6, .4, .2, 0, -.2, -.4, -.6, -.8)]
+            poly(loop, -.02, .5, 'ink', bevel=.03)
+            q = spaced([Vector((x, y, 0)) for x, y in loop + loop[:1]], .135)
+            with merged():
+                for a, b in zip(q, q[1:]):
+                    m, t = (a + b) / 2, math.degrees(math.atan2(b.y - a.y, b.x - a.x))
+                    box(m.x, m.y, .0, .112, .1, .56, d2, rot=t, bevel=.02)
+            for x, y, r in wheels:
+                cyl(x, y, .24, r, .14, d1, bevel=.03), tor(x, y, .3, r * .8, .03, d2), cyl(x, y, .32, r * .42, .07, trim if not far else d2, bevel=.02), bolts([(x, y)], .37, r * .22, 'brass')
+                rivets([(x + r * .6 * math.cos(k), y + r * .6 * math.sin(k)) for k in (.3, 1.35, 2.4, 3.44, 4.5, 5.55)], .315, .022, 'steel')
+            for x in (-.3, .28):  # return rollers
+                cyl(x, .2, .22, .1, .12, d1, bevel=.02)
+            if not far:  # skirt armour
+                poly([(-1.12, .36), (1.02, .4), (.94, .14), (.5, .08), (.34, .16), (-.22, .14), (-.36, .04), (-.96, .1)], .34, .08, shell, bevel=.025)
+                screws([(-.98, .27), (-.42, .2), (.2, .27), (.86, .29)], .39, .032, 'chrome'), chevrons(-.08, .27, .386, .36, .11, 3, 'gAmber'), chevrons(.62, .27, .386, .22, .1, 2, 'gAmber')
+                mould(-1.0, .4, .36, .1, 3), mould(.9, .42, .36, .07, 5), mould(-.62, .08, .38, .06, 7)
+    track(-.42, True), track(.3, False)
+    # plough: a curved blade, teeth, and a tusk on either side
+    for z, m, far in ((-.34, 'ironD', 1), (.36, shell, 0)):
+        with at(1.18, -1.86, z):
+            tube([(-.42, .2, .1), (-.1, .16, .1), (.14, .0, .1)], .075, 'chrome', smooth=False), cyl(-.42, .2, .12, .12, .2, 'iron', bevel=.03), bolts([(-.42, .2)], .235, .05, 'brass')
+            poly(soft([(.02, .5), (.17, .54), (.1, .24), (.12, -.08), (.28, -.34), (.5, -.44), (.46, -.48), (.12, -.46), (-.06, -.2), (-.1, .16)], 4), 0, .56, m, bevel=.04)
+            for y, x in ((.34, .04), (.08, -.01), (-.2, .05)):
+                box(x, y, .29, .09, .05, .02, trim, rot=-8, bevel=.006)
+            cone(.5, -.46, .12, .07, .2, 'steel', rot=-104, seg=8), cone(.46, -.45, -.12, .07, .2, 'steel', rot=-104, seg=8)
+            if not far:
+                cyl(.02, .1, .36, .15, .16, 'iron', bevel=.03), tor(.02, .1, .44, .13, .025, 'brass')
+                fuse('bone', ([(.04, .08, .42), (.32, .02, .5), (.5, .24, .5), (.5, .58, .44)], .115, .022), voxel=.02, amp=.015, freq=9)
+                tube([(.2, .08, .56), (.4, .14, .58)], .01, 'boneD', r_end=.004), tube([(.3, .05, .59), (.47, .24, .58)], .008, 'boneD', r_end=.003)
+    # the hull between the tracks, and the ring it all turns on
+    poly([(-1.16, -1.62), (-1.06, -1.3), (-.74, -1.12), (.52, -1.12), (.92, -1.32), (1.04, -1.62)], -.05, .74, 'ironD', bevel=.07)
+    poly([(-.94, -1.46), (-.86, -1.3), (-.64, -1.2), (.42, -1.2), (.72, -1.34), (.82, -1.46)], .34, .08, shell, bevel=.03)
+    for x in (-.5, .3):
+        vent(x, -1.34, .4, .3, .13, 3, frame='iron', slat='ironD', back=glow)
+    bolts([(-.78, -1.36), (-.1, -1.3), (.62, -1.36)], .39, .04, 'brass')
+    for x, y, a in ((-1.0, -1.18, 24), (-.88, -1.12, 8)):  # exhausts, bent back
+        with at(x, y, .1, rot=a):
+            tube([(0, -.1, 0), (-.05, .12, 0), (-.2, .2, 0)], .07, 'iron'), tube([(-.2, .2, 0), (-.25, .21, 0)], .085, 'rust', smooth=False)
+    cyl(-.12, -1.06, 0, .66, .16, 'gun', axis='y', bevel=.04), tor(-.12, -1.02, 0, .64, .045, 'brass', axis='y')
+    with at(-.1, -.36):
+        body = pivot('body')
+    with under(body):
+        # what ferments on its back
+        for x, y, z, r, h, a in ((-1.12, .34, -.3, .25, 1.0, 10), (-.76, .66, -.34, .31, 1.24, 4)):
+            with at(x, y, z, rot=a):
+                vessel([(r * .8, 0), (r, .08), (r, h - .12), (r * .7, h)], 0, -h / 2, 0, 'ferment', .8, m='gelatine', wall=.03)
+                for t in (-.46, -.04, .4):
+                    tor(0, h * t, 0, r * 1.04, .035, 'iron', axis='y')
+                for s in (-50, 0, 50):
+                    t = math.radians(s)
+                    tube([(r * 1.05 * math.sin(t), -h * .46, r * 1.05 * math.cos(t)), (r * 1.05 * math.sin(t), h * .42, r * 1.05 * math.cos(t))], .02, 'iron', smooth=False)
+                lathe([(r * .9, 0), (r * .8, .1), (r * .3, .16), (r * .28, .3)], shell, y=h * .46, z=0)
+                for k in range(5):
+                    ball(r * .5 * math.sin(k * 2.1), -h * .3 + k * h * .14, r * .8, .03 + .012 * (k % 2), 'gGreen', sub=3)
+                tube([(0, h * .72, 0), (.06, h * .84, .04), (-.03, h * .96, .02), (.05, h * 1.08, 0)], .05, 'gGreen', r_end=.012)
+        hose([(-1.1, .92, -.1), (-1.36, .62, .0), (-1.36, .1, .1), (-1.0, -.16, .2)], .055, 'rubber', 'brass')
+        # hull: a hunched barrel of plates over black truffle
+        poly([(-1.0, .22), (-.62, .62), (.3, .68), (.86, .4), (.9, -.24), (.5, -.72), (-.6, -.72), (-.98, -.3)], 0, .82, 'ironD', bevel=.16)
+        for x, y, r, seed in ((-.72, .32, .36, 3), (-.4, -.42, .3, 5), (.68, -.3, .27, 8)):
+            with at(x, y, .3):
+                lump(0, 0, 0, (r, r * .92, r * .7), 'truffle', amp=.1, freq=5, sub=4), marbling(r * .72, r * .64, r * .72, .018, seed, 8)
+        poly([(-.32, .48), (.4, .54), (.78, .28), (.72, -.08), (.42, -.5), (-.06, -.5), (-.36, -.08)], .46, .22, shell, bevel=.06)
+        poly([(-.02, .34), (.34, .36), (.5, .14), (.38, -.3), (.08, -.32), (-.1, .04)], .58, .1, trim, bevel=.035)
+        seam([(-.22, .4), (.36, .44), (.66, .24), (.62, -.06), (.36, -.42), (-.02, -.42), (-.26, -.06)], .575)
+        vent(.2, .0, .64, .3, .26, 4, rot=-6, frame='iron', slat='ironD', back=glow)
+        bolts([(-.2, .32), (.62, .2), (.34, -.42), (-.02, -.4)], .59, .042, 'brass')
+        for i in range(13):  # gills breathe under the shoulder
+            k = i / 12
+            tube([(-1.0 + .7 * k, .0 + .05 * math.sin(k * 3.1), .5), (-1.06 + .74 * k, -.2 - .06 * math.sin(k * 3.1), .52), (-1.0 + .7 * k, -.34 - .05 * math.sin(k * 3.1), .4)], .03, 'gill', r_end=.014, flat=.6)
+        poly([(-1.16, .06), (-1.02, .46), (-.58, .64), (-.18, .42), (-.2, .1), (-.6, -.02)], .5, .24, shell, bevel=.07)  # pauldron
+        seam([(-1.03, .1), (-.92, .38), (-.58, .52), (-.29, .37), (-.3, .16), (-.6, .07)], .625), cyl(-.62, .3, .62, .17, .1, 'iron', bevel=.03), cyl(-.62, .3, .67, .1, .03, 'ink', bevel=.006)
+        chevrons(-.94, .2, .628, .2, .13, 2, 'gAmber', slant=.5), screws([(-.34, .2), (-.5, .46), (-.88, .4)], .625, .032, 'chrome')
+        for pts in ([(-.2, -.48, .5), (-.36, -.7, .5), (-.3, -.92, .4)], [(-.04, -.5, .5), (-.1, -.74, .5), (.02, -.96, .4)], [(.4, -.5, .46), (.5, -.72, .46), (.4, -.94, .36)], [(.12, -.5, .5), (.2, -.72, .5), (.14, -.9, .4)]):
+            tube(pts, .045, 'gill', r_end=.012)
+        shroom(-1.04, .5, .36, .62, 'cap', 16), shroom(-.88, .58, .36, .46, 'capP', -8), mould(.72, .42, .5, .11, 4), mould(-.24, .56, .56, .08, 9)
+        with at(.86, .12, .66):
+            gun = pivot('weapon')
+        with under(gun):
+            with at(s=.84):
+                arm(shell, tip, glow, .22, 1.0)
+    return body, gun
+
+
 def bread_shell(s, burnt='crust', crumb='bread', d=.6):
     """A thick slice worn as a carapace: domed crust, airy crumb, bolted corners."""
     pts = [(-.8, -.86), (.8, -.86), (.82, .3), (1.0, .54), (.94, .88), (.56, 1.05), (0, 1.0), (-.56, 1.05), (-.94, .88), (-1.0, .54), (-.82, .3)]
@@ -641,6 +750,45 @@ def _():
             poly(soft([(-.13, .1), (.12, .08), (.02, -.3), (-.1, -.46), (-.2, -.24)], 3), .4, .05, 'olive', x=-.34, y=-.5, rot=-20, bevel=.015)
 
 
+@pilot('boar')
+def _():
+    with at(-.04, .12, 0, s=(1.15, 1.08, 1.08)):
+        body, gun = rootbreaker('iron', 'rust', 'gGreen')
+    with under(body):
+        with at(.2, .78, .34, s=.95):
+            head = pivot('head')
+        with under(head), at(s=.95):
+            for s, z in ((-1, .06), (1, -.16)):  # ears, one torn long ago
+                q = [(s * .2, .4), (s * .34, .86), (s * .56, 1.02), (s * .66, .7), (s * .56, .34)] if s < 0 else [(s * .2, .42), (s * .36, .82), (s * .46, .76), (s * .5, .94), (s * .64, .74), (s * .56, .36)]
+                poly(soft(q, 3)[::s], z, .16, 'furBoar', bevel=.05)
+                poly([(x * .92 + s * .03, .12 + y * .8) for x, y in soft(q, 3)][::s], z + .1, .04, 'fleshD', bevel=.015)
+            tor(-.6, .62, .16, .08, .02, 'brass')
+            fuse('furBoar', (0, .06, .02, (.68, .6, .52)), (-.36, -.2, .1, (.34, .32, .34)), (.3, -.16, .16, (.44, .32, .36)), voxel=.036, amp=.03, freq=7)
+            fuse('furBoarL', (.32, -.16, .38, (.34, .25, .26)), (.12, -.32, .3, (.34, .17, .22)), voxel=.028)
+            with merged():  # a bristling crest
+                for i in range(17):
+                    a = math.radians(158 - i * 7.6)
+                    with at(.62 * math.cos(a) * .9, .1 + .58 * math.sin(a), .1 + .05 * (i % 2), rot=math.degrees(a) - 90 + (8 if i % 2 else -6)):
+                        cone(0, .1, 0, .07, .34 + .1 * math.sin(i * 2.3), 'crustD', seg=8)
+            for x, y, r, k in ((-.34, .48, .17, 1), (-.12, .58, .13, 2), (.1, .58, .1, 4), (-.5, .28, .1, 6)):  # truffles that never came off
+                truffle(x, y, .32, r, k, 20 if k == 1 else None)
+            fuse('fleshD', (.5, -.12, .6, (.21, .17, .1)), voxel=.02), tor(.5, -.12, .66, .17, .03, 'flesh', squash=.8)  # snout
+            for s in (-1, 1):
+                ball(.5 + s * .075, -.115, .71, (.04, .055, .02), 'ink')
+            tor(.5, -.24, .7, .075, .02, 'gold')
+            eye(-.06, .16, .5, .19, 'gGreen', 'furBoar', 'butter')
+            monocle(.42, .22, .46, .165, 'gGreen', 'iron')
+            mouth([(-.2, -.3, .5), (.06, -.4, .56), (.34, -.4, .6), (.62, -.32, .54), (.74, -.2, .42)])
+            fuse('bone', ([(.12, -.38, .56), (.08, -.24, .7), (-.02, -.08, .72), (-.1, .0, .68)], .085, .018), voxel=.016), fuse('bone', ([(.7, -.3, .5), (.82, -.18, .54), (.86, .02, .5), (.84, .14, .44)], .08, .018), voxel=.016)
+            cyl(.1, -.3, .64, .092, .08, 'gold', axis='y', bevel=.015)
+            stitches([(-.56, .1), (-.44, -.08), (-.46, -.28)], .44, 'fleshL', .09, .016, cross=.055)
+            for x, y in ((-.36, -.12), (-.42, -.22), (-.3, -.24)):
+                ball(x, y, .48, .022, 'crustD', sub=3)
+            tube([(-.62, .24, .24), (-.3, .42, .48), (.24, .42, .54), (.36, .34, .52)], .042, 'leather', flat=.6)
+        tube([(-.4, .24, .56), (.1, .1, .74), (.64, .22, .66)], .1, 'feltR', flat=.7)  # neckerchief
+        poly(soft([(-.14, .1), (.12, .08), (.04, -.3), (-.06, -.4), (-.14, -.22)], 3), .72, .05, 'feltR', x=-.2, y=.12, rot=-12, bevel=.015)
+
+
 @pilot('sushi')
 def _():
     body, gun = tidewalker('cream', 'teal', 'gCyan')
@@ -704,7 +852,7 @@ def _():
             fuse('furWhite', (.28, -.12, .38, (.34, .25, .25)), (.2, -.26, .32, (.26, .16, .2)), voxel=.03)
             ball(.44, .02, .62, (.14, .1, .075), 'ink')
             shine(.4, .06, .69, .034, .017, 20)
-            eye(-.14, .24, .5, .18, 'leaf', None)
+            eye(-.14, .24, .5, .18, 'leaf', skin='furRice')
             monocle(.5, .32, .4, .18, 'gGreen', 'copper')
             mouth([(.44, -.04, .66), (.42, -.16, .65)], r=.022)
             mouth([(.18, -.18, .6), (.3, -.25, .63), (.42, -.16, .65), (.54, -.24, .6), (.66, -.14, .5)])
@@ -750,8 +898,9 @@ def _():
 
 
 # ------------------------------------------------------------------ poses
-def P(body=(0, 0, 0), head=(0, 0, 0), weapon=(0, 0, 0), wing=0, whole=(0, 0, 0)):
-    return dict(body=body, head=head, weapon=weapon, wing=wing, whole=whole)
+def P(body=(0, 0, 0), head=(0, 0, 0), weapon=(0, 0, 0), wing=0, whole=(0, 0, 0), gaze=(0, 0), shut=False):
+    """gaze: how far the pupil moves, in parts of the eye."""
+    return dict(body=body, head=head, weapon=weapon, wing=wing, whole=whole, gaze=gaze, shut=shut)
 
 
 POSES = {
@@ -762,7 +911,19 @@ POSES = {
     'down': P((-.1, -.5, 13), (.1, -.34, -22), (.02, -.3, -34), -34),
 }
 
+# While you pack. 'back' looks up at the racks, 'up' at the shelves, 'ahead' at the crate and the grinder.
+BENCH = {
+    'blink': P(shut=True),
+    'back0': P((-.07, .02, 4), (-.1, .06, 15), (-.03, .04, 4), 4, gaze=(-.62, .34)), 'back1': P((-.07, .08, 4), (-.09, .09, 16), (-.03, .07, 5), 12, gaze=(-.62, .34)),
+    'up0': P((.02, .03, 2), (.02, .06, 10), (0, .03, 2), 4, gaze=(.12, .42)), 'up1': P((.02, .09, 2), (.03, .09, 11), (0, .06, 3), 12, gaze=(.12, .42)),
+    'ahead0': P((.1, -.02, -4), (.1, .0, -4), (.05, -.03, -3), 4, gaze=(.26, -.22)), 'ahead1': P((.1, .04, -4), (.11, .03, -3), (.05, 0, -2), 12, gaze=(.26, -.22)),
+    'cheer0': P((-.02, -.05, 2), (0, .02, 6), (-.06, .02, 10), -4, gaze=(.1, .3)), 'cheer1': P((-.02, .16, 5), (0, .12, 12), (-.1, .2, 30), 26, shut=True),
+    'wince': P((-.15, -.1, 7), (-.16, -.06, 10), (-.1, -.1, 8), -10, shut=True),
+    'sleep0': P((.02, -.13, -3), (.05, -.17, -15), (.02, -.15, -12), -14, shut=True), 'sleep1': P((.02, -.08, -2), (.04, -.12, -12), (.02, -.11, -10), -10, shut=True),
+}
+
 OFFSET = {'toast': -.3, 'butterback': -.3, 'cinder': -.3}  # the siege frames carry their gun out front, so sit them further back
+ALL = {**POSES, **BENCH}
 roots, base = {}, {}
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 ONLY = ARGS[ARGS.index('--only') + 1].split(',') if '--only' in ARGS else list(PILOTS)
@@ -782,6 +943,13 @@ def pose(root, p):
             continue
         loc, rot = base[o]
         key = o.name.split('.')[0]
+        if key == 'gaze':
+            o.location = (loc.x + p['gaze'][0] * o['r'], loc.y + p['gaze'][1] * o['r'], loc.z)
+        if key == 'shut':
+            for c in o.children_recursive:
+                c.hide_render = not p['shut']
+        if key in ('gaze', 'shut'):
+            continue
         dx, dy, a = p['body'] if key == 'body' else p['head'] if key == 'head' else p['weapon'] if key == 'weapon' else (0, 0, 0)
         if key.startswith('wing'):
             a = p['wing'] * (1 if key == 'wingR' else -1)
@@ -812,7 +980,7 @@ def render(names, faces=(0, 1)):
             r.location = (-CELL * 1.5 + i % 4 * CELL + OFFSET.get(list(roots)[i], 0) * r.scale.x, (ROWS - 1) / 2 * CELL - i // 4 * CELL, 0)
         for pn in names:
             for r in roots.values():
-                pose(r, POSES[pn])
+                pose(r, ALL[pn])
             b = pixel.shoot(os.path.join(tmp, 'b.png'), F * 4 * SS, F * ROWS * SS, 'beauty')
             d = pixel.shoot(os.path.join(tmp, 'i.png'), F * 4, F * ROWS, 'guide')
             for i, n in enumerate(roots):
@@ -822,7 +990,8 @@ def render(names, faces=(0, 1)):
     return out
 
 
-order = list(POSES)
+bench = '--bench' in ARGS
+order = list(BENCH if bench else POSES)
 def points(o):
     a = np.empty(len(o.data.vertices) * 3, np.float32)
     o.data.vertices.foreach_get('co', a)
@@ -833,7 +1002,7 @@ for r in roots.values():  # every pose must stay inside its frame
     r.location = (0, 0, 0)
     parts_ = [(o, points(o)) for o in r.children_recursive if o.type == 'MESH' and 'cut' not in o]
     for pn in order:
-        pose(r, POSES[pn])
+        pose(r, ALL[pn])
         bpy.context.view_layer.update()
         pts = np.vstack([p @ np.array(o.matrix_world).T[:, :2] for o, p in parts_])
         off = OFFSET.get(r.name.split('.')[-1], 0)
@@ -849,7 +1018,7 @@ if '--look' in ARGS:  # quick check sheet of one pose
     pixel.save(np.vstack([np.hstack([im['%s|%s|0' % (n, ARGS[ARGS.index('--look') + 1])] for n in names[k:k + 4]] + [blank] * (4 - len(names[k:k + 4]))) for k in range(0, len(names), 4)]), ARGS[ARGS.index('--look') + 2])
     sys.exit(0)
 if part:
-    pixel.bank(part[2], render(order[int(part[0])::int(part[1])]))
+    pixel.bank(part[2], render(order[int(part[0])::int(part[1])], (0,) if bench else (0, 1)))
     sys.exit(0)
 
 
@@ -874,13 +1043,21 @@ def drop_specks(img, limit=14):
     return img
 
 
-shots = pixel.fan_out(os.path.abspath(__file__), None, 3, ('--only', ','.join(roots)))
-for n in roots:
+shots = pixel.fan_out(os.path.abspath(__file__), None, 3, ('--only', ','.join(roots), *(['--bench'] if bench else [])))
+if bench:
+    for n in roots:
+        strip = np.hstack([drop_specks(shots['%s|%s|0' % (n, pn)]) for pn in order]).astype(np.float32)
+        pic = bpy.data.images.new(n, strip.shape[1], strip.shape[0], alpha=True)
+        pic.alpha_mode = 'STRAIGHT'
+        pic.pixels.foreach_set(strip[::-1].ravel())
+        pic.filepath_raw, pic.file_format = os.path.join(ROOT, 'assets', 'pilots', n + '-bench.webp'), 'WEBP'
+        pic.save(quality=100)  # without loss
+for n in [] if bench else roots:
     sheet = np.zeros((F * 2, F * len(order), 4))
     for p, pn in enumerate(order):
         for face in (0, 1):
             sheet[face * F:(face + 1) * F, p * F:(p + 1) * F] = drop_specks(shots['%s|%s|%d' % (n, pn, face)])
     pixel.save(sheet, os.path.join(ROOT, 'assets', 'pilots', n + '.png'))
 with open(os.path.join(ROOT, 'src', 'data', 'poses.js'), 'w', encoding='utf8', newline='\n') as f:
-    f.write('// Generated by tools/blender/pilots.py\nexport const FRAME = %d;\nexport const POSES = %s;\n' % (F, json.dumps(order)))
+    f.write('// Generated by tools/blender/pilots.py\nexport const FRAME = %d;\nexport const POSES = %s;\n// While packing, in <id>-bench.webp\nexport const BENCH = %s;\n' % (F, json.dumps(list(POSES)), json.dumps(list(BENCH))))
 print('PILOTS', len(roots), 'poses', len(order))

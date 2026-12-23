@@ -195,6 +195,8 @@ export const LANDS = {
   longbow: splash(JUICE, THORNS), urchinbow: splash(VIOLET, THORNS), fourleafbow: splash(GOLD, LEAVES), nightshadebow: both(splash(SICK, INK), (a, p) => a.fx.motes(p, 6, SICK, 1.4)),
   artichoke: splash(PEA, LEAVES), carvingstation: splash(HOT, BONE), gourd: both(splash(HOT, pulp), wave(HOT)), liondance: both(splash(GOLD, SHELL), splash(HOT)),
   longdrill: both(splash(HOT, tin), wave(HOT)), shears: splash(WHITE, tin), magpieladle: splash(GOLD, coins), returnrib: splash(WHITE, BONE), returnshiv: both(splash(BEAM), wave(BEAM)), thorncannon: both(splash(JUICE, THORNS), splash(JUICE, DRIP), wave(JUICE)),
+  hexknife: both(splash(SICK, CAPS), wave(VIOLET)), sickle: both(splash(SICK, BONE), (a, p) => a.fx.motes(p, 8, SICK, 1.5)), warsickle: both(splash(SICK, BONE), wave(SICK), (a, p) => a.fx.motes(p, 12, SICK, 1.6)),
+  illladle: both(splash(SICK, INK), splash(JUICE, DRIP), (a, p) => a.fx.motes(p, 8, SICK, 1.6)),
   can: splash(WHITE, tin), peabomb: both(splash(FROST, PEAS), splash(FROST, SHARDS), (a, p) => cloud(a, p, 0xc8e6ea)), expired: both(splash(SICK, tin), (a, p) => cloud(a, p, 0x8fa84e, 7)), flashfry: both(embers, splash(HOT, tin), wave(HOT)),
   sporelob: (a, p) => { a.fx.motes(p, 10, SICK, 1.8); for (let i = 0; i < 3; i++) a.hangar.puff(p.clone().add(V(some(2), some(2), some(2))), { color: 0x8fa84e, size: 1, grow: 3, life: 1.1, alpha: .26 }); },
 };

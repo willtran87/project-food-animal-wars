@@ -108,24 +108,65 @@ export function starLinks(items, it, as = identities(items)) {
   });
 }
 
+/** The order in which the tickets are served: the rail points to the first with its star, and each ticket to the next. */
+export function chain(items, as = identities(items)) {
+  const out = [];
+  for (let at = items.find(i => ITEMS[i.id].rail); at;) {
+    const next = starLinks(items, at, as).find(l => l.item && !out.includes(l.item))?.item;
+    if (next) out.push(next);
+    at = next;
+  }
+  return out;
+}
+
 const amounts = f => (f.do || []).flat().filter(v => v?.per);
 /** Is it better off with empty rack slots under its stars? */
 const wantsRoom = it => ITEMS[it.id].fx.some(f => amounts(f).some(v => v.per === 'free'));
 /** Does this item's star do anything for a neighbour of that kind? */
 export function starWants(it, def, c = '*') {
-  return ITEMS[it.id].fx.some(f => {
-    if (c === '+' && f.do?.some(([act]) => act === 'rushEnd')) return def.type !== 'bag';
-    if ([f.at, f.aura, f.per].includes('+') !== (c === '+')) return false;
-    if (f.shop?.melt) return def.type !== 'bag';
-    if (f.lend) return !!f.star && def.id === f.lend;
-    if (f.do?.some(([act, x]) => STAR_ACTS[act] && matches(def, STAR_ACTS[act](x)))) return true;
-    if (amounts(f).some(v => (v.per === 'stars' || (v.per === 'free' && v.of)) && matches(def, v.of))) return true;
-    if (!(f.retag || f.also || f.aura === c || f.per === c || (f.on?.startsWith('star') && f.on !== 'start'))) return false;
-    return matches(def, f.of) && !(f.other && def.id === it.id);
-  });
+  if (ITEMS[it.id].link && c === '*') return def.type === 'ticket';
+  return ITEMS[it.id].fx.some(f => reaches(it, f, def, c));
 }
+/** Does this one effect look at that kind of neighbour on a marked slot? */
+function reaches(it, f, def, c) {
+  if (c === '+' && f.do?.some(([act]) => act === 'rushEnd')) return def.type !== 'bag';
+  if ([f.at, f.aura, f.per].includes('+') !== (c === '+')) return false;
+  if (f.shop?.melt) return def.type !== 'bag';
+  if (f.lend) return !!f.star && def.id === f.lend;
+  if (acts(f, def, STAR_ACTS)) return true;
+  if (amounts(f).some(v => (v.per === 'stars' || v.per === 'hexed' || (v.per === 'free' && v.of)) && matches(def, v.of))) return true;
+  if (f.plus && matches(def, f.plus.of)) return true;
+  if (!(f.retag || f.also || f.aura === c || f.per === c || (f.on?.startsWith('star') && f.on !== 'start'))) return false;
+  return matches(def, f.of) && !(f.other && def.id === it.id);
+}
+const acts = (f, def, table) => !!f.do?.some(([act, x]) => table[act] && matches(def, table[act](x)));
 /** Actions that reach for the neighbours, and which ones they want. */
 const STAR_ACTS = { poke: x => x, pokeAll: x => x, stir: x => x, hone: () => 'weapon', aceStars: () => 'weapon', hurryStars: () => 'any', rushStars: () => 'any', restart: () => 'opener', serve: () => 'plate' };
+/** The same for a rack and what stands on it. */
+const RACK_ACTS = { rushIn: () => 'any', stirIn: x => x };
+
+/** Every case of one piece of gear changing another. The good of it goes from `from` to `to`; `owner` is the one whose effect it is.
+ *  via: '*' or '+' for a marked slot (x, y), 'in' for gear on a rack, 'all' for an effect that reaches everywhere. fx: the effects behind it. */
+export function relations(items) {
+  const as = identities(items), kind = i => as.get(i.uid) || ITEMS[i.id], gear = items.filter(i => !isBag(i)), out = [];
+  const add = (owner, other, via, fx, gives, spot) => out.push({ owner, other, from: gives ? owner : other, to: gives ? other : owner, via, fx, ...spot });
+  for (const it of items) {
+    const { fx, link } = ITEMS[it.id], others = gear.filter(o => o !== it);
+    if (isBag(it)) for (const o of inside(items, it)) {
+      const gives = fx.filter(f => (f.aura === 'in' && matches(kind(o), f.of)) || acts(f, kind(o), RACK_ACTS)), takes = fx.filter(f => f.on === 'inAct' && matches(kind(o), f.of));
+      if (gives.length || takes.length) add(it, o, 'in', gives.length ? gives : takes, gives.length > 0);
+    } else for (const l of starLinks(items, it, as)) if (l.item) {
+      const def = kind(l.item), on = fx.filter(f => reaches(it, f, def, l.c)), gives = f => f.retag || f.also || f.lend || f.shop || (f.aura === l.c && matches(def, f.of)) || acts(f, def, STAR_ACTS) || f.do?.some(([act]) => act === 'rushEnd');
+      add(it, l.item, l.c, on, (link && l.c === '*') || on.some(gives), { x: l.x, y: l.y });
+    }
+    const wide = fx.filter(f => f.aura === 'all' || f.aura === 'worn' || (f.lend && !f.star)), held = wide.some(f => f.aura === 'worn') && worn(items);
+    if (wide.length) for (const o of others) {
+      const on = wide.filter(f => f.lend ? kind(o).id === f.lend : matches(kind(o), f.of) && (f.aura === 'all' || held.includes(o)));
+      if (on.length) add(it, o, 'all', on, true);
+    }
+  }
+  return out;
+}
 
 /** How many cell edges two items share. */
 export function edges(a, b) {

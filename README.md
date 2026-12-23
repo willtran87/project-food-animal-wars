@@ -1,4 +1,4 @@
-# Ark Pilots: Backpack Wars
+# Harvest Friends: The Food Wars
 
 An inventory autobattler. You buy salvaged gear, pack it into racks on a 9×7 bench, and your food-animal war frame fights on its own, as a live 3D mech carrying the weapons you packed. The rules follow Backpack Battles closely. The names, art, items and world are this game's own.
 
@@ -68,11 +68,12 @@ These are this game's own choices, because the wiki did not settle them:
 - 10 wins or 5 losses end a run. After 10 wins you may continue to round 18.
 - A draw counts as a win.
 - Recipes fuse after the battle, when the next shop opens.
-- Gear can have two kinds of marked slots, stars and diamonds. An effect says which of the two it looks at.
+- Gear can have two kinds of marked slots, forks and spoons. An effect says which of the two it looks at. A filled slot shows a feed hose between the two items. Hovering gear outlines what it feeds in yellow and what feeds it in green, and the card lists both. (In the code the two kinds are still called `star` and `dia`.)
 - Tags such as Fresh, Brew, Blood, Spoiled and Loud are printed on the card. Effects count neighbours by tag.
 - A can is thrown once per battle and costs no charge.
 - Cornered starts the first time a mech falls below 50% hull and lasts 6 seconds. It only starts if the mech owns gear that uses it.
 - A Kaiten Belt serves the plates that touch it, gold and red in turn. A plate is cleared when one of the other colour follows. Plates are only offered while a belt is racked.
+- An Order Rail serves tickets in a chain: the fork of the rail points to the first ticket, the fork of each ticket to the next. Every ticket is served once per battle and looks at the ones before it. A mech can own one rail, and tickets are only offered while it has one.
 - Cooldowns vary by up to 7% each time, so identical items drift apart.
 - Rot and meltdown ignore armor.
 - Skipping tunings or frame cores is free.
@@ -88,7 +89,7 @@ Opponents are not live players. They are 432 builds drafted by bots under the sa
 | --- | --- |
 | `src/data/items.js` | Every item, recipe and class, as data |
 | `src/core/` | Rules with no interface code: grid, fight, run, tooltips, matchmaking |
-| `src/ui/` | Bench, battle, manual, sound |
+| `src/ui/` | Bench, battle, manual, sound. `room.js` moves the shop room (hanging food, signs, grinder, crumbs, dust and scrap), `critters.js` makes living gear breathe, hop and dangle from the hand, `rat.js` is the mess rat that comes out of its pipe for the grinder's crumbs, `links.js` draws the feed hoses between gear that changes other gear, `flight.js` has the paths of gear that is thrown, dropped or put back |
 | `art/*.blend` | Blender models |
 | `src/mech/` | The live 3D battle |
 | `mech.html`, `mech-battle.html` | Test pages for the mechs |
@@ -107,7 +108,7 @@ Tooltips are written from the same data the fight runs, so they cannot disagree 
 
 ## Art
 
-Battles are live 3D (see [3D battles](#3d-battles)). The items and status icons are smooth renders of Blender models in the same style. The 9 pilots on the title, bench and end screens are still pixel art, 288 pixels to a frame, rendered from Blender models with Cycles. Everything is lit separately for each rotation, so the light always comes from the top left. The backdrops of the end screen and of the battle without 3D are paintings from the old game, reduced to the pixel art's palette. The shop room is a Blender model.
+Battles are live 3D (see [3D battles](#3d-battles)). The items and status icons are smooth renders of Blender models in the same style. The 10 pilots on the title, bench and end screens are still pixel art, 288 pixels to a frame, rendered from Blender models with Cycles. Everything is lit separately for each rotation, so the light always comes from the top left. The backdrops of the end screen and of the battle without 3D are paintings from the old game, reduced to the pixel art's palette. The shop room is a Blender model.
 
 The title screen is a paper theatre: sheets of cut card, each a picture of its own in `assets/title/`, stacked by `title.css` and moved by `src/ui/title.js` in ten steps a second, like stop motion. The pilots there are their normal sprites, cut out with a cream margin by the page, so a new pilot needs no extra picture. The curtain opens once per page load, and not at all with "Reduce motion" on.
 
@@ -118,7 +119,7 @@ The title screen is a paper theatre: sheets of cut card, each a picture of its o
 | `surfaces.py` | Materials: worn metal, paint, crust, meat, fur, glass and so on |
 | `kit.py`, `parts.py` | Modelling helpers, from bolts and hoses to barrels, jars and lenses |
 | `models_*.py` | The items, grouped by kind |
-| `pilots.py` | The pilots, their five frames and their poses |
+| `pilots.py` | The pilots, their six frames and their poses, for battle and for what they do while you pack |
 | `paper_title.py` | The sheets of the title screen: scenery, curtains, letters, tickets and cards. Places are screen pixels, repeated in `title.css` |
 | `pixel.py` | Lighting, palette, outlines and the reduction to pixels |
 
@@ -129,7 +130,7 @@ The title screen is a paper theatre: sheets of cut card, each a picture of its o
 | Export the pixel-art items after editing `art/items.blend` by hand | `blender -b art/items.blend -P tools/blender/export_items.py` |
 | Preview a few items | add `-- --only fork,skillet` to the line above |
 | Rebuild `items.blend` from the scripts | `blender -b --factory-startup -P tools/blender/build_items.py` |
-| Rebuild and export the pilots | `blender -b --factory-startup -P tools/blender/pilots.py` |
+| Rebuild and export the pilots | `blender -b --factory-startup -P tools/blender/pilots.py`, and again with `-- --bench` for the shop poses (looking, blinking, cheering, sleeping) |
 | Rebuild one pilot and leave the others alone | add `-- --only hare` to the line above |
 | Rebuild the title screen | `blender -b --factory-startup -P tools/blender/paper_title.py`, or only some sheets with `-- --only far,letter-*` |
 | Rebuild its lettering | `uv run --no-project --with fonttools --with brotli python tools/cutfont.py`, then the title screen |
@@ -144,18 +145,18 @@ Fonts are Jersey 10 and Barlow Semi Condensed, both under the SIL Open Font Lice
 
 ## 3D battles
 
-Every battle is fought by two of five mechs: Toast, Berry, Sushi, Chili Gecko and Ration Hare. The next opponent's mech and weapons load while you pack. If the computer can't show 3D, or a model fails to load, that battle is played with the pixel-art pilots instead.
+Every battle is fought by two of six mechs: Toast, Berry, Sushi, Chili Gecko, Ration Hare and Truffle Boar. The next opponent's mech and weapons load while you pack. If the computer can't show 3D, or a model fails to load, that battle is played with the pixel-art pilots instead.
 
-Two more mechs are modelled and move, but nobody pilots them yet: Truffle Boar and Citrus Eel. Their items and packs are steps 6 and 7 of `docs/item-parity.md`. Until then they are only in the mech viewer.
+One more mech is modelled and moves, but nobody pilots it yet: Citrus Eel. Its items and packs are step 7 of `docs/item-parity.md`. Until then it is only in the mech viewer.
 
 Two test pages show the mechs without playing a run. Run `npm start`, then open:
 
 | Page | What it shows |
 | --- | --- |
 | http://localhost:8174/mech.html | The Toast mech up close; `mech.html?mech=` with `berry`, `sushi`, `gecko`, `hare`, `boar` or `eel` shows the others. Add `&light` for the lighter model that battles use |
-| http://localhost:8174/mech-battle.html | A test battle: Toast, Berry, Sushi, Chili Gecko or Ration Hare on each side, with four ready-made packs for each mech |
+| http://localhost:8174/mech-battle.html | A test battle: any of the six mechs on each side, with four ready-made packs for each mech |
 
-Each mech carries the weapons and shields that touch its starting rack: up to two guns on the shoulders and two weapons, or a weapon and a shield, in the hands. All 92 weapons have a model. Cans are thrown: the mech lifts one, lets go, and the hand stays empty. The Returning Rib and Returning Shiv are thrown too, and fly back to the hand. A worn shield always looks like the mech's own, whichever shield is packed. Sushi also has rocket pods on its shoulders. They fire when an item that isn't a weapon does damage, such as wasabi, and a shoulder gun takes a pod's place.
+Each mech carries the weapons and shields that touch its starting rack: up to two guns on the shoulders and two weapons, or a weapon and a shield, in the hands. All 96 weapons have a model. Cans are thrown: the mech lifts one, lets go, and the hand stays empty. The Returning Rib and Returning Shiv are thrown too, and fly back to the hand. A worn shield always looks like the mech's own, whichever shield is packed. Sushi also has rocket pods on its shoulders. They fire when an item that isn't a weapon does damage, such as wasabi, and a shoulder gun takes a pod's place.
 
 A shield's own block works against every weapon, guns included. In the picture, a worn shield is raised for every blow it helps to stop: damage taken off by its own block, and damage taken off by armor. Whatever gets past still hits the body. Toast holds its shield by a bar in the fist; Berry's shield grows out of its forearm; Sushi grips a slice of maki roll in a steel hoop. The other four mechs hold theirs by a bar in the fist, like Toast. The arm poses are in `frames.js`, under `guard`.
 
@@ -181,7 +182,7 @@ The first visit after a shader changes is slower, because the computer has to bu
 | `toast.py` | The Toast mech: joints and every part |
 | `berry.py` | The Berry mech, with its rifle, thorn blade and shield |
 | `sushi.py` | The Sushi mech: four legs, rocket pods, cryo cannon, swordfish saber and shield |
-| `gecko.py`, `hare.py`, `boar.py`, `eel.py` | The Chili Gecko, the Ration Hare, and the two mechs without a pilot yet, each with its shield. Camera views and stance are at the top of each file |
+| `gecko.py`, `hare.py`, `boar.py`, `eel.py` | The Chili Gecko, the Ration Hare, the Truffle Boar, and the Citrus Eel that has no pilot yet, each with its shield. Camera views and stance are at the top of each file |
 | `chassis.py` | Mechanical parts those four share: springs, louvres, weapon sockets, shield handles |
 | `tissue.py` | Their food: chili, dried meat and pressed grain, truffle and gills, citrus |
 | `organic.py` | Berries, brambles, leaves, wing skin, salmon, rice and roe |
@@ -193,11 +194,13 @@ The first visit after a shader changes is slower, because the computer has to bu
 | `banquet.py` | The grand weapons, the odd ones, and the cans |
 | `ember.py` | What the Chili Gecko sets alight: blades, drills, a lash, a ladle and a mortar |
 | `haul.py` | What the Ration Hare ties together: the long drill, shears, two that fly back, a ladle and a thorn cannon |
+| `blight.py` | What the Truffle Boar grows and hexes: a sickle and its war version, a ladle and a knife |
 | `export.py` | Bakes the materials to textures and writes the model |
 | `build.py` | Runs all of it |
 | `pack_art.py` | Item pictures, icons and the shop room, in the same style as the mechs |
 | `fitting.py` | Shapes every item picture to the slots the item takes: weapons are stretched and thickened slot by slot, small gear is scaled to the edges |
-| `room.py` | The shop room, its signs and price cards. It is modelled by screen pixel, so if you move a shelf, also change the numbers at the top of `src/ui/bench.js` |
+| `rat.py` | The mess rat of the shop and its drain pipe. Its sizes are repeated at the top of `src/ui/rat.js` |
+| `room.py` | The shop room, its signs and price cards. It is modelled by screen pixel, so if you move a shelf, also change the numbers at the top of `src/ui/bench.js`, and for the food, the gauge or the grinder those in `src/ui/room.js`. What moves is rendered apart from the room: the food one by one, the grinder's rollers and gears as a strip of eight pictures |
 
 | To do this | Run this from the project folder |
 | --- | --- |
@@ -222,6 +225,7 @@ To redo the shop room (about a minute; add `--scale 1 --samples 24` for a quick 
 
 ```
 blender -b --factory-startup -P tools/blender/mech/pack_art.py -- room
+blender -b --factory-startup -P tools/blender/mech/pack_art.py -- rat
 ```
 
 The builds write to `assets/mechs/` and, except for the lighter mech, `art/mechs/`. The browser side uses three.js, kept in `vendor/three/` so nothing needs installing.

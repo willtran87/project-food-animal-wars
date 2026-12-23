@@ -23,5 +23,5 @@ class Server(http.server.ThreadingHTTPServer):
 
 port = int(sys.argv[1]) if len(sys.argv) > 1 else 8174
 root = pathlib.Path(__file__).resolve().parent.parent
-print(f'Ark Pilots is running at http://localhost:{port}', flush=True)
+print(f'Harvest Friends is running at http://localhost:{port}', flush=True)
 Server(('127.0.0.1', port), functools.partial(Handler, directory=str(root))).serve_forever()

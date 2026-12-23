@@ -433,6 +433,7 @@ export class Mech {
     const Q = () => new THREE.Quaternion(), body = n.root.getWorldQuaternion(Q());
     const turn = (o, world, k) => { o.quaternion.slerp(o.parent.getWorldQuaternion(Q()).invert().multiply(world), k); o.updateWorldMatrix(false, true); };
     const point = (from, to) => body.clone().multiply(Q().setFromUnitVectors(from.clone().normalize(), to.clone().normalize()));
+    const upright = to => body.clone().multiply(basis(to, V(1, 0, 0)));
     const fist = side => V(...this.frame.fore).multiply(V(side, 1, 1));
     if (n.shield?.visible) { // the shield arm: carried ready, then raised in front of the body. The shield goes where the hand or forearm goes
       const G = this.frame.guard, k = this.guard, hold = 1 - Math.max(this.dead * .85, this.stun * .4), low = this.gear.shoulderL && G.low, mix = i => { const [a, b] = low?.[i] || G[i]; return V(...a).lerp(V(...b), k); }, t = mix('turn'), arm = mix('arm');
@@ -482,7 +483,7 @@ export class Mech {
       };
       turn(n['arm' + s], point(r['fore' + s].p, dir(0)), hold);
       turn(n['fore' + s], point(fist(-g.side), dir(1)), hold);
-      g.holder.quaternion.copy(g.holder.parent.getWorldQuaternion(Q()).invert().multiply(point(V(0, 0, 1), dir(2))));
+      g.holder.quaternion.copy(g.holder.parent.getWorldQuaternion(Q()).invert().multiply(g.W.keel ? upright(dir(2)) : point(V(0, 0, 1), dir(2))));
       if (g.spin) g.spin.rotation[g.W.spin] += dt * (3 + 22 * w + 40 * k) * (1 - this.dead);
       g.holder.updateWorldMatrix(false, true);
     }

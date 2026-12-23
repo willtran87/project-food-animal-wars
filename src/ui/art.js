@@ -1,7 +1,7 @@
 // Pictures of items, icons and pilots. Items and icons are smooth renders that match the 3D mechs, each in a file of its own.
 // Pilots are pixel art, enlarged with hard edges; the browser then scales them smoothly, so pixels stay even at any window size.
 import { ICONS } from '../data/atlas.js';
-import { FRAME, POSES } from '../data/poses.js';
+import { FRAME, POSES, BENCH } from '../data/poses.js';
 import { ITEMS } from '../data/items.js';
 import { shape } from '../core/grid.js';
 
@@ -15,7 +15,7 @@ const load = (key, src) => new Promise((ok, no) => {
 });
 
 export const SKINS = {
-  toast: ['toast', 'butterback', 'cinder'], berry: ['berry', 'bramble'], sushi: ['sushi', 'maki'], gecko: ['gecko'], hare: ['hare'],
+  toast: ['toast', 'butterback', 'cinder'], berry: ['berry', 'bramble'], sushi: ['sushi', 'maki'], gecko: ['gecko'], hare: ['hare'], boar: ['boar'],
 };
 
 export async function loadArt() {
@@ -115,6 +115,8 @@ export class PilotView {
     this.last = '';
     this.draw('idle0');
   }
+  /** Gets the pictures for the shop: looking around, blinking, cheering, sleeping. */
+  settle() { load(`${this.skin}-bench`, `assets/pilots/${this.skin}-bench.webp`).then(() => { this.moods = img[`${this.skin}-bench`]; }, () => {}); this.wink = 2; this.look = null; this.asleep = false; return this; }
   play(act, len) {
     if (this.dead) return;
     if (this.act?.name === 'attack' && act === 'hurt' && this.act.t < this.act.len * .6) return;
@@ -127,7 +129,14 @@ export class PilotView {
     else if (this.act) {
       const k = (this.act.t += dt) / this.act.len;
       if (k >= 1) this.act = null;
+      else if (this.act.name === 'cheer') pose = 'cheer' + (k < .12 ? 0 : 1 - Math.floor(k * this.act.len * 5) % 2);
+      else if (this.act.name === 'wince') pose = 'wince';
       else pose = this.act.name === 'hurt' ? 'hurt' : k < .28 ? 'wind' : k < .66 ? 'strike' : 'follow';
+    } else if (this.moods && !still) {
+      const slow = n => Math.floor(this.t / n) % 2;
+      if (this.asleep) pose = 'sleep' + slow(1.3);
+      else if (this.look) pose = this.look + slow(.45);
+      if ((this.wink -= dt) < 0 && !this.asleep) { if (pose === 'idle0') pose = 'blink'; if (this.wink < -.13) this.wink = 1.6 + Math.random() * 4; }
     }
     this.draw(pose);
   }
@@ -137,6 +146,8 @@ export class PilotView {
     const g = this.g, n = this.el.width;
     g.imageSmoothingEnabled = false;
     g.clearRect(0, 0, n, n);
-    g.drawImage(img[this.skin], POSES.indexOf(pose) * FRAME, this.facing * FRAME, FRAME, FRAME, 0, 0, n, n);
+    const mood = BENCH.indexOf(pose);
+    if (mood >= 0 && this.moods) g.drawImage(this.moods, mood * FRAME, 0, FRAME, FRAME, 0, 0, n, n);
+    else g.drawImage(img[this.skin], Math.max(0, POSES.indexOf(pose)) * FRAME, this.facing * FRAME, FRAME, FRAME, 0, 0, n, n);
   }
 }

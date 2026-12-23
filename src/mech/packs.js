@@ -103,6 +103,26 @@ export const PACKS = {
     ['bandolier', 5, 1, 0], ['magpieladle', 4, 3, 3], ['mortar', 3, 0, 0], ['peaches', 1, 5, 1], ['kiln', 6, 4, 0], ['coil', 4, 4, 1], ['greens', 1, 2, 1], ['coolant', 7, 4, 2],
     ['battery', 1, 3, 2], ['hotsauce', 5, 1, 1], ['sprig', 7, 2, 2], ['coolant', 2, 4, 1], ['cord', 5, 2, 2],
   ] },
+  reaper: { frame: 'boar', name: 'Sickle and hex knife', gear: [
+    ['cellarvault', 3, 2, 0], ['rootcrate', 4, 4, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 3, 0, 0], ['crate', 6, 4, 0], ['bandolier', 5, 1, 0],
+    ['sickle', 1, 2, 3], ['hexknife', 6, 2, 2], ['chip', 6, 5, 1], ['battery', 1, 4, 1], ['crow', 3, 0, 1], ['battery', 5, 1, 0], ['chip', 5, 5, 0], ['whetstone', 7, 5, 2],
+    ['toad', 1, 5, 0], ['brothflask2', 4, 4, 3],
+  ] },
+  harvest: { frame: 'boar', name: 'War sickle', gear: [
+    ['cellarvault', 3, 2, 0], ['rootcrate', 4, 4, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 3, 0, 0], ['crate', 6, 4, 0], ['bandolier', 5, 1, 0],
+    ['warsickle', 2, 2, 1], ['crow', 1, 4, 0], ['chip', 7, 4, 1], ['brothflask2', 5, 1, 0], ['weepjar', 6, 5, 1], ['toad', 6, 1, 2], ['sprig', 2, 3, 3], ['coil', 5, 3, 3],
+    ['urchin', 1, 3, 0], ['whetstone', 3, 0, 0], ['wishbone', 3, 1, 3],
+  ] },
+  brewer: { frame: 'boar', name: 'Ill ladle', gear: [
+    ['cellarvault', 3, 2, 0], ['rootcrate', 4, 4, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 3, 0, 0], ['crate', 6, 4, 0], ['bandolier', 5, 1, 0],
+    ['illladle', 4, 1, 2], ['urchin', 1, 4, 0], ['chip', 6, 2, 3], ['mitts', 6, 3, 1], ['coolant', 5, 1, 0], ['toad', 6, 5, 0], ['hardtack', 1, 3, 3], ['battery', 3, 0, 0],
+    ['battery', 4, 5, 1],
+  ] },
+  coven: { frame: 'boar', name: 'Hex knife and mortar', gear: [
+    ['cellarvault', 3, 2, 0], ['rootcrate', 4, 4, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 3, 0, 0], ['crate', 6, 4, 0], ['bandolier', 5, 1, 0],
+    ['hexknife', 5, 3, 3], ['mortar', 3, 1, 0], ['brothflask2', 5, 1, 0], ['shroomling', 1, 3, 2], ['chip', 6, 2, 0], ['marrow', 4, 5, 1], ['pepper', 1, 5, 1], ['toad', 6, 1, 2],
+    ['crow', 6, 4, 2], ['mitts', 4, 4, 2],
+  ] },
 };
 
 export const build = (key, call) => ({

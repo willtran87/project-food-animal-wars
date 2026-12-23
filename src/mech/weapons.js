@@ -114,6 +114,9 @@ export const WEAPONS = {
   longdrill: { tip: ['longdrillSpin', 0, 0, 8.1], move: 'ram', gap: 12.8, spin: 'z' },
   shears: { tip: ['', 0, 0, 5.2], move: 'thrust', gap: 8.7 },
   magpieladle: { tip: ['', 0, -.3, 5.8], move: 'swing', gap: 9.6 },
+  hexknife: { tip: ['', 0, -.1, 4.2], move: 'slash', gap: 8.3 },
+  sickle: { tip: ['', 0, -1.6, 4.9], move: 'swing', gap: 9, keel: true }, warsickle: { tip: ['', 0, -1.6, 4.9], move: 'swing', gap: 9, keel: true }, // keel: the hook never lies on its side
+  illladle: { tip: ['', 0, -.3, 5.8], move: 'swing', gap: 9.6 },
   returnrib: { tip: ['', 0, -1.1, 2], held: RETURN, flight: .26, back: .4 },
   returnshiv: { tip: ['', 0, -1.1, 2], held: RETURN, flight: .24, back: .34 },
   thorncannon: { tip: ['barrel', 0, .06, 5.6], slide: [0, 0, -1] },

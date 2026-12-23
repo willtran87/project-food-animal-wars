@@ -30,6 +30,12 @@ MATS = {
     'gold': ('metal', 'f2b63c', dict(rough=.22, grime=.35, wear='fff0b0', dirt='6a3a10')), 'silver': ('gloss', '5f86b4', dict(sss=.12, rough=.05, speck=0, core='a9cbe8')),
     'liningN': ('cloth', '262f40', {}), 'liningR': ('cloth', '472a28', {}), 'liningT': ('cloth', '25413e', {}), 'liningO': ('cloth', '3b3c25', {}), 'felt': ('gloss', '9a6630', dict(sss=.05, rough=.92, speck=.35)), 'feltDk': ('gloss', '5c3a1c', dict(sss=0, rough=.95, speck=.2)),
     'batter': ('crust', 'dd922f', {}), 'onion': ('gloss', 'f3e6c0', dict(sss=.5, rough=.25, speck=.05)), 'kale': ('leaf', '3c7a34', {}), 'kaleL': ('leaf', '86b84c', {}), 'rib': ('gloss', 'dcebb4', dict(sss=.4, rough=.35, speck=.05)),
+    # what the Boar digs up
+    'truffle': ('crust', '3a2c27', {}), 'marble': ('gloss', '4a3a36', dict(sss=.15, rough=.45, speck=.5)), 'vein': ('gloss', 'e9dcc4', dict(sss=.3, rough=.5, speck=0)), 'soil': ('moss', '4c3526', {}),
+    'root': ('wood', 'a67a50', {}), 'iron': ('metal', '5b4a42', dict(rough=.5, wear='a58a74', dirt='7a3a1a')), 'ironD': ('metal', '3b3130', dict(rough=.55, wear='7c6a60', dirt='6a3216')),
+    'cap': ('gloss', '9a3a2c', dict(sss=.25, rough=.22, speck=.1)), 'capB': ('gloss', '8a5a34', dict(sss=.25, rough=.4, speck=.3)), 'gill': ('gloss', 'f0dcb8', dict(sss=.4, rough=.6, speck=0)), 'capP': ('gloss', '6f7a3a', dict(sss=.3, rough=.3, speck=.3)),
+    'toad': ('leather', '6f6a3c', dict(crease='3a3a22', worn='a8a05c')), 'toadL': ('leather', 'd9cd94', dict(crease='a08c58', worn='f0e8ba')), 'scale': ('leather', '40303a', dict(crease='1e161c', worn='8a6a6e')), 'scaleL': ('leather', 'c8a878', dict(crease='8a6a48', worn='ecd8ac')),
+    'risotto': ('rice', '3a3444', {}), 'ferment': ('gloss', '6d8a2c', dict(sss=.35, rough=.05, speck=.3, core='c6e24a')), 'hex': ('gloss', '7a3fb0', dict(sss=.4, rough=.05, speck=.2, core='d08cff')),
     # food
     'cookie': ('crust', 'd79a4e', {}),   'clay': ('bone', 'b9683c', {}), 'smoke': ('gloss', '6f6a68', dict(sss=.5, rough=.85, speck=0)),
     'roast': ('gloss', 'b85a1c', dict(sss=.3, rough=.12, speck=.3, core='f2a23c')),
@@ -37,7 +43,8 @@ MATS = {
     'skinG':  ('leather', '78a94a', dict(crease='3a6a2e', worn='b9d878')), 'skinGL': ('leather', 'b3cd6e', dict(crease='78994a', worn='dcebA0')),
     'skinO':  ('leather', 'e8862c', dict(crease='a8481a', worn='ffc468')), 'skinOL': ('leather', 'f7d28e', dict(crease='d08a4a', worn='fff0c4')),
     'furBrown': ('fur', '9a6232', dict(root='54301a')), 'furAsh': ('fur', 'a59a8a', dict(root='5c5450')), 'furCream': ('fur', 'f0e2c4', dict(root='b79c78')),
-    'furWhite': ('fur', 'f6f1e2', dict(root='b4b3aa')), 'furPlum': ('fur', '6b4a8c', dict(root='352148')), 'furBerry': ('fur', '4d5bb4', dict(root='272c66')), 'furRice': ('fur', 'ece7da', dict(root='a9a597')),
+    'forkY': ('glow', 'f2a013', dict(hot='ffc93a')), 'spoonC': ('glow', '1fa9bd', dict(hot='6fe6f0')), 'spoonD': ('gloss', '17707e', dict(sss=.1, rough=.3, speck=0)),  # the marks of linked slots
+    'furBoar': ('fur', '6e5140', dict(root='2c1c14')), 'furBoarL': ('fur', 'a8876a', dict(root='5c4230')), 'furWhite': ('fur', 'f6f1e2', dict(root='b4b3aa')), 'furPlum': ('fur', '6b4a8c', dict(root='352148')), 'furBerry': ('fur', '4d5bb4', dict(root='272c66')), 'furRice': ('fur', 'ece7da', dict(root='a9a597')),
     'pCream': ('paper', 'efe3c2', {}), 'pAmber': ('paper', 'f2ab38', {}), 'pRed': ('paper', 'c23a2c', {}), 'pRedD': ('paper', '7a2320', {}), 'pButter': ('paper', 'ffd76a', {}),
     'dough':  ('gloss', 'f3e2c4', dict(sss=.35, rough=.38, speck=0)),
     'mochi':  ('gloss', 'f2c3c8', dict(sss=.4, rough=.55, speck=0)), 'snow': ('gloss', 'e8f3f6', dict(sss=.3, rough=.6, speck=0)),

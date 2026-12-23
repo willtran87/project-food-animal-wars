@@ -19,11 +19,12 @@ const thumb = (id, max = 72) => {
 export function openManual(cls) {
   const body = h('div.manual-body');
   let mine = cls || null;
-  const fits = d => !mine || !d.cls || d.cls === mine;
+  const fits = d => !mine || !d.cls || d.cls === mine || d.also === mine;
   const tabs = {
     'How to play': () => h('div.rules',
       ...[
         ['Racks and gear', 'Racks give you space. Gear only works while it stands on a rack. An item covers its slots with a tile of exactly its own shape; dark holes are still free, and light up while you hold something. Move racks around the 9 by 7 bench to make room.'],
+        ['Forks, spoons and feed hoses', 'Some gear changes its neighbours, or gets better because of them. Its {star} slots show where to put them. When the right item is there, a hose with a fork connects the two. Hover gear to see its links: it feeds everything outlined in yellow, and everything outlined in green feeds it. One neighbour fills one slot. A few pieces also have {dia} slots, which work the same way for an effect of their own.'],
         ['The hatch', 'Each round you get scrap and five offers. Restocking costs 1 scrap four times, then 2. Hold an offer to keep it. Gear sells for half its price. The numbers above the shelves are the chances of each rarity.'],
         ['Tunings and frame cores', 'Rounds 3 and 10 open with tunings and round 8 with frame cores. Buy one, or skip. The usual offers come after that. They need a place on your racks like other gear.'],
         ['Salvage', 'Now and then the hatch opens with a piece of salvage: rare gear that often changes the hatch itself. You can own one piece at a time. A patch from another crew adds their gear to your offers.'],
@@ -32,13 +33,13 @@ export function openManual(cls) {
         ['Battles', 'You do not control the fight. Every item runs on its own cooldown at the same time as your opponent’s.'],
         ['Charge', 'You hold 5 {charge} and refill 1 per second. A weapon spends it to attack. Without enough, the attack is skipped and its cooldown starts over.'],
         ['Accuracy and crits', 'Weapons roll to hit, then roll to crit for double damage. {lock} and {ash} shift accuracy by 5% per stack.'],
-        ['Star and diamond slots', 'Hover gear to see its {star} slots. A matching item in that slot feeds the effect. One neighbour fills one slot. A few pieces also have {dia} slots, which work the same way for an effect of their own.'],
         ['Tags', 'The words under a name, such as Hot, Fresh or Brew, say what an item is made of. Slots and tunings ask for them.'],
         ['Thrown cans', 'A can is thrown once per battle and is back on your rack for the next one. Its {charge} is paid when it flies.'],
         ['Gear that opens or grows', 'A Fortune Cookie and a Snow Cone Stand open the moment you buy them. A Devil Egg hatches after two rounds on your racks.'],
         ['Fusing', 'Put the parts of a recipe next to each other. They become the new item after the battle. Some recipes also need a helper beside them, which is not used up. A rack can be a part too, with the other part standing on it. A fuse mark on an offer means it completes a recipe with your gear.'],
         ['Cornered', 'Some gear, most of it Toast’s, waits for your hull to fall below 50%. Then you are Cornered for 6 seconds, once per battle, and that gear switches on. Your racks glow while it lasts.'],
         ['The Kaiten Belt', 'Sushi’s belt serves the plates that touch it, gold and red in turn, from the top left on. A plate is cleared when one of the other colour follows it. Some plates do more when they are cleared. Owning a belt brings plates to the hatch.'],
+        ['The Order Rail', 'Boar’s rail serves order tickets in a chain. The {star} of the rail points to the first ticket, and the {star} of each ticket to the next, so turn them until the numbers on them run on. Every ticket is served once per battle, and many get better with what came before. Owning a rail brings tickets to the hatch.'],
         ['Glands', 'Drop a gland on gear with an open socket. It does something different in weapons, in armor and loose in a rack. Two of a kind fuse into a stronger one. They come in five sizes. An Organ Cooler brings them to the hatch, and a few other pieces grow one.'],
         ['Meltdown', 'After 17 seconds both reactors fail. Damage starts at 1 per second, grows quickly and ignores {armor}.'],
         ['Packing', 'Ctrl+Z takes back a move and Ctrl+Y makes it again. Store all clears your racks. R turns what you are holding.'],
