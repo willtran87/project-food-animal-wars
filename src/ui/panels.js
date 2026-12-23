@@ -91,7 +91,7 @@ export function openSettings(app) {
     h('div.acts',
       h('button.plain', { onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()) }, 'Toggle fullscreen'),
       !app.run && h('button.plain', { onclick: () => { shut(); app.story(); } }, 'Watch the opening'),
-      app.run && h('button.plain', { onclick: () => { shut(); app.title(); } }, 'Save and quit to title'),
-      app.run && h('button.plain.danger', { onclick: e => { if (!sure) { sure = true; e.target.textContent = 'Really end this run?'; return; } shut(); app.abandon(); } }, 'End this run'))));
+      app.run && h('button.plain', { onclick: () => { shut(); app.home(); } }, 'Save and quit to title'),
+      app.run && h('button.plain.danger', { onclick: e => { if (!sure) { sure = true; e.target.textContent = 'Really end this run?'; return; } shut(); app.home(true); } }, 'End this run'))));
 }
 

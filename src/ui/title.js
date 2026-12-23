@@ -10,7 +10,7 @@ import { sfx } from './sound.js';
 import { hold } from '../mech/gate.js';
 import { Troupe } from './dance.js';
 import { playMusic, stopMusic } from './music.js';
-import { Crowd, Show, Puppet, layer, unpackEach } from './theatre.js';
+import { Crowd, Show, Puppet, layer, outline, unpackEach } from './theatre.js';
 
 const NAME = 'Harvest Friends', LETTERS = [229, 327, 424, 516, 605, 686, 775, 896, 981, 1053, 1113, 1197, 1288, 1376]; // the middle of each letter
 const LAYERS = ['rays', 'sun', 'clouds', 'cloud1', 'cloud2', 'far', 'mid', 'near', 'floor', 'ribbon', 'drape-l', 'drape-r', 'panel', 'valance'];
@@ -30,15 +30,26 @@ function spread(pack) {
     ...pack.length < 2 ? [itemImg(p.id, p.r, C)] : tiled(p.id, p.r, C)))));
 }
 
+const players = () => Object.keys(CLASSES).filter(id => SKINS[id]); // a pilot without pictures can't go on stage yet
+/** Where they stand: side by side with equal gaps, smaller once they no longer fit. x: the middle of each, k: the size of a pixel of its picture. */
+function places() {
+  const boxes = players().map(id => outline(id)), n = boxes.length, wide = boxes.reduce((sum, b) => sum + b.x1 - b.x0, 0), room = ROOM[1] - ROOM[0];
+  const k = Math.min(320 / FRAME, (room - 10 * (n - 1)) / wide), gap = (room - wide * k) / (n - 1);
+  let x = ROOM[0];
+  return boxes.map(b => { const w = (b.x1 - b.x0) * k; x += w + gap; return { x: x - gap - w / 2, y: FLOOR, k }; });
+}
+/** The place of one of them, for walk(). */
+export const seat = id => places()[players().indexOf(id)];
+
 let opened = false; // the curtain opens once, not on every way back to the title
 
 export class Title extends Show {
-  /** saved: the run that can be continued, if there is one. melt: after the storybook, how long its last picture takes to melt away. Then the curtain opens slowly, out of the dark, and the music comes from far away. */
-  constructor(app, saved, melt = 0) { super(app); this.saved = saved; this.melt = melt; }
+  /** saved: the run that can be continued, if there is one. melt: after the storybook, how long its last picture takes to melt away. Then the curtain opens slowly, out of the dark, and the music comes from far away. guest: a pilot who is still on the way here. */
+  constructor(app, saved, melt = 0, guest = null) { super(app); this.saved = saved; this.melt = melt; this.guest = guest; }
 
   mount() {
     const { app, saved, melt } = this, still = app.settings.still, shut = melt || !opened, long = melt ? 5600 : 2600;
-    this.pups = Object.keys(CLASSES).filter(id => SKINS[id]).map(id => new Puppet(id)); // a pilot without pictures can't go on stage yet
+    this.pups = players().map(id => new Puppet(id));
     this.troupe = new Troupe(this.pups.map(p => p.id));
     this.letters = [...NAME.toLowerCase().replace(' ', '')].map((c, i) => {
       const el = layer(`letter-${c}`, 'p-letter');
@@ -68,7 +79,8 @@ export class Title extends Show {
           : h('p.lead', h('b', 'Now enrolling'), 'Pick a pilot, pack your racks, and let the frame do the fighting.'),
         h('button.cut-stub', { onclick: () => openManual() }, 'Field manual'), h('button.cut-stub', { onclick: () => openSettings(app) }, 'Settings')),
       melt ? h('i.p-dark') : null);
-    this.choose(this.pups.find(p => p.id === saved?.cls) || this.pups[0]);
+    this.choose(this.pups.find(p => p.id === (this.guest || saved?.cls)) || this.pups[0]);
+    if (this.guest) this.star.stick.style.visibility = 'hidden';
     this.raise(el, long, new Promise(done => setTimeout(done, melt)));
     setTimeout(() => this.pups.forEach(p => p.warmUp().catch(() => {})), shut ? long + 1000 : 300); // without those pictures they dance facing right
     this.early = setTimeout(() => app.rehearse(this.star.id), shut ? long + 500 : 500);
@@ -77,6 +89,12 @@ export class Title extends Show {
   }
   raised() { if (this.melt) for (const a of this.el.getAnimations({ subtree: true })) a.playbackRate = .5; }
   unmount() { clearTimeout(this.early); stopMusic(); super.unmount(); }
+  /** The one who was on the way steps into its place. */
+  arrived() {
+    const i = this.pups.findIndex(p => p.id === this.guest), p = this.pups[i];
+    if (!p) return;
+    p.stick.style.visibility = ''; p.act(); this.troupe.strike(i); sfx('land');
+  }
   /** A pilot steps off the stage to walk to the shop. Where it stood, and its outline. */
   release(cls) {
     const p = this.pups.find(q => q.id === cls), b = p && boxOf(p.btn);
@@ -86,15 +104,12 @@ export class Title extends Show {
     return { box: p.box, x: b.x + left + (x0 + x1) / 2 * k, y: b.y + top + y1 * k, k };
   }
 
-  /** The pilots side by side with equal gaps, smaller once they no longer fit. */
+  /** The pilots in their places, each a button. */
   cast() {
-    const wide = this.pups.reduce((n, p) => n + p.box.x1 - p.box.x0, 0), room = ROOM[1] - ROOM[0], n = this.pups.length;
-    const k = Math.min(320 / FRAME, (room - 10 * (n - 1)) / wide), gap = (room - wide * k) / (n - 1);
-    let x = ROOM[0];
+    const at = places(), n = this.pups.length;
     return this.pups.map((p, i) => {
-      const w = (p.box.x1 - p.box.x0) * k, mid = Math.max(ROOM[0] + 90, Math.min(ROOM[1] - 90, x + w / 2)), [food, animal] = CLASSES[p.id].name.split(' ');
-      const stick = p.dress(FRAME * k, x - p.box.x0 * k - mid + 120, FLOOR - 390 - p.box.y1 * k);
-      x += w + gap;
+      const { x, k } = at[i], mid = Math.max(ROOM[0] + 90, Math.min(ROOM[1] - 90, x)), [food, animal] = CLASSES[p.id].name.split(' ');
+      const stick = p.dress(FRAME * k, x - (p.box.x0 + p.box.x1) / 2 * k - mid + 120, FLOOR - 390 - p.box.y1 * k);
       const meet = () => { if (this.star !== p) { this.choose(p); p.act(); this.troupe.strike(i); } };
       return p.btn = h('button.puppet', { style: `left:${mid - 120}px;--far:${Math.abs(i - (n - 1) / 2)}`, 'aria-label': `${CLASSES[p.id].name}. ${CLASSES[p.id].blurb}`,
         onpointerenter: meet, onfocus: meet, onclick: () => { sfx('click'); this.start(p.id); } },

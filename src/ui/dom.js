@@ -143,9 +143,15 @@ export const note = (title, text) => h('div.card.plain', h('header', h('h3', tit
 
 export function modal(content, { close = true, wide = false } = {}) {
   const shut = () => { back.remove(); removeEventListener('keydown', key); };
-  const key = e => { if (e.key === 'Escape' && close) { e.stopPropagation(); shut(); } };
-  const back = h('div.veil', { onpointerdown: e => { if (e.target === back && close) shut(); } },
-    h(`section.modal${wide ? '.wide' : ''}`, { role: 'dialog', 'aria-modal': 'true' }, close && h('button.x', { onclick: shut, 'aria-label': 'Close' }, '×'), content));
+  const leave = () => { // closed by hand: a sheet of paper swings up again
+    if (!content.matches('.paper') || stage().classList.contains('calm')) return shut();
+    removeEventListener('keydown', key);
+    back.inert = true; back.classList.add('going');
+    setTimeout(shut, 170);
+  };
+  const key = e => { if (e.key === 'Escape' && close) { e.stopPropagation(); leave(); } };
+  const back = h('div.veil', { onpointerdown: e => { if (e.target === back && close) leave(); } },
+    h(`section.modal${wide ? '.wide' : ''}`, { role: 'dialog', 'aria-modal': 'true' }, close && h('button.x', { onclick: leave, 'aria-label': 'Close' }, '×'), content));
   addEventListener('keydown', key);
   hideTip();
   stage().append(back);

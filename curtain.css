@@ -27,7 +27,11 @@
 .primer { left: 600px; top: 480px; width: 400px; opacity: .01; pointer-events: none; }
 .primer i { float: left; width: 90px; height: 90px; padding: 20px; box-sizing: border-box; }
 .primer b { display: block; width: 50px; height: 50px; border-radius: 9px; background: #9a7; }
-/* it falls shut in front of a screen: src/main.js, enter() */
+/* the lamps go out: lightsOut() */
+.lights-out { position: absolute; inset: 0; z-index: 45; background: #0b1416; animation: go-dark .45s steps(1) both; }
+.lights-out.up { animation: none; opacity: 0; transition: opacity .25s; }
+@keyframes go-dark { 0% { opacity: .45; } 33% { opacity: .75; } 66% { opacity: 1; } }
+/* it falls shut in front of a screen: src/main.js, behind() */
 .curtain.falling { background: none; }
 .falling .c-half { animation: c-shut .36s cubic-bezier(.35, 0, .3, 1) backwards; }
 .falling .c-half.right { animation-name: c-shut-right; }

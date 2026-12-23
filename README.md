@@ -126,11 +126,13 @@ The shop is paper too, but only what the shop shows you: signs, price tags, clip
 
 After a battle a paper report lies over the arena: a photo of the two pilots, your ration card with the new medal or the burnt core, both loadouts side by side, and what every item did. `src/ui/report.js` fills it, `src/ui/loadouts.js` lays out the two packs, and `src/ui/soloist.js` draws a single pilot for it and for the end screen. The battle itself stays grim.
 
-The field manual, the settings and the choice of a starting pack are the same paper: a dialog whose content has the class `paper` gets it from `theatre.css`. Its headings use the Scissor font, which only has the letters in `tools/cutfont.py`.
-
 While something loads, a closed curtain hangs in front of it. Its lamps light up as the pictures arrive, and a pilot looks out from behind it. The first one is written out in `index.html`, so that it is there before any code; `src/ui/curtain.js` moves it and makes the later ones, and `curtain.css` holds the look. It hangs exactly where the curtain of the storybook hangs, so change both together. The looks that only opponents have load after the title is up (`loadFoes` in `art.js`), and on the very first start the book loads before the title.
 
-From the title into the shop the same curtain falls in front of everything, the shop is put up behind it, and the chosen pilot hops across in front of it to its card foot (`enter()` in `src/main.js`, `src/ui/walk.js`). It waits on the ground in the middle, because the browser can stand still for a moment while it paints the shop. Two things keep that moment short: `primer()` in `room.js` has the shop's filters drawn once behind the very first curtain, and the arena is prepared while the title is on (`rehearse()`), not while the shop is put up. `src/mech/gate.js` lets that work pause while a screen changes: call `hold()` before a change and the function it returns afterwards.
+Paper screens change behind the same curtain: it falls in front of everything, the next screen is put up behind it, and it opens again (`behind()` in `src/main.js`). From the title into the shop the chosen pilot hops across in front of it to its card foot, and on the way back it hops home (`src/ui/walk.js`). It waits on the ground in the middle, because the browser can stand still for a moment while it paints the shop. Two things keep that moment short: `primer()` in `room.js` has the shop's filters drawn once behind the very first curtain, and the arena is prepared while the title is on (`rehearse()`), not while the shop is put up. `src/mech/gate.js` lets that work pause while a screen changes: call `hold()` before a change and the function it returns afterwards.
+
+The end of a run has its own changes (`finale()` in `src/main.js`): after a lost run the lamps go out one by one before a single one comes on again over the pilot, after any other the curtain falls and the end screen opens it. The report after a battle is slapped onto the screen, and the other paper dialogs swing down from their top edge and up again. With "Reduce motion" none of this happens; the stage then has the class `calm`, for style sheets that cannot ask the settings.
+
+The field manual, the settings and the choice of a starting pack are the same paper: a dialog whose content has the class `paper` gets it from `theatre.css`. Its headings use the Scissor font, which only has the letters in `tools/cutfont.py`.
 
 `export_items.py` still writes pixel-art versions of the items to `assets/items.png` and `assets/icons.png`, but the game no longer loads those two files. The newer weapons have no pixel-art version: `build_items.py` skips a weapon that only exists as a 3D model in `assets/mechs/gear/`.
 
@@ -193,9 +195,9 @@ The three spirits and the 73 critters are drones that fight beside their mech, i
 | `mech.js` | One mech: walking, boosting, aiming, recoil, melee, shield, damage and status effects. `trail` moves what only some mechs have: tails, masts, tracks, a turning ring and sparks |
 | `tracks.js`, `belt.js` | Tank tracks: one link and one road wheel from the model, repeated and moved along as the mech drives |
 | `arena.js` | Two mechs facing each other: footwork, camera, shots, hits, blocks, meltdown, knockout |
+| `framing.js` | How the battle fills the window: the zoom at which both mechs fit between the bars, the buttons and the racks (measured while they take their stance), and the part of the grid that the racks show |
 | `roster.js` | Every drone: how it moves, how it hits or helps, its weapon, its size and colour, and who comes along. A new critter needs a line here and a model |
 | `drones.js` | How drones fly, run, dodge, crash and move their parts |
-| `framing.js` | How the battle fills the window: the zoom at which both mechs fit between the bars, the buttons and the racks (measured while they take their stance), and the part of the grid that the racks show |
 | `tactics.js` | What a drone does between the moments its item works: the plans, and how often each role picks them |
 | `moves.js` | What drones' blows, help and light fire look like |
 | `weld.js` | Joins the many parts of a drone into one mesh per material when it is loaded. The joints still move, and six drones cost almost nothing to draw |

@@ -179,6 +179,7 @@
 .finale.lost .p-panel { display: block; top: -30px; width: 860px; height: 660px; filter: brightness(.42) saturate(.8); }
 .finale.lost .p-panel.left { left: -10px; }
 .finale.lost .p-panel.right { left: 750px; scale: -1 1; }
+.finale.lost.opening .p-panel { animation: none; }
 .p-night { position: absolute; inset: 0; background: radial-gradient(370px 320px at 800px 560px, #0f1a1d00 40%, #0f1a1dbf 100%); }
 .p-cone { position: absolute; inset: 0; clip-path: polygon(752px 0, 848px 0, 1072px 652px, 528px 652px); background: linear-gradient(#fff0bd52, #fff0bd1c 70%, #fff0bd14); }
 .p-pool { position: absolute; left: 528px; top: 618px; width: 544px; height: 64px; border-radius: 50%; background: #ffe9a83d; }
@@ -189,7 +190,14 @@
 .opening .placard.right { animation-delay: .7s; }
 
 /* ---- paper sheets over the screen: the starting packs, the field manual and the settings */
-.veil:has(.paper) { background: #101a1dd9; }
+.veil:has(.paper) { background: #101a1dd9; animation: dim .18s backwards; }
+.modal:has(.paper):not(:has(.result)) { transform-origin: 50% 0; animation: swing-in .31s steps(1) backwards; } /* a page that hangs from its top edge */
+.veil.going { opacity: 0; transition: opacity .17s; }
+.veil.going .modal { animation: swing-out .18s steps(1) forwards; }
+.calm .veil, .calm .modal:has(.paper) { animation: none; }
+@keyframes dim { 0% { opacity: 0; } }
+@keyframes swing-in { 0% { transform: perspective(1500px) rotateX(-76deg); } 20% { transform: perspective(1500px) rotateX(-40deg); } 40% { transform: perspective(1500px) rotateX(11deg); } 60% { transform: perspective(1500px) rotateX(-5deg); } 80% { transform: perspective(1500px) rotateX(2deg); } 100% { transform: none; } }
+@keyframes swing-out { 0% { transform: perspective(1500px) rotateX(-24deg); } 33% { transform: perspective(1500px) rotateX(-52deg); } 66%, 100% { transform: perspective(1500px) rotateX(-80deg); } }
 .modal:has(.paper) { padding: 30px 30px 34px; background: none; clip-path: none; box-shadow: none; color: #2b1d16; border: 24px solid transparent; border-image: url(assets/title/page.webp) 88 100 96 80 fill / 44px 50px 48px 40px; }
 .modal:has(.paper) .x { color: #2b1d16; font-family: "Barlow Semi Condensed"; font-weight: 600; }
 .modal:has(.paper) .x:hover { color: #a3301f; }

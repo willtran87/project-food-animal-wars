@@ -8,10 +8,23 @@ const pattern = document.getElementById('boot')?.cloneNode(true);
 const LAMPS = 33, BEAT = 100;
 const PEEK = [-150, -96, -40, -4, 6, 0], HIDE = [-20, -90, -170]; // how far the pilot has come out from behind the left half, a tenth of a second apart
 const LEAVE = 380; // milliseconds in which the sign goes up
+const DIM = 150; // from one lamp to the next: go-dark in curtain.css
 const FALL = 360; // and in which the curtain falls shut
 
 /** Waits until the browser has painted what was just put up: two quick frames in a row, or half a second. */
 export const settled = () => new Promise(done => { const start = performance.now(); let last = start, calm = 0; const look = now => { calm = now - last < 34 ? calm + 1 : 0; last = now; calm > 1 || now - start > 500 ? done() : requestAnimationFrame(look); }; requestAnimationFrame(look); });
+
+/** Nothing behind a curtain can be clicked. Messages stay: their box outlives every screen. */
+const hush = () => { for (const el of stage().children) if (!el.matches('.toasts')) el.inert = true; };
+
+/** The lamps go out one after the other. closed: when it is dark. */
+export function lightsOut() {
+  const el = h('i.lights-out');
+  hush();
+  stage().append(el);
+  for (const i of [0, 1, 2]) setTimeout(() => sfx('lamp'), i * DIM);
+  return { closed: new Promise(done => setTimeout(done, 3 * DIM + 160)), remove: () => { el.classList.add('up'); setTimeout(() => el.remove(), 260); } };
+}
 
 export class Curtain {
   /** words: what the sign says. el: a curtain that hangs already. falls: it falls shut in front of what is there now, which can't be used any more; `closed` waits for that. */
@@ -24,7 +37,7 @@ export class Curtain {
     if (words) this.sign.textContent = words;
     this.lamps = Array.from({ length: LAMPS }, (_, i) => h('i.c-lamp', { style: `left:${i * 50}px` }));
     this.el.append(...this.lamps);
-    if (falls) for (const old of stage().children) old.inert = true;
+    if (falls) hush();
     if (!el) stage().append(this.el);
     if (falls) { this.el.classList.add('fell', 'falling'); sfx('drape'); }
     this.closed = falls ? new Promise(done => setTimeout(() => { this.el.classList.remove('falling'); done(); }, FALL)) : Promise.resolve();

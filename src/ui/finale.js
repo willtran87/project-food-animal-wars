@@ -85,8 +85,8 @@ export class Finale extends Show {
       ...lost ? [] : halves, sheets.valance, this.lamps,
       h('div.playbill', h('div', h('h2', CLASSES[run.cls].name), h('p', words)), rounds(run)),
       h('div.tickets',
-        more ? go('Stay on', 'One spare core is issued again', () => { R.survive(run); app.next(); }) : go('Re-enroll', 'Pick a pilot', () => app.abandon()),
-        more && h('button.cut-stub', { onclick: () => { sfx('click'); app.abandon(); } }, 'Report for duty')));
+        more ? go('Stay on', 'One spare core is issued again', () => { R.survive(run); app.next(); }) : go('Re-enroll', 'Pick a pilot', () => app.home(true)),
+        more && h('button.cut-stub', { onclick: () => { sfx('click'); app.home(true); } }, 'Report for duty')));
     const ready = Promise.all([pilot.learn(), ...[...el.querySelectorAll('.sheet')].map(s => s.decode())]);
     if (still) ready.then(() => this.rest(), () => {});
     this.raise(el, 2600, ready);

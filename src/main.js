@@ -3,7 +3,8 @@ import * as R from './core/run.js';
 import { opponent } from './core/match.js';
 import { h, stage, fit, hideTip, toast } from './ui/dom.js';
 import { loadArt, loadFoes, loadPilot } from './ui/art.js';
-import { Curtain, settled } from './ui/curtain.js';
+import { Curtain, settled, lightsOut } from './ui/curtain.js';
+import { outline } from './ui/theatre.js';
 import { walk, HOPS } from './ui/walk.js';
 import { hold } from './mech/gate.js';
 import { spot } from './ui/standee.js';
@@ -12,7 +13,7 @@ import { Bench } from './ui/bench.js';
 import { primer } from './ui/room.js';
 import { openReport } from './ui/report.js';
 import { Battle } from './ui/battle.js';
-import { Title, loadTitle } from './ui/title.js';
+import { Title, loadTitle, seat } from './ui/title.js';
 import { Opening, MELT } from './ui/opening.js';
 import { Finale } from './ui/finale.js';
 import { tear } from './ui/tear.js';
@@ -30,13 +31,16 @@ const app = {
   settings: { volume: .5, music: .5, speed: 1, still: matchMedia('(prefers-reduced-motion: reduce)').matches, ...read(PREFS) },
   get className() { return CLASSES[this.run.cls].name; },
   save() { write(SAVE, this.run); },
-  saveSettings() { write(PREFS, this.settings); },
+  saveSettings() { write(PREFS, this.settings); this.calm(); },
+  /** Tells the style sheets about "Reduce motion". */
+  calm() { stage().classList.toggle('calm', this.settings.still); },
 
   go(screen) { this.arrive?.(); this.screen?.unmount(); hideTip(); this.screen = screen; screen.mount(); },
 
   title(melt) { this.run = null; this.go(new Title(this, read(SAVE), melt)); },
   /** How the food wars began. It comes by itself once, and again from the settings. curtain: one that hangs already. */
-  story(curtain) {
+  async story(curtain) {
+    if (!curtain && this.screen instanceof Title && !this.settings.still) { curtain = new Curtain('', { falls: true }); await curtain.closed; }
     const fetch = () => ready || fetchAll(); // the first time the title comes after the book, so its pictures do too
     this.go(new Opening(this, async () => {
       this.settings.seenStory = true; this.saveSettings();
@@ -56,22 +60,35 @@ const app = {
     if (first) { this.settings.seenManual = true; this.saveSettings(); }
     return this.enter(clear).then(() => { if (first) openManual(cls); });
   },
-  /** Into the shop. From the title the curtain falls first, the shop is put up behind it, and the pilot walks there in front of it. clear: takes away what else lies on the title. */
-  async enter(clear) {
-    const title = this.screen, from = !this.settings.still && title instanceof Title && title.release(this.run.cls);
-    if (!from) { clear?.(); this.go(new Bench(this)); this.scout(); return; }
-    const curtain = new Curtain('', { falls: true }), free = hold(), pilot = walk(this.run.cls, from, spot(from.box));
-    await Promise.all([curtain.closed, unpackShop(), pilot.hop(2)]);
+  /** The curtain falls in front of everything, make() builds the next screen behind it, and it opens again. pilot: who hops across in front of it, as [who, from, to].
+      ready: what the next screen needs. clear: takes away what else lies on the old one. Resolves to whether the next screen is still there when all of this is over. */
+  async behind(make, { pilot, ready, clear } = {}) {
+    const old = this.screen, curtain = new Curtain('', { falls: true }), free = hold(), guest = pilot ? walk(...pilot) : null;
+    await Promise.all([curtain.closed, ready, guest?.hop(2)]);
     clear?.();
-    if (this.screen !== title) { curtain.remove(); pilot.done(); free(); return; }
-    const bench = new Bench(this, 'arrive', true);
-    this.go(bench);
+    if (this.screen !== old) { curtain.remove(); guest?.done(); free(); return false; }
+    const next = make();
+    this.go(next);
     await settled();
-    curtain.part(); bench.open();
-    this.arrive = () => { this.arrive = null; bench.arrived(); pilot.done(); free(); }; // at once if you are off to something else before that
-    await pilot.hop(HOPS - 2);
+    curtain.part(); next.open?.();
+    this.arrive = () => { this.arrive = null; next.arrived?.(); guest?.done(); free(); }; // at once if you are off to something else before that
+    await (guest ? guest.hop(HOPS - 2) : new Promise(done => setTimeout(done, 800)));
     this.arrive?.();
-    if (this.screen === bench) this.scout();
+    return this.screen === next;
+  },
+  /** Into the shop, from the title or from the end screen of a run that goes on. */
+  async enter(clear) {
+    const { screen, settings: { still }, run: { cls } } = this, from = !still && screen instanceof Title && screen.release(cls);
+    if (!from && (still || !(screen instanceof Finale))) { clear?.(); this.go(new Bench(this)); this.scout(); return; }
+    if (await this.behind(() => new Bench(this, 'arrive', !!from), { pilot: from && [cls, from, spot(from.box)], ready: unpackShop(), clear })) this.scout();
+  },
+  /** Back to the title. From the shop the pilot hops home. drop: the run is over, and nothing of it is kept. */
+  async home(drop) {
+    const { screen, settings: { still }, run: { cls } } = this, shop = screen instanceof Bench;
+    const title = () => { if (drop) write(SAVE, null); this.run = null; return new Title(this, read(SAVE), 0, shop && !still ? cls : null); };
+    if (still) return this.go(title());
+    if (shop) screen.release();
+    await this.behind(title, { pilot: shop && [cls, spot(outline(cls)), seat(cls)] });
   },
   async resume(run) {
     this.run = run;
@@ -80,7 +97,7 @@ const app = {
     if (run.phase === 'fight') this.fight();
     else if (run.phase === 'next') this.next();
     else if (run.phase === 'shop') await this.enter();
-    else this.finale();
+    else await this.finale();
     if (off.length) toast(`Mechs now wear two things in hand and two on the back. Moved off the starting rack: ${off.map(i => ITEMS[i.id].name).join(', ')}.`);
   },
 
@@ -112,12 +129,21 @@ const app = {
     const title = result === 'draw' ? 'Both frames went down' : result === 0 ? 'Drill passed' : 'Drill failed';
     const sub = result === 'draw' ? 'A draw counts as a win.' : result === 0 ? `${battle.foe.call} is out after ${battle.fight.t.toFixed(1)}s.` : `${battle.foe.call} broke through after ${battle.fight.t.toFixed(1)}s. One core burned.`;
     const button = phase === 'next' ? ['Back to the bench', `Drill ${run.round + 1} is next`] : ['See how it ended'];
-    openReport(this, battle, { result, title, sub, button, after: () => phase === 'next' ? this.next('mend') : this.finale() });
+    openReport(this, battle, { result, title, sub, button, after: shut => { if (phase !== 'next') return this.finale(shut); shut(); this.next('mend'); } });
   },
-  next(how) { R.nextRound(this.run); this.save(); this.go(new Bench(this, how)); this.scout(); },
+  next(how) { R.nextRound(this.run); this.save(); if (!how) return this.enter(); this.go(new Bench(this, how)); this.scout(); },
 
-  finale() { this.go(new Finale(this)); },
-  abandon() { this.run = null; write(SAVE, null); this.title(); },
+  /** The end of a run. If it was lost, the lights go out one after the other, and one comes on again over the pilot. If not, the curtain falls, and the end screen opens the same one. */
+  async finale(clear) {
+    if (this.settings.still) { clear?.(); return this.go(new Finale(this)); }
+    const lost = this.run.phase === 'lost', old = this.screen, dark = lost ? lightsOut() : new Curtain('', { falls: true });
+    await dark.closed;
+    clear?.();
+    if (this.screen !== old) return dark.remove();
+    if (!lost) await dark.leave('for-title');
+    this.go(new Finale(this));
+    dark.remove();
+  },
 };
 
 const theater = () => import('./mech/theater.js'); // three.js and the arena, only needed once there is a run
@@ -151,6 +177,7 @@ fit();
 setVolume(app.settings.volume);
 setMusic(app.settings.music);
 
+app.calm();
 const boot = new Curtain('', { el: document.getElementById('boot'), still: app.settings.still });
 boot.el.append(primer());
 const broken = (curtain, e) => { curtain.small().textContent = `${e.message}. Start a local server in this folder and reload.`; };

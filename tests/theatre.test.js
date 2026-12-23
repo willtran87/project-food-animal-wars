@@ -162,3 +162,17 @@ test('the arena waits while a screen is being changed, and goes on afterwards', 
   await next;
   assert.equal(went, true);
 });
+
+test('no screen is left by a hard cut', () => {
+  const main = read('src/main.js');
+  for (const file of ['finale', 'panels', 'title', 'bench', 'report']) for (const [call, name] of read(`src/ui/${file}.js`).matchAll(/\bapp\.(\w+)\(/g)) {
+    assert.ok(new RegExp(`^  (async )?${name}\\(`, 'm').test(main), `${call}) in ${file}.js is not in main.js`);
+    assert.ok(!['title', 'go'].includes(name), `${call}) in ${file}.js skips the curtain`);
+  }
+});
+
+test('paper dialogs keep still with "Reduce motion"', () => {
+  const css = read('theatre.css'), moving = css.indexOf('animation: swing-in'), calm = css.indexOf('.calm .veil, .calm .modal:has(.paper) { animation: none; }');
+  assert.ok(moving > 0 && calm > moving);
+  assert.match(read('src/main.js'), /classList\.toggle\('calm', this\.settings\.still\)/);
+});

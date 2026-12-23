@@ -125,6 +125,11 @@ function extent(d) {
 }
 
 const known = new Map(); // the idle picture and the outline of each pilot: reading a picture back is slow while the graphics card is busy
+/** The part of its frame that a pilot fills when it stands still. */
+export function outline(id, view = new PilotView(id)) {
+  if (!known.has(id)) { const first = pixels(view, 'idle0'); known.set(id, { first, box: extent(first) }); }
+  return known.get(id).box;
+}
 const HIT = ['wind', 'wind', 'strike', 'strike', 'follow', 'follow'];
 const FLIP = [1, .7, .2, .7]; // how wide the card looks while it is turned round, counted down
 
@@ -133,7 +138,7 @@ export class Puppet {
     this.id = id;
     this.view = new PilotView(id);
     [this.el, this.g] = canvas(FRAME * 2);
-    if (!known.has(id)) { const first = pixels(this.view, 'idle0'); known.set(id, { first, box: extent(first) }); }
+    outline(id, this.view);
     Object.assign(this, known.get(id));
     this.heat = 0; this.wink = 20 + Math.random() * 40;
     this.way = 1; this.flip = 0; // which way it faces, and how far it is with turning round
