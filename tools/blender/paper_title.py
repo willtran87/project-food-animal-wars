@@ -1,10 +1,10 @@
-"""The paper theatre of the title screen: scenery, curtains, hanging letters and the paper the interface is written on.
+"""The paper theatre of the title and end screens: scenery, curtains, hanging letters and the paper the interface is written on.
 
     blender -b --factory-startup -P tools/blender/paper_title.py [-- --only far,mid] [--scale 1] [--samples 24] [--out folder]
 
 Everything is a sheet of card: a flat outline with thickness, a printed face and a pale cut edge. Every entry of LAYERS becomes
-assets/title/<name>.webp, a picture with its own soft shadow, so that src/ui/title.js can move the layers one by one.
-Outlines are in screen pixels of the 1600 x 900 stage, y down; 100 pixels to a unit. Keep the places in step with title.css.
+assets/title/<name>.webp, a picture with its own soft shadow, so that src/ui/theatre.js can move the layers one by one.
+Outlines are in screen pixels of the 1600 x 900 stage, y down; 100 pixels to a unit. Keep the places in step with theatre.css.
 The lettering comes from art/scissor.ttf (tools/cutfont.py).
 """
 import math
@@ -527,7 +527,7 @@ def valance():
 
 
 # ------------------------------------------------------------------ what hangs
-LETTERS = 'ADEFHINRSTV'  # HARVEST FRIENDS
+LETTERS = 'ACDEFGHILNOPRSTUVW'  # HARVEST FRIENDS, TEN WINS, LAST PILOT STANDING, OUT OF CORES
 CAP, HANG = 98, 96  # height of a letter, and of the threads above it
 
 
@@ -544,7 +544,7 @@ def letter(ch):
         for ob in layers[2:]:
             ob.data.transform(Matrix.Translation((0, -lift, 0)))
             ob.matrix_basis = Matrix.Translation((0, lift, 0))
-        spots = {'A': [(0, 11)], 'I': [(0, 11)], **{c: [(-wide * .7, 12), (wide * .7, 12)] for c in 'HNTV'}}.get(ch, [(-wide * .5, 11), (wide * .5, 11)])
+        spots = {'A': [(0, 11)], 'I': [(0, 11)], 'L': [(-wide * .62, 11)], 'O': [(-wide * .3, 12), (wide * .3, 12)], **{c: [(-wide * .7, 12), (wide * .7, 12)] for c in 'HNTUVW'}}.get(ch, [(-wide * .5, 11), (wide * .5, 11)])
         for dx, dy in spots:
             pin(800 + dx, HANG + dy, .24, 4.4)
             thread([(800 + dx, HANG + dy), (800 + dx * 1.02, HANG - 20), (800 + dx * 1.05, -20)], .235, 1.5)
@@ -649,6 +649,74 @@ def slip(m, line):
     return fn
 
 
+# ------------------------------------------------------------------ the end of a run
+HUNG = 200  # length of the threads of the two boards
+
+
+def hung(back, face, line):
+    """A board on two threads: the ration card and the frame round the last pack."""
+    def fn():
+        y0, y1 = HUNG, HUNG + 344
+        slab(800 - 204, y0 + 9, 800 + 216, y1 + 9, -.09, 'creamD' if face == 'cream' else 'kraftD')
+        slab(800 - 212, y0, 800 + 212, y1, 0, back, .07, .9)
+        if face == 'cream':
+            a = box(800 - 199, y0 + 13, 800 + 199, y1 - 13)
+            card([a, wider(a, -2.4)], .045, line, .02, .2)
+            strip((800 - 180, y0 + 78), (800 + 180, y0 + 78), 2.4, .045, line, .01, 0)
+        else:
+            slab(800 - 194, y0 + 30, 800 + 194, y1 - 14, .05, face, .02, .3)
+            a = box(800 - 197, y0 + 27, 800 + 197, y1 - 11)
+            card([a, wider(a, -3)], .08, line, .05, .3)
+        for s in (-1, 1):
+            pin(800 + s * 186, y0 + 14, .07, 6)
+            thread([(800 + s * 186, y0 + 14), (800 + s * 188, y0 - 60), (800 + s * 190, -20)], .08, 1.7)
+    return fn
+
+
+def leaf(x, y, l, w, rot, z, m):
+    a, out = math.radians(rot), []
+    for i in range(20):
+        t = i / 20
+        u, v = (t * 2, 1) if t < .5 else ((1 - t) * 2, -1)
+        px, py = l * u, v * w / 2 * math.sin(math.pi * u ** .8)
+        out.append((x + px * math.cos(a) - py * math.sin(a), y + px * math.sin(a) + py * math.cos(a)))
+    card(out, z, m, .03, 0)
+
+
+def rose():
+    """A rose of beetroot slices."""
+    strip((806, 66), (818, 138), 6, 0, 'leaf')
+    leaf(812, 100, 40, 20, -28, .03, 'leaf')
+    leaf(814, 112, 38, 19, 206, .03, 'teal3')
+    for i, (q, m) in enumerate(((36, 'redD'), (29, 'red'), (21, 'rust'), (13, 'red'), (6, 'redD'))):
+        card(lobes(800 + i * .8, 46 - i, q, q * .94, 7 - i // 2, 30 + i, .2, i * .6), .06 + .05 * i, m, .035, 0)
+
+
+def carrots():
+    """A bunch of carrots, tied with twine."""
+    for i, (rot, m) in enumerate(((-24, 'orange'), (22, 'orange'), (-2, 'amber'))):
+        a, z = math.radians(rot), .05 * i
+        q = lambda u, v: (800 + u * math.cos(a) - v * math.sin(a), 62 + u * math.sin(a) + v * math.cos(a))
+        card([q(-14, 0), q(-9, -7), q(9, -7), q(14, 0), q(9, 36), q(2, 72), q(-2, 72), q(-9, 36)], z, m, .04, .3)
+        for k, w in ((14, 8), (30, 7), (44, 4)):
+            strip(q(-w, k), q(w * .2, k + 2), 2, z + .035, 'rust', .01, 0)
+        for k in (-20, 0, 20):
+            leaf(*q(0, -4), 48, 15, rot - 90 + k, z - .02 + abs(k) * .001, 'leaf' if k else 'teal3')
+    strip((776, 58), (824, 56), 7, .20, 'cream', .03, .3)
+
+
+def posy():
+    """Herbs and butter flowers in a paper cone."""
+    for i, k in enumerate((-46, -28, -10, 10, 28, 46)):
+        leaf(800, 84, 74, 22, k - 90, .01 * i, 'leaf' if i % 2 else 'teal3')
+    for i, (x, y, m) in enumerate(((774, 40, 'butter'), (826, 38, 'cream'), (800, 24, 'butter'), (800, 54, 'cream'))):
+        card(lobes(x, y, 11, 11, 6, 60 + i, .5), .10 + .02 * i, m, .03, 0)
+        disc(x, y, 5, .15 + .02 * i, 'orange', .02, 14)
+    card([(764, 62), (800, 74), (836, 62), (806, 138), (794, 138)], .20, 'creamD', .04, .5)
+    card([(764, 62), (806, 78), (806, 138), (794, 138)], .25, 'cream', .03, .5)
+    strip((784, 104), (816, 104), 7, .30, 'red', .03, .2)
+
+
 def foot():
     """The folded strip that a pilot is glued to."""
     card([(706, 22), (724, 6), (876, 6), (894, 22)], 0, 'kraftL', .04, .6)
@@ -671,6 +739,8 @@ LAYERS = {
     'bill': (bill, (340, -10, 1260, 166), 9, 1), 'page': (page, (590, -4, 1014, 326), 12, 1),
     'slip': (slip('creamD', 'teal2'), (640, -4, 966, 270), 6, 1), 'slip-on': (slip('butter', 'red'), (640, -4, 966, 270), 6, 1),
     'foot': (foot, (690, 0, 910, 42), 5, 1),
+    'ration': (hung('cream', 'cream', 'red'), (580, 0, 1030, 568), 12, 1), 'pack': (hung('kraft', 'teal0', 'butter'), (580, 0, 1030, 568), 12, 1),
+    'rose': (rose, (740, 0, 870, 150), 6, 1), 'carrots': (carrots, (740, 0, 870, 150), 6, 1), 'posy': (posy, (735, 0, 865, 150), 6, 1),
 }
 
 

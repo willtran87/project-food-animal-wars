@@ -1,12 +1,12 @@
 import { CLASSES, ITEMS } from './data/items.js';
 import * as R from './core/run.js';
 import { opponent } from './core/match.js';
-import { isBag, shape } from './core/grid.js';
-import { h, icon, stage, fit, modal, hideTip, toast } from './ui/dom.js';
-import { loadArt, tiled, PilotView } from './ui/art.js';
+import { h, stage, fit, modal, hideTip, toast } from './ui/dom.js';
+import { loadArt } from './ui/art.js';
 import { Bench, rationCard } from './ui/bench.js';
 import { Battle } from './ui/battle.js';
 import { Title, loadTitle } from './ui/title.js';
+import { Finale } from './ui/finale.js';
 import { openManual } from './ui/panels.js';
 import { setVolume, sfx } from './ui/sound.js';
 
@@ -85,30 +85,6 @@ class Muster {
     if (app.screen === this) app.go(new Kind(app, this.foe, this.seed, b => app.settle(b)));
   }
   unmount() { this.el?.remove(); }
-}
-
-class Finale {
-  constructor() { this.run = app.run; }
-  mount() {
-    const run = this.run, won = run.phase !== 'lost';
-    const view = new PilotView(run.cls, 0, 400);
-    view.dead = !won;
-    view.tick(0);
-    const title = run.phase === 'done' ? 'Last pilot standing' : won ? 'Ten wins. The ration card is full.' : 'Out of cores';
-    const text = run.phase === 'done' ? `You reached round ${R.ROUNDS} with ${run.wins} wins.` : won ? 'You can retire here, or keep fighting stronger builds until round 18. If you go on, one spare core comes back.' : `You held out for ${run.round} rounds and won ${run.wins}.`;
-    const items = run.items.map(it => {
-      const s = shape(it.id, it.r), el = h('div.it', { style: `left:${it.x * 48}px;top:${it.y * 48}px;width:${s.w * 48}px;height:${s.h * 48}px` }, ...tiled(it.id, it.r, 48));
-      if (isBag(it)) el.style.zIndex = 0; else el.style.zIndex = 1;
-      return el;
-    });
-    this.el = h('div.screen.finale', h('div.panel', h('h1', title), h('p', text), rationCard(run),
-      h('div.last', view.el, h('div.mini', h('div.cells'), ...items)),
-      h('div.acts',
-        run.phase === 'won' && h('button.go', { onclick: () => { R.survive(run); app.next(); } }, 'Keep fighting'),
-        h(`button.${run.phase === 'won' ? 'plain' : 'go'}`, { onclick: () => app.abandon() }, run.phase === 'won' ? 'Retire' : 'New run'))));
-    stage().append(this.el);
-  }
-  unmount() { this.el.remove(); }
 }
 
 addEventListener('resize', fit);
