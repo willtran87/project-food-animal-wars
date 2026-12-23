@@ -1,9 +1,10 @@
 import { CLASSES, ITEMS } from './data/items.js';
 import * as R from './core/run.js';
 import { opponent } from './core/match.js';
-import { h, stage, fit, modal, hideTip, toast } from './ui/dom.js';
+import { h, stage, fit, hideTip, toast } from './ui/dom.js';
 import { loadArt } from './ui/art.js';
-import { Bench, rationCard } from './ui/bench.js';
+import { Bench } from './ui/bench.js';
+import { openReport } from './ui/report.js';
 import { Battle } from './ui/battle.js';
 import { Title, loadTitle } from './ui/title.js';
 import { Opening, MELT } from './ui/opening.js';
@@ -60,13 +61,8 @@ const app = {
     this.save();
     const title = result === 'draw' ? 'Both frames went down' : result === 0 ? 'Round won' : 'Round lost';
     const sub = result === 'draw' ? 'A draw counts as a win.' : result === 0 ? `${battle.foe.call} is out after ${battle.fight.t.toFixed(1)}s.` : `${battle.foe.call} broke through after ${battle.fight.t.toFixed(1)}s. One core burned.`;
-    const body = h('div.res-body');
-    const views = { 'Your gear': () => battle.report(0), 'Opponent’s gear': () => battle.report(1), 'Battle log': () => battle.transcript() };
-    const tabs = h('div.tabs', { role: 'tablist' }, ...Object.keys(views).map(n => h('button', { role: 'tab', onclick: () => open(n) }, n)));
-    const open = n => { [...tabs.children].forEach(b => b.setAttribute('aria-selected', b.textContent === n)); body.replaceChildren(views[n]()); };
-    const shut = modal(h(`div.result.${result === 1 ? 'lost' : 'won'}`, h('h2', title), h('p', sub), rationCard(run), tabs, body,
-      h('button.go', { onclick: () => { sfx('click'); shut(); phase === 'next' ? this.next('mend') : this.finale(); } }, phase === 'next' ? 'Back to the bench' : 'See how it ended')), { close: false, wide: true });
-    open('Your gear');
+    const button = phase === 'next' ? ['Back to the bench', `Round ${run.round + 1} is next`] : ['See how it ended'];
+    openReport(this, battle, { result, title, sub, button, after: () => phase === 'next' ? this.next('mend') : this.finale() });
   },
   next(how) { R.nextRound(this.run); this.save(); this.go(new Bench(this, how)); this.scout(); },
 

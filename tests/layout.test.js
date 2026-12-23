@@ -40,4 +40,5 @@ test('the racks in battle show everything that is packed, and no slot is smaller
   }
   assert.ok(slotFor([{ w: 7, h: 2 }]) > slotFor([{ w: COLS, h: ROWS }]));
   assert.equal(slotFor([{ w: 7, h: 2 }, { w: COLS, h: ROWS }]), slotFor([{ w: COLS, h: ROWS }]), 'both sides use the same size');
+  assert.equal(slotFor([{ w: 7, h: 2 }, { w: COLS, h: ROWS }], { w: 360, h: 350, cell: 60 }), 40, 'the report has a room of its own for each pack');
 });

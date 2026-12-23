@@ -40,5 +40,5 @@ export function used(items) {
   const x = cells.map(c => c.x), y = cells.map(c => c.y), x0 = Math.min(...x), y0 = Math.min(...y);
   return { x0, y0, w: Math.max(...x) - x0 + 1, h: Math.max(...y) - y0 + 1 };
 }
-/** The largest slot, in pixels, with which both packs fit into their corners. An item looks as big on one side as on the other. */
-export const slotFor = parts => Math.floor(Math.min(RACK.cell, ...parts.flatMap(p => [RACK.w / p.w, RACK.h / p.h])));
+/** The largest slot, in pixels, with which both packs fit into the room there is for each. An item looks as big on one side as on the other. */
+export const slotFor = (parts, room = RACK) => Math.floor(Math.min(room.cell, ...parts.flatMap(p => [room.w / p.w, room.h / p.h])));

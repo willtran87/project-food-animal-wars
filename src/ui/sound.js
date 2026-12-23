@@ -66,6 +66,7 @@ const FX = {
   rip: () => { for (let i = 0; i < 13; i++) noise(.075, 1500 + i * 190 + Math.random() * 500, .2 + .02 * i, .9, i * .034 + Math.random() * .012); },
   tape: () => { noise(.05, 2900, .22, 2.2); noise(.03, 900, .2, 1, .03); },
   stamp: () => { noise(.07, 300, .55); tone('triangle', 130, 70, .09, .3); },
+  burn: () => { for (let i = 0; i < 9; i++) noise(.05, 700 + Math.random() * 2400, .22 - i * .015, 1.6, i * .055 + Math.random() * .03); },
   rustle: () => { noise(.06, 2300, .1, 1.1); noise(.07, 3100, .08, 1.3, .05); },
   gulp: () => { tone('sine', 300, 130, .1, .2); tone('sine', 170, 330, .07, .12, .1); },
 };

@@ -6,7 +6,7 @@
 .waiting { display: grid; place-content: center; background: #0b1014; box-shadow: 0 0 0 100vmax #0b1014; }
 .battle.mech { background: none; image-rendering: auto; }
 .mech .night { inset: -50vh -50vw; background: radial-gradient(closest-side, transparent 55%, #7a1a1266); }
-.mech, .deck, .mech button, .deck button, .fighting .modal :is(h2, h3, button) { font-family: "Barlow Semi Condensed", sans-serif; }
+.mech, .deck, .mech button, .deck button, .fighting .modal:not(:has(.paper)) :is(h2, h3, button) { font-family: "Barlow Semi Condensed", sans-serif; }
 
 /* the lamps in the roof would otherwise shine through the names */
 .battle.mech::before { content: ""; position: absolute; inset: 0 -50vw auto; height: 170px; background: linear-gradient(#0b1014c4, #0b1014a6 45%, transparent); transition: opacity .35s; }
@@ -71,7 +71,7 @@
 .frames { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
 .deck .frames button { font-size: 21px; padding-inline: 6px; white-space: nowrap; }
 .pickers legend { text-shadow: 0 0 4px #0b1014, 0 0 10px #0b1014, 0 1px 2px #0b1014; padding: 0 0 7px; font-size: 19px; font-weight: 600; text-align: left; }
-.fighting .modal h2 { font-weight: 600; font-size: 34px; margin-bottom: 14px; }
-.fighting .modal h3 { font-weight: 600; font-size: 22px; margin-bottom: 6px; }
+.fighting .modal:not(:has(.paper)) h2 { font-weight: 600; font-size: 34px; margin-bottom: 14px; }
+.fighting .modal:not(:has(.paper)) h3 { font-weight: 600; font-size: 22px; margin-bottom: 6px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; }
 .two .report { grid-template-columns: 1fr; padding: 0; }

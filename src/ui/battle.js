@@ -333,7 +333,8 @@ export class Battle {
   }
 
   /** Per-item results for one side, strongest first. */
-  report(i) {
+  /** What the items of one side did, most first. w, h, most: room for a picture, and the largest size of a slot in it. */
+  report(i, w = 60, high = 44, most = 30) {
     const units = this.fight.sides[i].units.filter(u => !isBag(u.it));
     const score = u => u.stat.dealt + u.stat.healed + u.stat.armor + u.stat.prevented;
     const rows = units.filter(score).sort((a, b) => score(b) - score(a));
@@ -341,8 +342,8 @@ export class Battle {
     const seg = (cls, v) => v > 0 && h(`i.${cls}`, { style: `width:${v / top * 100}%`, title: `${v}` });
     return h('div.report', ...rows.map(u => {
       const s = shape(u.def.id), st = u.stat;
-      const words = [st.dealt && `${st.dealt} damage`, st.healed && `${st.healed} healed`, st.armor && `${st.armor} armor`, st.prevented && `${st.prevented} stopped`].filter(Boolean).join(', ');
-      return h('div.rep', h('div.pic', itemImg(u.def.id, 0, Math.min(30, 60 / s.w, 44 / s.h))),
+      const words = [st.dealt && `${st.dealt} damage`, st.healed && `${st.healed} healed`, st.armor && `${st.armor} armor`, st.prevented && `${st.prevented} stopped`].filter(Boolean).map(w => w.replace(' ', '\u00a0')).join(', ');
+      return h('div.rep', h('div.pic', itemImg(u.def.id, 0, Math.min(most, w / s.w, high / s.h))),
         h('div', h('div.line', h('span', u.def.name), h('b', words)), h('div.meter', seg('dealt', st.dealt), seg('healed', st.healed), seg('armored', st.armor + st.prevented))));
     }), !rows.length && h('p', 'Nothing here had an effect.'));
   }

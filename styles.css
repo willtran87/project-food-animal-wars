@@ -416,11 +416,6 @@ input[type=range] { width: 260px; accent-color: var(--amber); }
 .controls button:hover { background: #4b6266; }
 .controls button[aria-pressed=true] { background: var(--paper); color: var(--ink); }
 
-.result h2 { font-size: 72px; }
-.result.lost h2 { color: #f0774a; }
-.result.won h2 { color: #ffcb5c; }
-.result > p { font-size: 21px; margin: 2px 0 16px; }
-.res-body { height: 372px; overflow-y: auto; margin-bottom: 18px; scrollbar-color: #6b8285 transparent; }
 .report { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px; padding-right: 12px; }
 .rep { display: grid; grid-template-columns: 66px 1fr; align-items: center; height: 54px; }
 .rep .pic { display: grid; place-content: center; }

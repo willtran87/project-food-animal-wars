@@ -1,7 +1,6 @@
 // The end of a run, on the stage of theatre.js. A full ration card gets a curtain call with flowers; a lost run leaves the pilot
 // folded over under the last lamp.
 import { CLASSES } from '../data/items.js';
-import { FRAME } from '../data/poses.js';
 import { isBag, relations, shape } from '../core/grid.js';
 import * as R from '../core/run.js';
 import { boxOf, card, h, hideTip, showTip, tastes } from './dom.js';
@@ -9,9 +8,10 @@ import { itemImg, socketSpot, tiled } from './art.js';
 import { rationCard } from './bench.js';
 import { wires } from './links.js';
 import { sfx } from './sound.js';
-import { Show, Puppet, canvas, layer } from './theatre.js';
+import { Show, canvas, layer } from './theatre.js';
+import { Soloist } from './soloist.js';
 
-const CELL = 42, FLOOR = 648, MIDDLE = 800, ROOM = 460; // the pilot stands between the two boards
+const CELL = 42, MIDDLE = 800; // the pilot stands between the two boards
 const SIGN = { won: 'Ten wins', done: 'Last pilot standing', lost: 'Out of cores' };
 const COLOURS = ['#ffd35f', '#efe3c2', '#e47a38', '#b7342a', '#8fbbab'];
 const FLOWERS = [['rose', 602, 652, 74], ['posy', 1004, 646, -68], ['carrots', 690, 664, 98], ['posy', 486, 648, 62], ['rose', 912, 668, -84], ['carrots', 1118, 650, -104], ['rose', 372, 656, 81], ['posy', 1238, 654, -77]]; // where they come to lie
@@ -33,47 +33,6 @@ function sign(text, wide) {
     el.style.cssText = `left:${mid - 80 * k}px;top:${137 - 145 * k}px;width:${160 * k}px;--i:${i++}`;
     return [el];
   });
-}
-
-/** A pilot whose card can be folded at the waist, towards the audience. */
-class Soloist {
-  constructor(id) {
-    this.pup = new Puppet(id);
-    const { box } = this.pup, k = Math.min(1.9, ROOM / (box.x1 - box.x0), 372 / (box.y1 - box.y0)), size = FRAME * k;
-    this.crease = Math.round(FRAME * 2 * (box.y0 + (box.y1 - box.y0) * .54) / FRAME);
-    const at = `left:${MIDDLE - (box.x0 + box.x1) / 2 * k}px;top:${FLOOR - box.y1 * k}px;width:${size}px`;
-    this.halves = [0, 1].map(() => { const [el, g] = canvas(FRAME * 2); el.style.cssText = `${at};transform-origin:50% ${this.crease / FRAME * 50}%`; return { el, g }; });
-    this.el = h('div.soloist', { 'aria-hidden': 'true' }, h('i.base'), ...this.halves.map(p => p.el));
-    this.show('idle0');
-  }
-  /** The pictures with closed eyes and raised arms. */
-  async learn() {
-    const pic = Object.assign(new Image(), { src: `assets/pilots/${this.pup.id}-bench.webp` });
-    await pic.decode();
-    this.pup.view.moods = pic;
-    for (const pose of ['cheer0', 'cheer1', 'blink', 'sleep0', 'idle0']) this.pup.show(pose);
-    this.key = '';
-  }
-  /** deg: how far it is folded. The flap turns out of the light, and the print is worn off along the crease. */
-  show(pose, deg = 0) {
-    const key = `${pose} ${deg > 0}`, n = FRAME * 2, y = this.crease, { style } = this.halves[1].el;
-    style.transform = deg ? `perspective(560px) rotateX(${-deg}deg)` : '';
-    style.filter = deg ? `brightness(${(1 - deg / 460).toFixed(2)})` : '';
-    if (this.key === key) return;
-    this.key = key;
-    this.pup.show(pose);
-    this.halves.forEach(({ g }, i) => {
-      g.clearRect(0, 0, n, n);
-      if (i) g.drawImage(this.pup.el, 0, 0, n, y + 1, 0, 0, n, y + 1); else g.drawImage(this.pup.el, 0, y, n, n - y, 0, y, n, n - y);
-      if (!deg) return;
-      g.globalCompositeOperation = 'source-atop';
-      const shade = g.createLinearGradient(0, y, 0, i ? y - 150 : y + 90);
-      shade.addColorStop(0, i ? '#0f1a1d00' : '#0f1a1d9e'); shade.addColorStop(1, i ? '#0f1a1d3d' : '#0f1a1d00');
-      g.fillStyle = shade; g.fillRect(0, 0, n, n);
-      g.fillStyle = '#efe3c28c'; g.fillRect(0, i ? y - 3 : y, n, i ? 4 : 2);
-      g.globalCompositeOperation = 'source-over';
-    });
-  }
 }
 
 /** The last pack, as it was packed, with its links. */
