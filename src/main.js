@@ -7,6 +7,7 @@ import { Bench, rationCard } from './ui/bench.js';
 import { Battle } from './ui/battle.js';
 import { Title, loadTitle } from './ui/title.js';
 import { Finale } from './ui/finale.js';
+import { tear } from './ui/tear.js';
 import { openManual } from './ui/panels.js';
 import { setVolume, sfx } from './ui/sound.js';
 import { setMusic } from './ui/music.js';
@@ -44,6 +45,7 @@ const app = {
     run.phase = 'fight';
     this.save();
     this.mine = R.buildOf(run);
+    this.rip = this.screen instanceof Bench && !this.settings.still ? tear(this.screen.el) : null;
     this.go(new Muster(this.mine, opponent(run), (run.seed * 31 + run.round * 977) >>> 0));
   },
   /** Fetch the mechs for the coming fight while the player is still packing. */
@@ -59,10 +61,10 @@ const app = {
     const tabs = h('div.tabs', { role: 'tablist' }, ...Object.keys(views).map(n => h('button', { role: 'tab', onclick: () => open(n) }, n)));
     const open = n => { [...tabs.children].forEach(b => b.setAttribute('aria-selected', b.textContent === n)); body.replaceChildren(views[n]()); };
     const shut = modal(h(`div.result.${result === 1 ? 'lost' : 'won'}`, h('h2', title), h('p', sub), rationCard(run), tabs, body,
-      h('button.go', { onclick: () => { sfx('click'); shut(); phase === 'next' ? this.next() : this.finale(); } }, phase === 'next' ? 'Back to the bench' : 'See how it ended')), { close: false, wide: true });
+      h('button.go', { onclick: () => { sfx('click'); shut(); phase === 'next' ? this.next('mend') : this.finale(); } }, phase === 'next' ? 'Back to the bench' : 'See how it ended')), { close: false, wide: true });
     open('Your gear');
   },
-  next() { R.nextRound(this.run); this.save(); this.go(new Bench(this)); this.scout(); },
+  next(how) { R.nextRound(this.run); this.save(); this.go(new Bench(this, how)); this.scout(); },
 
   finale() { this.go(new Finale(this)); },
   abandon() { this.run = null; write(SAVE, null); this.title(); },
@@ -83,7 +85,8 @@ class Muster {
       Kind = t.Showdown;
     } catch (e) { console.error('Playing without 3D mechs.', e); }
     clearTimeout(slow); stop?.();
-    if (app.screen === this) app.go(new Kind(app, this.foe, this.seed, b => app.settle(b)));
+    if (app.screen === this) { app.go(new Kind(app, this.foe, this.seed, b => app.settle(b))); app.rip?.open(); } else app.rip?.drop();
+    app.rip = null;
   }
   unmount() { this.el?.remove(); }
 }
@@ -95,7 +98,7 @@ setMusic(app.settings.music);
 Promise.all([loadArt(), loadTitle(), document.fonts.load('20px "Jersey 10"'), document.fonts.load('16px "Barlow Semi Condensed"')])
   .then(() => {
     document.getElementById('boot')?.remove(); app.title();
-    for (const k of ['backdrops/shop', 'backdrops/shop-mill', ...['awning', 'sign', 'restock', 'tag', 'half', 'salvage', 'sheet', 'memo', 'leaf', 'pennants', 'stub', 'foot', 'ham', 'garlic', 'chilli'].map(n => `title/${n}`)]) new Image().src = `assets/${k}.webp`; // ready before the first shop opens
+    for (const k of ['backdrops/shop', 'backdrops/shop-mill', ...['awning', 'sign', 'restock', 'tag', 'half', 'salvage', 'sheet', 'memo', 'leaf', 'pennants', 'stub', 'foot', 'ham', 'garlic', 'chilli', 'bubble', 'moods', 'wins', 'won', 'butterfly', 'sold', 'plaster'].map(n => `title/${n}`)]) new Image().src = `assets/${k}.webp`; // ready before the first shop opens
   })
   .catch(e => { document.getElementById('boot').textContent = `${e.message}. Start a local server in this folder and reload.`; });
 if (new URLSearchParams(location.search).has('debug')) window.app = app;

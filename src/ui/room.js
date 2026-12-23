@@ -6,6 +6,7 @@ import { shape } from '../core/grid.js';
 import { sfx } from './sound.js';
 import { toss } from './flight.js';
 import { Rat } from './rat.js';
+import { Butterfly } from './shop.js';
 
 const RAIL = 252, FOOD = { ham: 752, garlic: 806, chilli: 862 }; // where the hooks are
 const MILL = { x: 1086, y: 676, w: 236, turns: 8 }, MOUTH = { x: 1204, y: 708 }, SPOUT = { x: 1204, y: 846 }, FLOOR = 872;
@@ -33,7 +34,8 @@ const CUT = `<svg width="0" height="0" style="position:absolute"><filter id="cut
 <feGaussianBlur in="solid" stdDeviation="2.3"/><feComponentTransfer result="wide"><feFuncA type="linear" slope="14" intercept="-.8"/></feComponentTransfer>
 <feFlood flood-color="#f6ecd0"/><feComposite in2="wide" operator="in" result="card"/><feFlood flood-color="#8d7a55"/><feComposite in2="wide" operator="in"/><feOffset dx="1.2" dy="1.8" result="edge"/>
 <feFlood flood-color="#0a1416" flood-opacity=".62"/><feComposite in2="wide" operator="in"/><feGaussianBlur stdDeviation="2"/><feOffset dx="4" dy="5" result="shadow"/>
-<feMerge><feMergeNode in="shadow"/><feMergeNode in="edge"/><feMergeNode in="card"/><feMergeNode in="print"/></feMerge></filter></svg>`;
+<feMerge><feMergeNode in="shadow"/><feMergeNode in="edge"/><feMergeNode in="card"/><feMergeNode in="print"/></feMerge></filter>
+<filter id="ink"><feTurbulence type="fractalNoise" baseFrequency=".35" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -7 4.6" result="worn"/><feComposite in="SourceGraphic" in2="worn" operator="in"/></filter></svg>`; // ink: the stamp has not taken everywhere
 
 export class Room {
   /** @param still says whether motion is reduced */
@@ -49,7 +51,8 @@ export class Room {
     this.el.insertAdjacentHTML('afterbegin', CUT);
     this.maw = h('div.maw'); this.air = h('canvas.air');
     this.rat = new Rat(this); this.bite = null; // bite: what else happens when the rollers catch something
-    this.front = h('div.front', { 'aria-hidden': 'true' }, ...this.rat.view, this.maw, this.air);
+    this.butterfly = new Butterfly();
+    this.front = h('div.front', { 'aria-hidden': 'true' }, ...this.rat.view, this.maw, this.air, this.butterfly.el);
     this.puff = h('canvas', { width: 32, height: 32 }); // one soft cloud, for dust
     const g = this.puff.getContext('2d'), soft = g.createRadialGradient(16, 16, 0, 16, 16, 16);
     soft.addColorStop(0, '#d8c39a'); soft.addColorStop(.45, '#d8c39a80'); soft.addColorStop(1, '#d8c39a00'); g.fillStyle = soft; g.fillRect(0, 0, 32, 32);
@@ -82,10 +85,13 @@ export class Room {
   later(ms, fn) { this.due.push({ at: this.t + ms / 1000, fn }); }
 
   /** @param want how the grinder is used: 0 not, 1 looked at, 2 gear is in hand, 3 gear is held over it */
-  tick(dt, want) {
+  tick(dt, want, mouse) {
     dt = Math.min(dt, .05); this.t += dt;
     const still = this.still(), on = this.t < this.busy;
-    this.due = this.due.filter(d => this.t < d.at || void d.fn());
+    const now = this.due.filter(d => this.t >= d.at);
+    this.due = this.due.filter(d => this.t < d.at);
+    now.forEach(d => d.fn()); // which may call later() again
+    if (!still) this.butterfly.step(dt, mouse);
     if (still !== this.quiet) this.el.classList.toggle('still', this.quiet = still);
     for (const s of Object.values(this.swings)) { if (!still) for (let i = 0; i < 3; i++) s.step(dt / 3); s.show(still); }
     const speed = still ? 0 : on ? 210 : [0, 14, 7, 52][want], heat = on ? 1 : [0, .45, .6, 1][want]; // pictures in a second
@@ -144,9 +150,9 @@ export class Room {
         continue;
       }
       if (b.z) {
-        g.globalAlpha = Math.min(1, u * 6, (1 - u) * 2) * .9;
-        g.font = `${b.r * (.7 + u * .6)}px "Jersey 10"`; g.fillStyle = '#eef0e4'; g.strokeStyle = '#10191d'; g.lineWidth = 5; g.lineJoin = 'round';
-        const x = b.x + u * 34 + Math.sin(b.at + u * 7) * 7, y = b.y - u * 78; g.strokeText('z', x, y); g.fillText('z', x, y); g.globalAlpha = 1;
+        const s = Math.floor(b.t * 10) / 10 / b.len, x = b.x + s * 34 + Math.sin(b.at + s * 7) * 7, y = b.y - s * 78; // a letter of card, in steps
+        g.save(); g.translate(x, y); g.rotate(.22 * Math.sin(b.at + s * 9)); g.font = `${b.r * Math.min(1, s * 5, (1 - s) * 5)}px Scissor`; g.lineJoin = 'round';
+        g.fillStyle = '#0a141690'; g.fillText('Z', 3, 4); g.lineWidth = 5; g.strokeStyle = '#8d7a55'; g.strokeText('Z', 1, 1.5); g.strokeStyle = '#f6ecd0'; g.strokeText('Z', 0, 0); g.fillStyle = '#5d938a'; g.fillText('Z', 0, 0); g.restore();
         continue;
       }
       if (b.paper) { // falls slowly, swings from side to side and shows its two sides in turn; like all paper here it moves in steps and doesn't fade

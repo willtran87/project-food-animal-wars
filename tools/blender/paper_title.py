@@ -930,7 +930,7 @@ def stub(m, line):
     return fn
 
 
-def sheet():
+def clipped():
     """The pilot's numbers, under the clamp of the clipboard."""
     slab(36, 566, 340, 874, -.05, 'creamD')
     card([(29, 560), (334, 559), (335, 846), (314, 868), (28, 869)], 0, 'cream', .05, .8)
@@ -944,7 +944,7 @@ def memo():
     tape(800, 9, 74, 22, 3, .07, 'cream')
 
 
-def leaf():
+def gear_card():
     """Sheet for the cards that tell about gear. The page stretches it from its middle."""
     slab(652, 12, 958, 262, -.05, 'creamD', amp=.5)
     card([(645, 6), (930, 5), (951, 27), (951, 255), (645, 255)], 0, 'cream', .05, .5)
@@ -995,6 +995,107 @@ def chilli():
         disc(800 + way * 4, y + 2, 4.2, .10, 'teal2', .03, 12)
 
 
+def bubble():
+    """What a pilot thinks. Its tail points down to the left."""
+    pts = [(800 + 42 * math.cos(a) * (1 + .05 * math.cos(4 * a)), 40 + 32 * math.sin(a) * (1 + .05 * math.cos(4 * a))) for a in (math.tau * i / 40 for i in range(40))]
+    i = min(range(40), key=lambda k: math.dist(pts[k], (776, 66)))
+    pts[i - 1:i + 2] = [pts[i - 2], (764, 92), pts[i + 2]] if pts[i - 2][0] > pts[i + 2][0] else [pts[i - 2], (764, 92), pts[i + 2]]
+    card(pts, 0, 'cream', .05, .3)
+
+
+def rounded(cx, cy, r, n, inner, start=-90):
+    return [(cx + (r if k % 2 == 0 else r * inner) * math.cos(math.radians(start + 180 * k / n)), cy + (r if k % 2 == 0 else r * inner) * math.sin(math.radians(start + 180 * k / n))) for k in range(2 * n)]
+
+
+def heart_of(x, y, k):
+    return [(x + k * 16 * math.sin(t) ** 3, y - k * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))) for t in (math.tau * i / 36 for i in range(36))]
+
+
+MOODS = 7
+def moods():
+    """The signs for the bubble: heart, star, alarm, no scrap, sweat, tune, hunger. Each 60 wide."""
+    at = lambda i: 620 + i * 60
+    x = at(0)
+    card(heart_of(x, 28, 1.25), 0, 'redD', .03, 0), card(heart_of(x, 28, 1.02), .04, 'red', .03, 0)
+    card([(x - 12, 22), (x - 9, 15), (x - 5, 14), (x - 8, 19), (x - 9, 25)], .08, 'cream', .01, 0)
+    x = at(1)
+    card(rounded(x, 30, 24, 5, .5), 0, 'orange', .03, .2), card(rounded(x, 30, 18, 5, .52), .04, 'butter', .03, .2)
+    x = at(2)
+    for q in ([(x - 7, 6), (x + 7, 6), (x + 4.5, 34), (x - 4.5, 34)], [(x + 6 * math.cos(math.tau * i / 14), 45 + 6 * math.sin(math.tau * i / 14)) for i in range(14)]):
+        card(wider(q, 2.6), 0, 'redD', .03, 0), card(q, .04, 'orange', .03, 0)
+    x = at(3)
+    card(rounded(x, 29, 19, 8, .8, 0), 0, 'kraft', .04, 0), disc(x, 29, 7, .05, 'cream', .02, 18)
+    for s in (-1, 1):
+        strip((x - 19 * s, 11), (x + 19 * s, 47), 6.5, .09 + .02 * s, 'red', .03, .3)
+    x = at(4)
+    for dx, dy, k in ((-8, 24, 1.15), (11, 34, .8)):
+        tear = [(x + dx + k * 10 * math.cos(math.radians(d)), dy + 8 * k + k * 10 * math.sin(math.radians(d))) for d in range(-28, 209, 12)] + [(x + dx, dy - 16 * k)]
+        card(wider(tear, 2), 0, 'teal1', .03, 0), card(tear, .04, 'teal4', .03, 0), disc(x + dx - 3 * k, dy + 9 * k, 2.6 * k, .08, 'cream', .01, 10)
+    x = at(5)
+    oval = lambda cx, cy: [(cx + 8.5 * math.cos(a) + 2 * math.sin(a), cy + 6 * math.sin(a) - 2.6 * math.cos(a)) for a in (math.tau * i / 20 for i in range(20))]
+    for q in (oval(x - 11, 44), oval(x + 13, 40), [(x - 6, 43), (x - 6, 14), (x + 22, 8), (x + 22, 39), (x + 17.5, 40), (x + 17.5, 20), (x - 1.5, 24), (x - 1.5, 43)]):
+        card(q, .02, 'teal2', .04, 0)
+    x = at(6)
+    meat, bone = loop([(-15, 20), (-4, 9), (11, 11), (17, 23), (11, 35), (0, 39), (-12, 33)], x + 3, 0), loop([(-8, 33), (-14, 41), (-21, 41), (-22, 47), (-17, 48), (-16, 53), (-10, 51), (-9, 44), (-2, 37)], x, 0)
+    card(bone, 0, 'cream', .03, 0), card(wider(bone, 1.5), -.02, 'kraft', .02, 0), card(meat, .04, 'rust', .04, 0)
+    card(loop([(-8, 20), (0, 13), (9, 15), (4, 19), (-3, 23)], x + 3, 0), .09, 'orange', .02, 0)
+
+
+SAG, FLAGS = 15, 10  # repeated in src/ui/shop.js
+def flag_at(i, w=240):
+    """The middle of the top edge of a flag, and how far it leans."""
+    t = (i + .5) / FLAGS
+    return 680 + w * t, 8 + SAG * 4 * t * (1 - t), math.degrees(math.atan(SAG * 4 * (1 - 2 * t) / w))
+
+
+def wins():
+    """Ten flags on a string, one for every win that is still to come."""
+    thread([(676 + i * 248 / 24, 8 + SAG * 4 * (i / 24) * (1 - i / 24)) for i in range(25)], .05, 1.3)
+    for i in range(FLAGS):
+        x, y, lean = flag_at(i)
+        c, s = math.cos(math.radians(lean)), math.sin(math.radians(lean))
+        card([(x + a * c - b * s, y + a * s + b * c) for a, b in ((-10, 0), (10, 0), (0, 25))], .01 * (i % 2), 'kraftD' if i % 2 else 'kraft', .03, .2)
+
+
+def won():
+    """A flag for a win, in three colours."""
+    for i, (m, star) in enumerate((('red', 'butter'), ('butter', 'red'), ('teal3', 'cream'))):
+        x = 760 + i * 40
+        card([(x - 12, 6), (x + 12, 6), (x, 36)], 0, 'cream', .03, .2), card([(x - 9.4, 7.5), (x + 9.4, 7.5), (x, 31)], .04, m, .03, .2)
+        card(rounded(x, 14.5, 5.6, 5, .5), .08, star, .02, 0)
+
+
+def butterfly():
+    """Wings open, half shut, shut."""
+    for i, k in enumerate((1, .62, .22)):
+        x = 760 + i * 80 - 40
+        for s in (-1, 1):
+            top = loop([(2, 26), (12, 8), (30, 5), (33, 15), (22, 28), (6, 31)], 0, 0)
+            low = loop([(3, 30), (17, 29), (25, 38), (18, 48), (8, 43)], 0, 0)
+            put = lambda pts, g=0: [(x + s * a * k, b) for a, b in (wider(pts, g) if g else pts)]
+            card(put(low), .02, 'creamD', .03, 0), card(put(top), .05, 'cream', .03, 0)
+            card(put(top, -4.5), .08, 'butter', .02, 0), card(put(low, -4.5), .05, 'orange', .02, 0)
+            if k > .3:
+                disc(x + s * 23 * k, 14, 3.4 * k, .11, 'rust', .01, 12)
+        card(loop([(-3, 18), (0, 14), (3, 18), (3.4, 34), (0, 46), (-3.4, 34)], x, 0), .13, 'kraftD', .05, 0)
+        for s in (-1, 1):
+            strip((x + s, 17), (x + s * 9, 5), 1.6, .12, 'kraftD', .02, 0)
+
+
+def sold():
+    """Lies on the shelf where something stood."""
+    card([(738, 8), (860, 5), (862, 47), (740, 50)], 0, 'creamD', .05, .6)
+    a = [(745, 14), (853, 11), (855, 41), (747, 44)]
+    card([a, wider(a, -2.2)], .045, 'rust', .02, .2)
+
+
+def plaster():
+    """Tape that holds a torn shop together."""
+    tape(800, 28, 116, 34, 0, 0, 'butter')
+    for i in range(3):
+        strip((752, 18 + i * 10), (848, 18 + i * 10), .8, .02, 'amber', .005, 0)
+
+
 # name: model, the pixels it covers, how high it floats over what is behind it (0: no shadow), ink line
 VIEW = (-40, -30, 1640, 930)
 LAYERS = {
@@ -1016,8 +1117,10 @@ LAYERS = {
     'burst': (burst, (700, 0, 900, 100), 2, 0), 'note': (note, (710, 0, 890, 74), 3, 0), 'wave': (wave, (665, 0, 935, 84), 3, 0), 'drop': (drop, (782, 0, 820, 48), 3, 0), 'bolt': (bolt, (680, 0, 920, 104), 3, 0),
     'zeppelin': (zeppelin, (510, 0, 1090, 244), 8, 1), 'gull': (gull, (635, 0, 965, 100), 5, 1),
     'awning': (awning, (908, -10, 1612, 72), 9, 1), 'sign': (plate(214, 98, 'rust', 'cream'), (680, -6, 920, 114), 10, 1), 'restock': (plate(222, 84, 'teal3', 'cream'), (676, -6, 924, 100), 10, 1),
-    'half': (stub('rust', 'cream'), (742, -4, 862, 60), 6, 1), 'salvage': (stub('amber', 'redD'), (742, -4, 862, 60), 6, 1), 'leaf': (leaf, (636, -4, 972, 276), 8, 1), 'pennants': (pennants, (650, -2, 950, 58), 5, 1),
-    'sheet': (sheet, (16, 548, 356, 888), 8, 1), 'memo': (memo, (676, -10, 924, 150), 7, 1),
+    'half': (stub('rust', 'cream'), (742, -4, 862, 60), 6, 1), 'salvage': (stub('amber', 'redD'), (742, -4, 862, 60), 6, 1), 'leaf': (gear_card, (636, -4, 972, 276), 8, 1), 'pennants': (pennants, (650, -2, 950, 58), 5, 1),
+    'sheet': (clipped, (16, 548, 356, 888), 8, 1), 'memo': (memo, (676, -10, 924, 150), 7, 1),
+    'bubble': (bubble, (744, 0, 856, 104), 6, 1), 'moods': (moods, (590, 0, 1010, 60), 2, 0), 'wins': (wins, (670, 0, 930, 56), 4, 1), 'won': (won, (740, 0, 860, 44), 4, 1),
+    'butterfly': (butterfly, (680, 0, 920, 56), 4, 1), 'sold': (sold, (728, -4, 872, 62), 5, 1), 'plaster': (plaster, (734, 0, 866, 56), 3, 0),
     'ham': (ham, (750, 0, 850, 160), 6, 1), 'garlic': (garlic, (750, 0, 850, 160), 6, 1), 'chilli': (chilli, (750, 0, 850, 160), 6, 1),
     'rose': (rose, (740, 0, 870, 150), 6, 1), 'carrots': (carrots, (740, 0, 870, 150), 6, 1), 'posy': (posy, (735, 0, 865, 150), 6, 1),
 }
@@ -1046,26 +1149,24 @@ def shifted(a, dx, dy):
 
 INK = (.075, .105, .105)
 SOFT = {'rays': .62, 'clouds': .62, 'panel': .75}  # large sheets that lie at the back or are only seen moving: smaller pictures, so the page is ready sooner
-if __name__ == '__main__':
-    only = opt('--only')
-    names = [n for n in LAYERS if not only or any(n == o or (o.endswith('*') and n.startswith(o[:-1])) for o in only.split(','))]
-    full = float(opt('--scale', 2))
-    to = opt('--out', os.path.join(ROOT, 'assets', 'title'))
+def make(layers, to, names=None, full=2, samples=64):
+    """Renders these sheets into a folder, each with its shadow and ink line."""
+    names = names or list(layers)
     os.makedirs(to, exist_ok=True)
     raw = os.path.join(bpy.app.tempdir, 'layer.png')
     parts = {}
     for n in names:
         parts[n] = kit.begin(n, 'title.')
-        LAYERS[n][0]()
+        layers[n][0]()
     cam = pixel.stage()
     for name, e, soft in (('key', 3.3, 6), ('rim', .35, 20), ('kick', .5, 25)):
         L = bpy.data.objects['stage.' + name].data
         L.energy, L.angle = e, math.radians(soft)
     bpy.context.scene.cycles.adaptive_threshold = .03
-    bpy.context.scene['samples'] = int(opt('--samples', 64))
+    bpy.context.scene['samples'] = samples
     total = 0
     for n in names:
-        _, (x0, y0, x1, y1), lift, line = LAYERS[n]
+        _, (x0, y0, x1, y1), lift, line = layers[n]
         for o, root in parts.items():
             for ob in root.children_recursive:
                 ob.hide_render = o != n
@@ -1091,3 +1192,9 @@ if __name__ == '__main__':
         total += size
         print('SHOT', n, size // 1024, 'KB', flush=True)
     print('TITLE', len(names), total // 1024, 'KB')
+
+
+if __name__ == '__main__':
+    only = opt('--only')
+    names = [n for n in LAYERS if not only or any(n == o or (o.endswith('*') and n.startswith(o[:-1])) for o in only.split(','))]
+    make(LAYERS, opt('--out', os.path.join(ROOT, 'assets', 'title')), names, float(opt('--scale', 2)), int(opt('--samples', 64)))

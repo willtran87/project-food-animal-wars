@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { Troupe } from '../src/ui/dance.js';
 import { ITEMS, CLASSES } from '../src/data/items.js';
+import { WINS } from '../src/core/run.js';
 import { TUNE, CHORDS, LOOP, bars, record } from '../src/ui/band.js';
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
@@ -31,6 +32,20 @@ test('the shop can write every name on its shelves in cut letters', () => {
   assert.ok(cut.size > 45, `only ${cut.size} letters found`); // small letters are the capitals, smaller
   const names = [...Object.values(ITEMS), ...Object.values(CLASSES)].map(d => d.name).join('').replaceAll('\'', '’') + '0123456789/%×Held'; // both apostrophes share one shape
   assert.deepEqual([...new Set(names)].filter(c => c !== ' ' && !cut.has(c) && !cut.has(c.toUpperCase())), []);
+});
+
+test('the script that cuts the sheets has no two things of one name', () => {
+  const names = [...read('tools/blender/paper_title.py').matchAll(/^def (\w+)\(/gm)].map(m => m[1]);
+  assert.ok(names.length > 50);
+  assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), []);
+});
+
+test('flags and thoughts lie where their pictures were cut', () => {
+  const py = read('tools/blender/paper_title.py'), js = read('src/ui/shop.js'), number = (s, name) => +s.match(new RegExp(`\\b${name} = (\\d+)`))?.[1];
+  const [, sag, flags] = py.match(/^SAG, FLAGS = (\d+), (\d+)/m), wide = py.match(/^def flag_at\(i, w=(\d+)\)/m)[1];
+  assert.deepEqual([number(js, 'SAG'), number(js, 'FLAGS'), number(js, 'WIDE')], [+sag, +flags, +wide]);
+  assert.equal(+flags, WINS);
+  assert.equal(read('src/ui/standee.js').match(/const MOODS = \[(.+)\]/)[1].split(',').length, number(py, 'MOODS'));
 });
 
 test('the pilots dance each in their own time', () => {

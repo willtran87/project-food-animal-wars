@@ -27,7 +27,7 @@
 .reroll small { max-width: 176px; font-size: 15px; line-height: .95; text-wrap: balance; }
 
 /* ---- shelves */
-.odds { left: 950px; top: 55px; width: 300px; height: 60px; padding: 0 5px; gap: 0; background: url(assets/title/pennants.webp) 0 0 / 100% 100%; }
+.odds { z-index: 1; left: 950px; top: 55px; width: 300px; height: 60px; padding: 0 5px; gap: 0; background: url(assets/title/pennants.webp) 0 0 / 100% 100%; }
 .odds span { place-content: start center; padding: 15px 0 0; background: none; box-shadow: none; color: #1f1510; font: 17px/1 "Scissor"; }
 .odds .no { opacity: .45; }
 .offer .pic img { filter: url(#cut-card); }
@@ -52,6 +52,9 @@
 .standee { position: relative; width: 330px; height: 330px; }
 .standee .foot { position: absolute; left: 40px; top: 272px; width: 250px; height: 48px; background: url(assets/title/foot.webp) 0 0 / 100% 100%; }
 .standee .stick { transform-origin: 50% 292px; }
+.standee .bubble { position: absolute; left: 196px; top: -34px; width: 112px; height: 104px; background: url(assets/title/bubble.webp) 0 0 / 100% 100%; transform-origin: 20px 92px; }
+.standee .bubble[hidden] { display: none; }
+.standee .bubble i { position: absolute; left: 29px; top: 12px; width: 54px; height: 54px; background: url(assets/title/moods.webp) 0 0 / 700% 100%; }
 .standee canvas { position: absolute; display: block; pointer-events: auto; cursor: pointer; }
 
 /* ---- papers */
@@ -72,6 +75,53 @@
 .moves button { height: 29px; padding: 0 12px 1px; background: #f6ecd0; color: #2b1d16; border-radius: 0; box-shadow: 1px 3px 3px #0009; font: 15px/1 "Scissor"; }
 .moves button:hover:enabled { background: #ffd35f; }
 .moves button:disabled { background: #a99d7e; color: #6a5f47; box-shadow: none; }
+
+/* ---- how the run goes: src/ui/shop.js */
+.wins { position: absolute; left: 341px; top: 548px; width: 260px; height: 56px; background: url(assets/title/wins.webp) 0 0 / 100% 100%; pointer-events: none; }
+.won { position: absolute; width: 40px; height: 44px; background: url(assets/title/won.webp) 0 0 / 300% 100%; transform-origin: 50% 6px; }
+.stamp { position: absolute; right: 8px; bottom: 45px; padding: 3px 11px 4px; border: 3.5px solid; border-radius: 5px; color: #2f7d5b; font: 27px/1 "Scissor"; letter-spacing: 1px; opacity: .8; rotate: -7deg; filter: url(#ink); pointer-events: none; }
+.stamp.lost { color: #b7342a; }
+.clipboard .chips { position: relative; }
+.sold-card { position: absolute; left: 128px; bottom: 26px; width: 144px; height: 66px; display: grid; place-content: center; padding: 0 0 7px; background: url(assets/title/sold.webp) 0 0 / 100% 100%; color: #b94c2c; font: 25px/1 "Scissor"; transform: rotate(-3deg); transform-origin: 50% 90%; }
+.sold-card.fresh { animation: stand-up .42s .16s backwards; }
+@keyframes stand-up { 0%, 30% { transform: perspective(400px) rotateX(-90deg); } 60% { transform: perspective(400px) rotateX(18deg) rotate(-3deg); } 80% { transform: perspective(400px) rotateX(-8deg) rotate(-3deg); } }
+.butterfly { position: absolute; left: 0; top: 0; width: 40px; height: 28px; background: url(assets/title/butterfly.webp) 0 0 / 300% 100%; }
+
+/* ---- a new run: the shop is put up piece by piece. These use translate and scale, because the room sets transform */
+.arrive .awning { animation: from-above .34s backwards; }
+.arrive .odds { animation: unroll .3s .22s backwards; transform-origin: 50% 0; }
+.arrive .fight { animation: from-above .4s .1s backwards; }
+.arrive .reroll { animation: from-above .4s .2s backwards; }
+.arrive .hung { animation: from-above .4s .16s backwards; }
+.arrive .hung-garlic { animation-delay: .24s; }
+.arrive .hung-chilli { animation-delay: .32s; }
+.arrive :is(.sheet-paper, .clipboard) { animation: from-below .36s .08s backwards; }
+.arrive :is(.memo-paper, .advice) { animation: slap .26s .4s backwards; }
+.arrive .slips button { animation: from-right .3s .3s backwards; }
+.arrive .slips button + button { animation-delay: .4s; }
+.arrive .stand { animation: unroll-up .4s .34s backwards; transform-origin: 50% 96%; }
+.arrive .wins { animation: slap .26s .56s backwards; }
+@keyframes from-above { 0% { translate: 0 -430px; animation-timing-function: steps(4); } 60% { translate: 0 14px; animation-timing-function: steps(2); } 82% { translate: 0 -5px; animation-timing-function: steps(1); } }
+@keyframes from-below { 0% { translate: 0 350px; animation-timing-function: steps(4); } 66% { translate: 0 -10px; animation-timing-function: steps(2); } }
+@keyframes from-right { 0% { translate: 270px 0; animation-timing-function: steps(3); } 66% { translate: -9px 0; animation-timing-function: steps(2); } }
+@keyframes slap { 0% { scale: 0; animation-timing-function: steps(1); } 25% { scale: 1.25; animation-timing-function: steps(1); } 55% { scale: .95; animation-timing-function: steps(1); } 80% { scale: 1.02; animation-timing-function: steps(1); } }
+@keyframes unroll { 0% { scale: 1 0; animation-timing-function: steps(3); } 66% { scale: 1 1.15; animation-timing-function: steps(2); } }
+@keyframes unroll-up { 0% { scale: 1 0; animation-timing-function: steps(3); } 60% { scale: 1 1.12; animation-timing-function: steps(2); } 84% { scale: 1 .97; animation-timing-function: steps(1); } }
+
+/* ---- torn in two for the battle, and taped together after it: src/ui/tear.js */
+.rip { position: absolute; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
+.rip .dark { position: absolute; inset: 0; background: #0d1518; }
+.half { position: absolute; inset: 0; transform-origin: 800px 980px; will-change: transform; filter: drop-shadow(0 0 13px #000b); }
+.half .side, .half .fibre { position: absolute; inset: 0; }
+.half .fibre { background: #f3ead0 url(assets/title/leaf.webp) center / 900px 900px; }
+.half * { animation-play-state: paused !important; pointer-events: none !important; }
+.bare :is(.offer > *, .stamp, .won:last-child, .bubble) { visibility: hidden; }
+.shred { position: absolute; width: var(--w); height: calc(var(--w) * .7); background: #f3ead0; clip-path: polygon(8% 20%, 45% 0, 100% 14%, 88% 70%, 54% 100%, 0 78%); }
+.seam { position: absolute; inset: 0; fill: none; stroke: #f3ead0; stroke-width: 3; stroke-linejoin: round; }
+.seam polyline:first-child { stroke: #0a1416; stroke-width: 7; opacity: .55; }
+.plaster { position: absolute; width: 132px; height: 56px; background: url(assets/title/plaster.webp) 0 0 / 100% 100%; will-change: transform; }
+.rip ~ .waiting { z-index: 41; background: none; }
+.rip ~ .waiting p { padding: 12px 30px 14px; background: #f6ecd0; color: #2b1d16; font: 22px/1.1 "Scissor"; box-shadow: 2px 5px 8px #000a; rotate: -1.5deg; }
 
 /* ---- cards that tell about gear: a sheet with a photo glued in. In battle they stay as they are */
 :is(.bench, .theatre) ~ .tip .card { --c: #5d6b62; --r: #14727f; --e: #75459f; --l: #a8610a; --g: #b83d17; --u: #8b6f00; --mist: #6b573c;

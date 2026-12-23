@@ -8,6 +8,8 @@ import { STATUS, pct } from '../core/text.js';
 import { h, icon, rich, card, tastes, note, showTip, hideTip, hint, at, boxOf, toast, stage } from './dom.js';
 import { itemImg, itemUrl, tiled, socketSpot } from './art.js';
 import { Standee } from './standee.js';
+import { winFlags, stamp } from './shop.js';
+import { mend, MEND } from './tear.js';
 import { sfx } from './sound.js';
 import { openManual, openSettings } from './panels.js';
 import { GULP, facing, gulp, nameOf, outline, ties, touches, wires } from './links.js';
@@ -41,17 +43,19 @@ export function rationCard(run) {
 }
 
 export class Bench {
-  constructor(app) {
+  /** @param how it comes into view: 'arrive', piece by piece, or 'mend', from the two halves that the battle left */
+  constructor(app, how = 'arrive') {
+    this.how = app.settings.still ? null : how; this.hush = { arrive: 420, mend: MEND }[this.how] || 0; // until then nobody sees what happens
     this.app = app; this.run = app.run; this.drag = null; this.hover = null;
     this.past = []; this.next = []; this.now = R.layout(this.run);
     this.pilot = new Standee(this.run.cls); this.calm = 0; this.zzz = 0; this.glance = 0;
-    this.pilot.el.addEventListener('pointerdown', () => { this.react('cheer', .8); sfx('chirp', 5); }); // a pat on the back
+    this.pilot.el.addEventListener('pointerdown', () => { this.react('cheer', .8); this.pilot.say('heart'); sfx('chirp', 5); }); // a pat on the back
     this.room = new Room(() => app.settings.still);
     this.room.bite = it => { this.react('wince', .55); if (isAlive(it.id)) this.crowd('hop', 40); };
     this.body = h('div.desk');
     this.el = h('div.screen.bench', this.room.el, this.body, this.room.front);
     this.hand = new Map(); this.flights = new Map(); this.stocked = new WeakSet(); this.shelf = []; // for travel() and restock()
-    this.cash = this.run.scrap; this.cashFrom = 0; this.egg = 3;
+    this.cash = this.run.scrap; this.cashFrom = 0; this.egg = 3; this.muse = 12;
     this.down = this.down.bind(this); this.move = this.move.bind(this); this.up = this.up.bind(this);
     this.key = this.key.bind(this); this.wheel = this.wheel.bind(this); this.menu = this.menu.bind(this);
   }
@@ -61,8 +65,9 @@ export class Bench {
     addEventListener('pointermove', this.move); addEventListener('pointerup', this.up); addEventListener('pointercancel', this.up);
     addEventListener('keydown', this.key); addEventListener('wheel', this.wheel, { passive: false }); addEventListener('contextmenu', this.menu);
     this.draw();
-    if (!this.forged() && this.run.history.at(-1)?.win && this.run.phase === 'shop') this.react('cheer', 1.3);
-    this.tell();
+    if (this.how === 'mend') mend(this.el);
+    if (this.how === 'arrive') { this.el.classList.add('arrive'); sfx('rustle'); }
+    this.hush ? this.room.later(this.hush, () => this.welcome()) : this.welcome();
     let last = performance.now();
     const loop = now => {
       if (!this.el.isConnected) return;
@@ -73,12 +78,28 @@ export class Bench {
     };
     requestAnimationFrame(loop);
   }
+  welcome() {
+    const last = this.run.history.at(-1);
+    this.hush = 0;
+    if (this.how === 'arrive') this.room.later(900, () => this.el.classList.remove('arrive'));
+    if (!this.forged() && last?.win && this.run.phase === 'shop') { this.react('cheer', 1.3); this.pilot.say('star', 20); } else if (last && !last.win) this.pilot.say('sweat', 22);
+    this.tell();
+  }
+  /** After a battle its stamp comes down on the clipboard, and a win puts one more flag on the string. */
+  mark() {
+    const slam = this.body.querySelector('.stamp'), flag = this.run.history.at(-1)?.win && this.body.querySelector('.wins i:last-child'), late = this.hush + 330;
+    if (this.how !== 'mend' || !slam) return;
+    this.go(slam, { frames: [[2.7, 0], [2.7, 1], [1.7, 1], [.93, 1], [1, 1]].map(([k, o]) => ({ scale: k, opacity: o, easing: 'steps(1)' })), ms: 300 }, late);
+    this.room.later(late + 210, () => { sfx('stamp'); this.go(this.body.querySelector('.clipboard'), { frames: [0, 5, -2, 0].map(y => ({ translate: `0 ${y}px`, easing: 'steps(1)' })), ms: 220 }); });
+    if (flag) { this.go(flag, { frames: [[0, 1], [.3, 1.5], [1.5, 1.5], [.2, 1.3], [-1.2, 1.2], [.3, 1.1], [1, 1]].map(([x, y]) => ({ scale: `${x} ${y}`, easing: 'steps(1)' })), ms: 520 }, late + 260); this.room.later(late + 420, () => { const p = middle(flag); this.room.confetti(p.x, p.y, 14, { up: 170, wide: 90 }); }); }
+  }
   /** What has just been fused. Returns how many items that were. */
   forged() {
     const made = this.run.fused || [];
     this.run.fused = [];
     if (!made.length) return 0;
     sfx('fuse'); this.react('cheer', 1.1) || this.pilot.play('attack', .5);
+    this.pilot.say('star');
     made.forEach(m => { const el = this.at(m.uid); if (el) { const p = middle(el); this.room.sparks(p.x, p.y, 26); this.go(el, pop()); } });
     made.forEach(m => toast(`Fused: ${ITEMS[m.id].name}${this.run.stash.some(i => i.uid === m.uid) ? ', now in storage' : ''}`, 'gold'));
     return made.length;
@@ -115,7 +136,7 @@ export class Bench {
   // ---------------------------------------------------------------- motion
   tick(dt) {
     const d = this.drag, over = this.mouse && inBox(this.mouse, CHUTE);
-    this.room.tick(dt, d?.live && d.from !== 'shop' ? (over ? 3 : 2) : over && !d ? 1 : 0);
+    this.room.tick(dt, d?.live && d.from !== 'shop' ? (over ? 3 : 2) : over && !d ? 1 : 0, this.mouse);
     if (this.cash !== this.run.scrap && performance.now() > this.cashFrom) this.count(dt);
     if ((this.egg -= dt) < 0) this.stir();
     this.mood(dt, d?.live ? d : null, over);
@@ -123,7 +144,9 @@ export class Bench {
   /** What the pilot and the critters make of what you do. */
   mood(dt, d, over) {
     const { pilot } = this, still = this.app.settings.still, alive = d && isAlive(d.it.id), afraid = !!alive && d.from !== 'shop' && over;
+    if (afraid && !this.el.classList.contains('afraid')) pilot.say('alarm');
     this.el.classList.toggle('afraid', afraid && !still);
+    if ((this.muse -= dt) < 0) { this.muse = 16 + Math.random() * 16; if (!d && !pilot.asleep) pilot.say(['tune', 'hungry', 'heart'][Math.floor(Math.random() * 3)], 22); }
     if (alive && !still) {
       const pic = d.el.querySelector(':scope > img');
       if (pic) { pic.style.transformOrigin = `${d.ox}px ${d.oy}px`; pic.style.transform = (d.dangle ??= new Dangle()).step(d, dt, afraid); }
@@ -222,12 +245,12 @@ export class Bench {
       if (shelf[i] && shelf[i] !== o && old && !still) this.clear(old, this.bought === i);
       if (!o || this.stocked.has(o)) return;
       this.stocked.add(o);
-      const k = 55 * n++ + (shelf[i] ? 70 : 0), { rarity } = ITEMS[o.id], pic = el.querySelector('.pic'), up = a => ({ transform: `perspective(500px) rotateX(${a}deg)`, transformOrigin: '50% 100%' });
+      const k = 55 * n++ + (shelf[i] ? 70 : 0) + this.hush, { rarity } = ITEMS[o.id], pic = el.querySelector('.pic'), up = a => ({ transform: `perspective(500px) rotateX(${a}deg)`, transformOrigin: '50% 100%' });
       if (!this.go(pic, { frames: [up(-92), up(-92), { ...up(17), offset: .5 }, { ...up(-8), offset: .72 }, { ...up(3), offset: .88 }, up(0)], ms: 420 }, k)) return; // stands up like a page of a pop-up book
       room.later(k + 200, () => { sfx('drop'); const b = SHELF[i]; room.dust(b[0] + 200, b[1] - 4, 120, 4); if (rarity !== 'c' && rarity !== 'r') { const c = getComputedStyle(el).getPropertyValue('--rc'); room.sparks(b[0] + 200, b[1] - 60, rarity === 'e' ? 12 : 24, c); room.confetti(b[0] + 200, b[1] - 60, rarity === 'e' ? 8 : 16, { colours: [c, '#f6ecd0'] }); } });
       this.go(el.querySelector('.tag'), { frames: [{ transform: 'perspective(300px) rotateX(-88deg)', transformOrigin: '50% 100%' }, { transform: 'perspective(300px) rotateX(16deg)', transformOrigin: '50% 100%', offset: .7 }, { transform: 'none', transformOrigin: '50% 100%' }], ms: 240 }, k + 90);
       const flag = el.querySelector('.flag');
-      if (flag) this.go(flag, { frames: [-24, 17, -11, 7, -4, 2, 0].map(a => ({ transform: `rotate(${a}deg)`, transformOrigin: '50% 8%', easing: 'ease-in-out' })), ms: 1300 }, k + 60);
+      if (flag) this.go(flag, { frames: [-24, 17, -11, 7, -4, 2, 0].map((a, i) => ({ transform: `rotate(${a}deg) scale(${i ? 1 : 0})`, transformOrigin: '50% 8%', easing: 'ease-in-out' })), ms: 1300 }, k + 60);
       if (rarity !== 'c' && rarity !== 'r') pic.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.5)', opacity: 1, offset: .4 }, { transform: 'none', opacity: .85 }], { duration: 800, delay: k + 140, fill: 'backwards', pseudoElement: '::before' });
     });
     if (n > 1) this.glance = 1.3;
@@ -257,9 +280,9 @@ export class Bench {
     const run = this.run, was = this.seen(), old = new Map([...this.body.querySelectorAll('.offer[data-slot]')].map(el => [+el.dataset.slot, el])), rows = [...this.body.querySelectorAll('.clipboard .row b')].map(b => b.textContent), first = !this.body.firstChild;
     this.have = [...run.items, ...run.stash].map(i => i.id);
     this.body.replaceChildren(
-      h('div.stand', this.pilot.el),
+      winFlags(run.wins), h('div.stand', this.pilot.el),
       this.board(), this.hatch(), this.tray(), this.clipboard(), this.advice(),
-      h('button.fight', { onpointerdown: () => this.room.hold('fight'), onclick: () => this.app.fight() }, h('span.swing', h('b', 'Fight'), h('small', `Round ${run.round}`))),
+      h('button.fight', { onpointerdown: () => this.room.hold('fight'), onpointerenter: () => { if (!this.stats.guns) this.pilot.say('alarm'); }, onclick: () => this.app.fight() }, h('span.swing', h('b', 'Fight'), h('small', `Round ${run.round}`))),
       h('div.chute', { 'aria-label': 'Sell chute' }, h('b', 'Sell'), h('span', 'for half its price')),
       h('nav.slips', h('button', { onclick: () => openManual(run.cls) }, 'Field manual'), h('button', { onclick: () => openSettings(this.app) }, 'Settings')),
       run.swap ? this.swap() : '',
@@ -269,13 +292,14 @@ export class Bench {
     this.purse = q('.row.cash b'); this.purse.textContent = Math.round(this.cash);
     if (!first) { this.travel(was); [...this.body.querySelectorAll('.clipboard .row b')].forEach((b, i) => { if (i && b.textContent !== rows[i]) this.swell(b); }); }
     this.restock(old);
+    if (first) this.mark();
   }
 
   hatch() {
     const run = this.run, menu = run.menu;
     const slots = run.shop.map((o, i) => {
       const [x, y] = SHELF[i], place = { style: `left:${x}px;top:${y - TALL}px` };
-      if (!o) return h('div.offer.sold', { ...place, 'aria-label': 'Sold' });
+      if (!o) return h('div.offer.sold', { ...place, 'aria-label': 'Sold' }, !menu && h(`i.sold-card${this.bought === i ? '.fresh' : ''}`, 'Sold'));
       const d = ITEMS[o.id], r = laid(o.id), s = shape(o.id, r), cell = Math.min(C, 204 / s.w, TALL / s.h), price = R.priceOf(o), salvage = R.isSalvage(o.id);
       const el = h(`div.offer.r-${d.rarity}${o.held ? '.held' : ''}${price > run.scrap ? '.dear' : ''}${menu ? '.special' : ''}`, { ...place,
         tabindex: 0, role: 'button', 'aria-label': `${d.name}, ${price} scrap`, data: { slot: i },
@@ -337,7 +361,7 @@ export class Bench {
 
   /** Cards for racked gear open beside the board, so its fork slots and hoses stay visible. */
   tipOn(el, build, anchor = () => boxOf(el)) {
-    el.addEventListener('pointerenter', () => { if (!this.drag && !el.classList.contains('flying')) showTip(build(), anchor()); }); // what flies past the pointer was not asked about
+    el.addEventListener('pointerenter', () => { if (!this.drag && !this.hush && !el.classList.contains('flying')) showTip(build(), anchor()); }); // what flies past the pointer was not asked about
     el.addEventListener('pointerleave', () => { if (!this.drag) hideTip(); });
     el.addEventListener('focus', () => el.matches(':focus-visible') && showTip(build(), anchor()));
     el.addEventListener('blur', hideTip);
@@ -451,7 +475,7 @@ export class Bench {
       row('damage', 'Damage per second', guns.length ? (dps * fed).toFixed(1) : 'no weapon', guns.length ? '' : '.bad'),
       row('armor', 'Opening armor', String(s.armor)),
       row('damage', 'Mech hands / back', ['hands', 'back'].map(p => `${carried(worn(run.items), p).length}/${LIMIT}`).join('  ')),
-      h('div.chips', ...open),
+      stamp(run), h('div.chips', ...open),
       h('footer',
         h('div', h('span', 'Round'), h('b', String(run.round))),
         h('div', h('span', 'Wins'), h('b', run.survival ? String(run.wins) : `${run.wins}/${R.WINS}`)),
@@ -642,7 +666,7 @@ export class Bench {
   pay(i) {
     const full = R.barred(this.run, ITEMS[this.run.shop[i].id]);
     const had = this.run.scrap, it = R.buy(this.run, i);
-    if (it) { this.newest = it.uid; this.pilot.hop(); if (!['c', 'r'].includes(ITEMS[it.id].rarity)) this.react('cheer', 1); this.bought = i; this.spend(had, { x: SHELF[i][0] + 50, y: SHELF[i][1] - 24 }); } else { sfx('bad'); this.sulk(); toast(full ? 'You can own only one spirit.' : 'Not enough scrap.', 'bad'); }
+    if (it) { this.newest = it.uid; this.pilot.hop(); if (!['c', 'r'].includes(ITEMS[it.id].rarity)) { this.react('cheer', 1); this.pilot.say('star'); } this.bought = i; this.spend(had, { x: SHELF[i][0] + 50, y: SHELF[i][1] - 24 }); } else { sfx('bad'); this.sulk(); this.pilot.say(full ? 'alarm' : 'broke'); toast(full ? 'You can own only one spirit.' : 'Not enough scrap.', 'bad'); }
     this.tell('gold');
     return it;
   }
@@ -679,7 +703,7 @@ export class Bench {
   }
   /** Say why the mech can't wear this. */
   refuse(id) {
-    sfx('bad'); this.sulk();
+    sfx('bad'); this.sulk(); this.pilot.say('alarm');
     toast(`The mech’s ${placeOf(id) === 'back' ? 'back is' : 'hands are'} full. Swap one out, or use another rack.`, 'bad');
   }
   hold(i) { const o = this.run.shop[i]; if (this.run.menu) return; o.held = !o.held; sfx('click'); this.changed(); this.go(this.body.querySelector(`.offer[data-slot="${i}"] .pin`), { frames: [{ transform: 'scale(1.5) rotate(-8deg)' }, { transform: 'none' }], ms: 160 }); }

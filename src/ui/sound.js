@@ -63,6 +63,10 @@ const FX = {
   squeak: () => { tone('sine', 2100, 3300, .07, .13); tone('sine', 2500, 1700, .11, .11, .08); },
   nibble: () => noise(.03, 2600 + Math.random() * 900, .09, 4),
   zap: () => { noise(.05, 4400, .12, 3); tone('sawtooth', 1900, 480, .05, .035); },
+  rip: () => { for (let i = 0; i < 13; i++) noise(.075, 1500 + i * 190 + Math.random() * 500, .2 + .02 * i, .9, i * .034 + Math.random() * .012); },
+  tape: () => { noise(.05, 2900, .22, 2.2); noise(.03, 900, .2, 1, .03); },
+  stamp: () => { noise(.07, 300, .55); tone('triangle', 130, 70, .09, .3); },
+  rustle: () => { noise(.06, 2300, .1, 1.1); noise(.07, 3100, .08, 1.3, .05); },
   gulp: () => { tone('sine', 300, 130, .1, .2); tone('sine', 170, 330, .07, .12, .1); },
 };
 export function sfx(name, x = 1) {
