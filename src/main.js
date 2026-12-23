@@ -6,6 +6,7 @@ import { loadArt } from './ui/art.js';
 import { Bench, rationCard } from './ui/bench.js';
 import { Battle } from './ui/battle.js';
 import { Title, loadTitle } from './ui/title.js';
+import { Opening } from './ui/opening.js';
 import { Finale } from './ui/finale.js';
 import { tear } from './ui/tear.js';
 import { openManual } from './ui/panels.js';
@@ -13,6 +14,7 @@ import { setVolume, sfx } from './ui/sound.js';
 import { setMusic } from './ui/music.js';
 
 const SAVE = 'ark-pilots.run', PREFS = 'ark-pilots.settings', AWARD = 'ark-pilots.award'; // from the game's first name: a new one would lose everybody's saved run
+const asked = new URLSearchParams(location.search);
 const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const write = (key, v) => { try { v == null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode: play on without saving */ } };
 
@@ -26,6 +28,8 @@ const app = {
   go(screen) { this.screen?.unmount(); hideTip(); this.screen = screen; screen.mount(); },
 
   title() { this.run = null; this.go(new Title(this, read(SAVE))); },
+  /** How the food wars began. It comes by itself once, and again from the settings. */
+  story() { this.go(new Opening(this, () => { this.settings.seenStory = true; this.saveSettings(); this.title(); })); },
   /** The pilot who filled a ration card gets a service star on the next run. */
   begin(cls, seed, pack) { const star = !!read(AWARD); write(AWARD, null); this.run = R.newRun(cls, seed, pack, star); this.save(); this.go(new Bench(this)); this.scout(); if (!this.settings.seenManual) { this.settings.seenManual = true; this.saveSettings(); openManual(cls); } },
   resume(run) {
@@ -97,8 +101,9 @@ setVolume(app.settings.volume);
 setMusic(app.settings.music);
 Promise.all([loadArt(), loadTitle(), document.fonts.load('20px "Jersey 10"'), document.fonts.load('16px "Barlow Semi Condensed"')])
   .then(() => {
-    document.getElementById('boot')?.remove(); app.title();
+    document.getElementById('boot')?.remove();
+    if (app.settings.seenStory || asked.has('debug')) app.title(); else app.story();
     for (const k of ['backdrops/shop', 'backdrops/shop-mill', ...['awning', 'sign', 'restock', 'tag', 'half', 'salvage', 'sheet', 'memo', 'leaf', 'pennants', 'stub', 'foot', 'ham', 'garlic', 'chilli', 'bubble', 'moods', 'wins', 'won', 'butterfly', 'sold', 'plaster'].map(n => `title/${n}`)]) new Image().src = `assets/${k}.webp`; // ready before the first shop opens
   })
   .catch(e => { document.getElementById('boot').textContent = `${e.message}. Start a local server in this folder and reload.`; });
-if (new URLSearchParams(location.search).has('debug')) window.app = app;
+if (asked.has('debug')) window.app = app;

@@ -118,6 +118,8 @@ On the title the pilots dance. `src/ui/dance.js` gives each its own tempo and fa
 
 The tune of the title is written out in `src/ui/band.js` (`TUNE`: chords and notes, eight bars a part) together with the small synthesizer that plays it. `src/ui/music.js` lets it record once in a worker, loops the recording while the title is open, and starts with the first click, because browsers allow no sound before that. Its volume is a setting of its own.
 
+The first time the game starts, a pop-up book on the same stage tells how the food wars began: *The Loaf That Never Ran Out*, seven pages in just under a minute and a half. "Watch the opening" in the settings plays it again. `src/ui/opening.js` fetches it only when it is shown. `src/ui/storybook.js` is the book and the show, and `src/ui/book/` has the rest: `kit.js` the timetable (`LONG` is how long each page stands, in tenths of a second; the music fits it only if page 6 starts a whole number of bars, 24 tenths each, after the last bulb of page 3) and the text, `pages.js` what happens on each page, `sound.js` the noises and the music box. Every step follows from its number alone, so `opening.html?beat=560` shows one picture and `opening.html?from=528` plays from there. With "Reduce motion" on it is seven still pages that you turn yourself. `?debug` skips the opening.
+
 The shop is paper too, but only what the shop shows you: signs, price tags, clipboard, notes, item cards, the goods on the shelves and the pilot. What goes on your mech is real, so racks, racked gear, hoses, storage and grinder stay metal and wood, and an offer loses its card edge once you pick it up. `shop.css` holds the look, `src/ui/standee.js` the pilot on its card foot, and `room.js` the confetti and the filters that cut an offer out of card: `#cut-card` for its own cream edge, and `#back-c` to `#back-u` for the wider card behind it, whose colour is the rarity and matches the pennants (`BACKING`). `src/ui/shop.js` has the flags for your wins, the stamp of the last battle and the butterfly. "Fight" tears the whole shop in two with the battle behind it, and afterwards the halves are taped together again: `src/ui/tear.js` moves two still copies of the screen, so that it runs smoothly while the mechs are set up.
 
 The field manual, the settings and the choice of a starting pack are the same paper: a dialog whose content has the class `paper` gets it from `theatre.css`. Its headings use the Scissor font, which only has the letters in `tools/cutfont.py`.
@@ -131,6 +133,7 @@ The field manual, the settings and the choice of a starting pack are the same pa
 | `models_*.py` | The items, grouped by kind |
 | `pilots.py` | The pilots, their six frames and their poses, for battle and for what they do while you pack |
 | `paper_title.py` | The sheets of the title and end screens and of the shop: scenery, curtains, letters, tickets, cards, flowers, signs, notes and the food on the rail. Places are screen pixels, repeated in `theatre.css` and `shop.css` |
+| `paper_book.py` | The sheets of the opening in `assets/book/`. Places are screen pixels, repeated in `src/ui/book/` |
 | `pixel.py` | Lighting, palette, outlines and the reduction to pixels |
 
 `blender` below means Blender 5.1.
@@ -143,7 +146,8 @@ The field manual, the settings and the choice of a starting pack are the same pa
 | Rebuild and export the pilots | `blender -b --factory-startup -P tools/blender/pilots.py`, and again with `-- --bench` for the shop poses (looking, blinking, cheering, sleeping) |
 | Rebuild one pilot and leave the others alone | add `-- --only hare` to the line above |
 | Rebuild the title and end screens and the paper in the shop | `blender -b --factory-startup -P tools/blender/paper_title.py`, or only some sheets with `-- --only far,letter-*` |
-| Rebuild its lettering | `uv run --no-project --with fonttools --with brotli python tools/cutfont.py`, then the title screen |
+| Rebuild the opening | `blender -b --factory-startup -P tools/blender/paper_book.py -- --samples 48`, or only some sheets with `--only dial,clerk*` |
+| Rebuild the lettering of the title | `uv run --no-project --with fonttools --with brotli python tools/cutfont.py`, then the title screen |
 | Check that every pilot pose fits its frame | add `-- --check` instead |
 | Update shapes after changing an item's footprint | `npm run footprints`, then rebuild and export |
 

@@ -1,0 +1,52 @@
+/* The pop-up storybook of the opening. The sheets come from tools/blender/paper_book.py; src/ui/storybook.js moves them.
+   It is only loaded when the book is shown, after all other sheets, so everything here stays inside .book. */
+@font-face { font-family: "Scissor"; src: url(assets/fonts/scissor.woff2) format("woff2"); }
+
+.book { position: absolute; inset: 0; overflow: hidden; background: #1b3133; color: #2b1d16; cursor: pointer; }
+.book .cut { position: absolute; display: block; max-width: none; pointer-events: none; background-repeat: no-repeat; }
+.book .all { position: absolute; inset: 0; pointer-events: none; }
+.book .cover { z-index: 4; }
+
+/* ---- the book. Each half of it is a window of 800 px onto the same open spread */
+.book .volume { position: absolute; inset: 0; perspective: 2600px; perspective-origin: 800px 320px; }
+.book .half { position: absolute; top: 0; width: 800px; height: 900px; overflow: hidden; }
+.book .half.l { left: 0; }
+.book .half.r { left: 800px; }
+.book .half > .all { width: 1600px; right: auto; }
+.book .half.r > .all { left: -800px; }
+.book .view { position: absolute; inset: 0; clip-path: polygon(140px 664px, 142px 640px, 155px 560px, 226px 235px, 258px 160px, 350px 110px, 440px 98px, 640px 91px, 800px 116px, 960px 91px, 1160px 98px, 1250px 110px, 1342px 160px, 1374px 235px, 1445px 560px, 1458px 640px, 1460px 664px); }
+.book .flap { position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: 800px 50%; }
+.book .flap > .half { backface-visibility: hidden; }
+.book .flap > .half.l { transform: rotateY(180deg); transform-origin: 800px 50%; }
+/* the shadow of the leaf that is turning, on the pages below it */
+.book .shade { position: absolute; inset: 0; pointer-events: none; clip-path: polygon(120px 702px, 232px 100px, 440px 72px, 640px 66px, 800px 92px, 960px 66px, 1160px 72px, 1368px 100px, 1488px 702px, 1150px 706px, 800px 690px, 450px 706px); }
+.book .shade div { position: absolute; left: 800px; top: 0; height: 100%; transform-origin: 0 50%; background: linear-gradient(90deg, #12201fcc, #12201fb0 62%, #12201f00); }
+.book .fold { position: absolute; inset: 0; background: linear-gradient(90deg, #2b1d1600 742px, #2b1d162e 796px, #2b1d1652 800px, #fff4d624 803px, #2b1d1600 850px); clip-path: polygon(742px 96px, 800px 106px, 850px 96px, 850px 704px, 800px 690px, 742px 704px); }
+
+/* ---- what stands up from the page */
+.book .pops { position: absolute; inset: 0; pointer-events: none; }
+.book .popup { position: absolute; transform-origin: 50% 100%; }
+.book .lit { opacity: 0; }
+.book .back { position: absolute; inset: 0; background: url(assets/book/wall.webp) center / 1680px 860px; box-shadow: inset 0 0 0 9px #b98a55, inset 6px 10px 26px 6px #0d1a1a80; }
+.book .burnt { filter: saturate(.42) brightness(.72); }
+.book .halo { position: absolute; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, #ffe58a, transparent); mix-blend-mode: screen; opacity: 0; }
+.book .cable { position: absolute; inset: 0; width: 1600px; height: 900px; overflow: visible; pointer-events: none; }
+.book .cable path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- the strip the story is written on */
+.book .telling { position: absolute; left: 200px; top: 722px; width: 1200px; height: 58px; margin: 0; display: flex; align-items: center; justify-content: center; gap: .27em; font: 600 42px/1 "Barlow Semi Condensed", sans-serif; color: #2b1d16; white-space: nowrap; }
+.book .telling.long { font-size: 38px; }
+.book .telling span { display: inline-block; opacity: 0; }
+
+.book .gloom { position: absolute; inset: 0; background: #0d1a22; mix-blend-mode: multiply; opacity: 0; pointer-events: none; }
+.book .blaze { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(1250px 420px at 800px -30px, #ffb53a4d, #ffb53a00 75%); mix-blend-mode: soft-light; }
+.book .lampion { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; }
+.book .lampion.on::before { content: ""; position: absolute; inset: -16px; border-radius: 50%; background: radial-gradient(closest-side, #ffd867d9 20%, #ffb93a5c 50%, #ffb93a00); mix-blend-mode: screen; }
+
+/* ---- slips to press */
+.book button { position: absolute; z-index: 5; border: 0; cursor: pointer; font: 26px/1 Scissor, sans-serif; letter-spacing: .02em; color: #2b1d16; background: #efdfb4; padding: 15px 28px 13px; box-shadow: 3px 5px 0 #0d1a1a66; clip-path: polygon(0 6%, 3% 0, 97% 3%, 100% 10%, 99% 95%, 95% 100%, 4% 97%, 1% 92%); }
+.book button:hover { background: #ffe9a8; translate: 0 -2px; }
+.book button:focus-visible { outline: 4px solid #2b1d16; outline-offset: -9px; }
+.book .skip { right: 26px; bottom: 22px; font-size: 21px; padding: 12px 20px 10px; }
+.book .again { left: 800px; top: 828px; transform: translateX(-50%) rotate(-1deg); background: #f0a63c; }
+.book .begin { left: 800px; top: 520px; transform: translate(-50%, -50%) rotate(-1.5deg); font-size: 44px; padding: 26px 46px 22px; background: #f0a63c; }

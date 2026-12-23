@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Loaf That Never Ran Out</title>
+<link rel="icon" href="assets/items/skillet.png">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="storybook.css">
+</head>
+<body>
+<main id="stage"></main>
+<script type="module">
+// The opening on its own, to work on it. ?beat=120 stops at that tenth of a second, ?from=315 plays from there, ?still shows the still pages.
+import { fit, stage } from './src/ui/dom.js';
+import { Storybook } from './src/ui/storybook.js';
+fit(); addEventListener('resize', fit);
+const q = new URLSearchParams(location.search);
+const book = window.book = new Storybook({ still: q.has('still') || matchMedia('(prefers-reduced-motion: reduce)').matches });
+stage().append(book.el);
+await book.ready;
+if (q.has('beat')) book.show(Number(q.get('beat')));
+else if (q.has('from')) { book.show(Number(q.get('from'))); book.button('begin', 'Play from here', () => book.play(Number(q.get('from')))); }
+else book.invite();
+</script>
+</body>
+</html>

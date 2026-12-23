@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Opening storyboard: The Loaf That Never Ran Out</title>
+<style>
+@font-face { font-family: "Scissor"; src: url(../../../assets/fonts/scissor.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 400; src: url(../../../assets/fonts/barlow-semi-condensed-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; src: url(../../../assets/fonts/barlow-semi-condensed-latin-600-normal.woff2) format("woff2"); }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 32px clamp(16px, 3vw, 56px) 64px; background: #213e40; color: #efe3c2; font: 400 19px/1.45 "Barlow Semi Condensed", sans-serif; }
+main { max-width: 1760px; margin: auto; }
+h1, h2 { font-family: "Scissor", sans-serif; font-weight: 400; line-height: 1; margin: 0; }
+h1 { font-size: 46px; color: #ffd35f; } h2 { font-size: 25px; color: #ffd35f; }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 40px; margin-bottom: 28px; }
+header p { margin: 10px 0 0; max-width: 72ch; }
+button { font: 400 22px/1 "Scissor", sans-serif; color: #2b1d16; background: #ffd35f; border: 0; padding: 15px 24px; cursor: pointer; }
+button:hover { background: #ffe08a; } button:focus-visible { outline: 3px solid #efe3c2; outline-offset: 3px; }
+.board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 34px 26px; }
+figure { margin: 0; } figcaption { padding-top: 12px; } figcaption p { margin: 6px 0 0; }
+.shot { position: relative; display: block; width: 100%; aspect-ratio: 1672 / 941; background: #101a1b; overflow: hidden; container-type: inline-size; padding: 0; }
+.shot:hover { background: #101a1b; }
+.shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.shot span { position: absolute; left: 11.5%; right: 11.5%; top: 79.6%; height: 7.4%; display: grid; place-items: center; text-align: center; color: #2b1d16; font: 600 2.35cqw/1.05 "Barlow Semi Condensed", sans-serif; }
+.time { float: right; font-weight: 600; color: #8fbbab; }
+dialog { border: 0; padding: 0; margin: auto; width: min(100vw, 177.7vh); max-width: none; max-height: none; background: #101a1b; } dialog::backdrop { background: #0b1213; }
+dialog .shot { cursor: pointer; } dialog img { animation: turn .45s steps(5); transform-origin: 50% 100%; }
+@keyframes turn { from { transform: scaleX(.04); } } @media (prefers-reduced-motion: reduce) { dialog img { animation: none; } }
+</style>
+<main>
+<header><div><h1>The Loaf That Never Ran Out</h1>
+<p>Storyboard for the opening. It has been built: <a href="/opening.html" style="color:inherit">play the opening</a>. The pictures show the mood and what is on each page; in the game the paper moves in steps, like the title.</p></div>
+<button id="play">Play it, <b id="sum"></b> seconds</button></header>
+<section class="board" id="board"></section>
+</main>
+<dialog id="film" aria-label="The opening, page by page"><button class="shot"></button></dialog>
+<script>
+// picture, seconds, what the book says, what moves, colour of the text if it is not ink
+const PAGES = [
+  ['1.jpg', 6, 'Once there was a tortoise whose shell was made of bread.', 'The book opens and the village pops up. A knife of card cuts three slices, for three plates. This is Toast before the war: a plain tortoise, soft white bread, no machine parts.'],
+  ['2.jpg', 6, 'Every day the town cut its slices. Every night they grew back.', 'The disc turns: slice, sleep, slice, sleep, faster every time. With each turn the houses get taller and the queue longer.'],
+  ['3.jpg', 7, 'A thing that never runs out can do more than feed you.', 'The plug goes in, and the bread turns to toast. Windows light up along the cable, then the theatre’s own bulbs.'],
+  ['4.jpg', 7, 'So they made more, and nobody was ever hungry, or cold, or in the dark.', 'Shelf after shelf folds out. The other pilots are here, before they were pilots.'],
+  ['5.jpg', 8, 'Best of all, it could think. Show it a ship, and it would find the ship.', 'It taps the card and gets a biscuit. Taps again, another biscuit. Then the right-hand page opens. Toast gets the eyepiece it still wears.'],
+  ['6.jpg', 5, 'Food, fuel and a pilot, all in one!', 'The machine folds shut around Toast, crease by crease. The chest doors close last.'],
+  ['7.jpg', 7, 'The war lasted until there was no one left to feed.', 'The windows and the bulbs go out one after another. The music stops with the last one.'],
+];
+const shot = ([src, , text, , ink], tag = 'div') => Object.assign(document.createElement(tag), { className: 'shot', innerHTML: `<img src="${src}" alt="">${text ? `<span${ink ? ` style="color:${ink}"` : ''}>${text}</span>` : ''}` });
+let at = 0;
+document.getElementById('sum').textContent = PAGES.reduce((n, p) => n + p[1], 0);
+for (const [i, p] of PAGES.entries()) {
+  const f = document.createElement('figure'), pic = shot(p), c = document.createElement('figcaption');
+  c.innerHTML = `<h2><span class="time">${at} to ${at += p[1]} s</span>Page ${i + 1}</h2><p>${p[3]}</p>`;
+  f.append(pic, c); document.getElementById('board').append(f);
+}
+const last = document.createElement('figure');
+last.append(shot(['title.jpg', 0, '']), Object.assign(document.createElement('figcaption'), { innerHTML: '<h2>Then the title</h2><p>As it is in the game today. A new player finds the spotlight already on Toast.</p>' }));
+document.getElementById('board').append(last);
+const out = document.createElement('figure');
+out.append(shot(['8.jpg', 0, 'Nobody told the machines.', '', '#efe3c2']), Object.assign(document.createElement('figcaption'), { innerHTML: '<h2>Left out</h2><p>There was an eighth page, with the mechs waking up in the dark. Page 7 ends the story better.</p>' }));
+document.getElementById('board').append(out);
+
+const film = document.getElementById('film'); let timer, k;
+function show(n) {
+  clearTimeout(timer); k = n;
+  if (n > PAGES.length) return film.close();
+  const p = PAGES[n] || ['title.jpg', 4, ''], el = shot(p, 'button');
+  el.onclick = () => show(k + 1); film.replaceChildren(el); el.focus({ focusVisible: false });
+  timer = setTimeout(() => show(n + 1), p[1] * 1000);
+}
+document.getElementById('play').onclick = () => { film.showModal(); show(0); };
+film.addEventListener('close', () => clearTimeout(timer));
+film.addEventListener('keydown', e => { if (e.key === 'ArrowRight') show(k + 1); if (e.key === 'ArrowLeft') show(Math.max(0, k - 1)); });
+</script>
+</html>
