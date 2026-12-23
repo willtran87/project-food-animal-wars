@@ -1,18 +1,24 @@
-// Live test page for one mech: orbit it, walk it, fire it. mech.html shows Toast, mech.html?mech=berry and mech.html?mech=sushi the others.
+// Live test page for one mech: orbit it, walk it, fire it. mech.html shows Toast, and mech.html?mech= with berry, sushi, gecko, hare, boar or eel the others. Add &light for the model that battles use.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Hangar } from './hangar.js';
-import { Mech, loadMech } from './mech.js';
+import { Mech, bare, clad, loadMech } from './mech.js';
 import { createView } from './render.js';
 import { FRAMES } from './frames.js';
 
 const V = (...a) => new THREE.Vector3(...a);
-const query = new URLSearchParams(location.search), who = query.get('mech') in FRAMES ? query.get('mech') : 'toast';
-const DEMO = { // what the hands hold, and what they hold beside a shield; Toast has its cannon built in
+const query = new URLSearchParams(location.search), who = query.get('mech') in FRAMES ? query.get('mech') : 'toast', light = query.has('light');
+const DEMO = { // what the hands hold, and what they hold beside a shield; Toast's detailed model has its cannon built in
+  toast: light && { hue: 'hot', open: { shoulderL: 'cannon' }, closed: { shoulderL: 'cannon' } },
   berry: { hue: 'juice', open: { handR: 'blaster', handL: 'bramble' }, closed: { handR: 'blaster' } },
   sushi: { hue: 'cold', open: { handL: 'cryo', handR: 'swordfish' }, closed: { handR: 'cryo' } },
-}[who];
-const model = loadMech(`assets/mechs/${who}.glb`); // downloads and unpacks while the hangar is built
+  gecko: { hue: 'hot', gear: true, open: { handR: 'brand', shoulderL: 'cannon' }, closed: { handR: 'brand', shoulderL: 'cannon' } },
+  hare: { hue: 'hot', gear: true, open: { handR: 'peashooter', handL: 'knife' }, closed: { handR: 'peashooter' } },
+  boar: { hue: 'hot', gear: true, open: { handR: 'drill', shoulderL: 'mortar' }, closed: { handR: 'drill', shoulderL: 'mortar' } },
+  eel: { hue: 'cold', gear: true, open: { handR: 'shockrail', shoulderL: 'gatling' }, closed: { handR: 'shockrail' } },
+}[who]; // gear: these come from the armoury instead of the mech's own file, as all weapons do for the light models
+if (DEMO && light) DEMO.gear = true;
+const model = loadMech(`assets/mechs/${light ? FRAMES[who].file : who}.glb`); // downloads and unpacks while the hangar is built
 const { renderer, scene, camera, composer, resize, warm, upload, progress } = createView();
 const loaded = progress(() => document.getElementById('boot'));
 document.body.prepend(renderer.domElement);
@@ -29,6 +35,10 @@ const VIEWS = {
 };
 if (who === 'berry') Object.assign(VIEWS, { Concept: { p: V(-3.5, 1.5, 22.5), t: V(0, 5, 0) }, Chest: { p: V(-2, 7.6, 10.5), t: V(0, 7.7, 0) } });
 if (who === 'sushi') Object.assign(VIEWS, { Concept: { p: V(-7.5, 1.6, 21.6), t: V(0, 4.9, 0) }, Chest: { p: V(-2.6, 7.6, 11), t: V(0, 7.5, 0) } });
+if (who === 'gecko') Object.assign(VIEWS, { Concept: { p: V(-9.5, 1.7, 20.5), t: V(0, 4.7, 0) }, Chest: { p: V(-3, 7, 11), t: V(.2, 7, 0) }, Back: { p: V(11, 7, -19), t: V(0, 4.8, -1.5) } });
+if (who === 'hare') Object.assign(VIEWS, { Concept: { p: V(-7.5, 1.6, 23.5), t: V(0, 5.8, 0) }, Chest: { p: V(-3, 8.4, 11), t: V(.2, 8, 0) }, Back: { p: V(10, 9, -20.5), t: V(0, 5.6, 0) } });
+if (who === 'boar') Object.assign(VIEWS, { Concept: { p: V(-10.5, 2.2, 21), t: V(0, 4, .6) }, Chest: { p: V(-3.4, 6, 12), t: V(.2, 5.4, 0) }, Back: { p: V(10.5, 7.5, -19), t: V(0, 4, 0) } });
+if (who === 'eel') Object.assign(VIEWS, { Concept: { p: V(-8.5, 2, 21.5), t: V(0, 5, 0) }, Chest: { p: V(-3, 7.4, 11), t: V(.2, 7, 0) }, Back: { p: V(11, 7, -19.5), t: V(0, 4.8, -1) } });
 let mech, view = 'Concept', pull = null, shake = 0, walking = false;
 const focus = V(), off = V();
 function look(name, cut) {
@@ -53,7 +63,11 @@ const early = warm();
 early.then(() => performance.mark('hangar shaders'));
 model.then(() => performance.mark('model'));
 const kit = {}, gear = shield => mech.equip(kit, { ...Object.fromEntries(Object.entries(DEMO[shield ? 'closed' : 'open']).map(([slot, id]) => [slot, { id }])), shield: shield ? {} : null });
-if (DEMO) for (const id of Object.values(DEMO.open)) (kit[id] = (await model).getObjectByName(id)).removeFromParent();
+if (DEMO) for (const id of new Set(Object.values(DEMO.open))) {
+  const from = DEMO.gear ? await loadMech(`assets/mechs/gear/${id}.glb`) : await model;
+  if (DEMO.gear) clad(from, bare(await model));
+  (kit[id] = from.getObjectByName(id)).removeFromParent();
+}
 mech = new Mech(scene, await model, { frame: who, light: hangar.glow, aimYaw: -.62, onStep: p => { hangar.dust(p); shake = Math.max(shake, .35); } });
 button(bar, 'Walk', b => { walking = !walking; mech.goal.speed = walking ? 2.3 : 0; mech.goal.turn = walking ? .46 : 0; press(b, walking); });
 button(bar, 'Fire', fire);

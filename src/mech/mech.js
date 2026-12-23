@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { FRAMES } from './frames.js';
 import { MODELS } from '../core/arms.js';
+import { Tracks } from './tracks.js';
 import { MOVES, WEAPONS } from './weapons.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -12,6 +13,14 @@ const ease = t => t * t * (3 - 2 * t);
 const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(new URL('../../vendor/three/draco/', import.meta.url).href));
 
 export const loadMech = async url => (await loader.loadAsync(url)).scene;
+/** The textures for bare metal and hoses, which only the mechs' own files hold. */
+export function bare(root) {
+  const out = {};
+  root.traverse(o => { if (o.isMesh && ['mech.metal', 'mech.hose'].includes(o.material.name)) out[o.material.name] ??= Object.fromEntries(['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap'].map(k => [k, o.material[k]]).filter(([, t]) => t)); });
+  return out;
+}
+/** Give a weapon from the armoury the metal that its own file leaves out. */
+export const clad = (root, metal) => root.traverse(o => { if (o.isMesh) for (const k in metal[o.material.name]) o.material[k] ??= metal[o.material.name][k]; });
 
 // Shaders are what a first visit waits for, so all the mechs share three: painted parts, glowing parts and shadows.
 // Differences between materials and sides are uniforms, and noise comes from a small texture.
@@ -29,8 +38,8 @@ const NOISE = `varying vec3 vObj; uniform highp sampler3D uNoise;
   float n3(vec3 x){ vec3 f = fract(x); return texture(uNoise, (floor(x) + f*f*(3.-2.*f) + .5) / 32.).r; }`;
 const after = (src, chunk, add) => src.replace(`#include <${chunk}>`, `#include <${chunk}>\n${add}`);
 
-const MELT = { butter: [[.70, .10, .001], [1, .27, .008], [.9, .46, .07]], juice: [[.22, .001, .012], [.9, .012, .075], [.9, .16, .26]], coolant: [[.0, .10, .13], [.005, .50, .55], [.2, .8, .75]], spore: [[.04, .16, .0], [.22, .62, .01], [.6, .85, .15]] }; // shade, body, veins
-const GOO = { butter: [.5, .12, .004], juice: [.2, .004, .02], coolant: [.0, .16, .18], spore: [.06, .2, .0] }; // their surface colour
+const MELT = { butter: [[.70, .10, .001], [1, .27, .008], [.9, .46, .07]], juice: [[.22, .001, .012], [.9, .012, .075], [.9, .16, .26]], coolant: [[.0, .10, .13], [.005, .50, .55], [.2, .8, .75]], spore: [[.04, .16, .0], [.22, .62, .01], [.6, .85, .15]], heat: [[.5, .05, .001], [1.7, .42, .02], [1.6, 1, .25]], chilioil: [[.32, .03, .0], [.95, .16, .003], [.9, .42, .05]], volt: [[.03, .14, .7], [.3, .85, 2], [1.2, 1.5, 1.8]] }; // shade, body, veins
+const GOO = { butter: [.5, .12, .004], juice: [.2, .004, .02], coolant: [.0, .16, .18], spore: [.06, .2, .0], heat: [.4, .06, .0], chilioil: [.4, .04, .0], volt: [.03, .12, .4] }; // their surface colour
 /** Molten butter and berry juice: slow veins of light that run along the pipes and darken at the rim. Lamps use the same shader with melt 0. */
 function molten(mat, clock, melt, [low, body, vein] = MELT.butter) {
   mat.customProgramCacheKey = () => 'molten';
@@ -54,17 +63,17 @@ function matte(mat, dull) {
 }
 
 /** Battle wear on top of the baked paint: frost, mould, soot and a hit flash. The opponent's paint is swapped to graphite and red. */
-function wear(mat, fx, foe, tint, frame) {
+function wear(mat, fx, foe, tint, frame, body) {
   mat.customProgramCacheKey = () => 'wear';
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uNoise: noise, uFoe: { value: +foe }, uTint: { value: tint }, uBread: { value: +(mat.name === 'mech.bread') }, uPale: { value: frame.pale }, uDull: { value: frame.dull ?? 0 }, uLit: { value: mat.name === 'mech.bread' ? frame.lit : 0 }, uPlate: { value: frame.enemy.plate }, uTrim: { value: frame.enemy.trim }, uFood: { value: frame.enemy.food } });
+    Object.assign(s.uniforms, { uNoise: noise, uFoe: { value: +foe }, uTint: { value: tint }, uBread: { value: +(mat.name === 'mech.bread') }, uPale: { value: frame.pale }, uDull: { value: frame.dull ?? 0 }, uLit: { value: mat.name === 'mech.bread' ? frame.lit : 0 }, uPlate: { value: frame.enemy.plate }, uTrim: { value: frame.enemy.trim }, uFood: { value: frame.enemy.food }, uWash: { value: body && mat.name === 'mech.armour' && frame.enemy.wash || [1, 1, 1] } });
     for (const k in fx) s.uniforms['u' + k] = fx[k];
     s.vertexShader = after(after(s.vertexShader, 'common', 'varying vec3 vObj; varying float vUp;'), 'begin_vertex', 'vObj = position; vUp = normalize(mat3(modelMatrix) * objectNormal).y;');
-    let f = after(s.fragmentShader, 'common', NOISE + ' varying float vUp; uniform float uFrost, uRot, uSoot, uFlash, uFoe, uBread, uPale, uLit, uDull; uniform vec3 uTint, uPlate, uTrim, uFood;');
+    let f = after(s.fragmentShader, 'common', NOISE + ' varying float vUp; uniform float uFrost, uRot, uSoot, uFlash, uFoe, uBread, uPale, uLit, uDull; uniform vec3 uTint, uPlate, uTrim, uFood, uWash;');
     f = after(f, 'color_fragment', `
       vec3 c = diffuseColor.rgb;
       float lum = dot(c, vec3(.3, .59, .11)), teal = smoothstep(.0, .03, max((c.g + c.b) * .5, c.b) - c.r), pale = smoothstep(.1, .3, c.b / max(c.r, .01)) * smoothstep(.08 * uPale, .3 * uPale, lum); // the frame's second colour, and its light plates
-      vec3 repaint = mix(mix(c, c * uPlate, pale), lum * uTrim, teal);
+      vec3 repaint = mix(mix(c * uWash, c * uPlate, pale), lum * uTrim, teal);
       c = mix(c, mix(repaint, c * uFood, uBread), uFoe);
       float coarse = n3(vObj * 1.6) * .62 + n3(vObj * 5.1) * .38;
       float soot = uSoot * smoothstep(.62 - uSoot * .3, .8 - uSoot * .25, coarse);
@@ -101,6 +110,7 @@ export class Mech {
     this.shieldFx = { ...this.fx, Flash: { value: 0 } }; // the shield lights up by itself when it stops a blow
     this.paint = opt.paint; this.mats = new Map(); this.lamps = [];
     model.traverse(o => { if (o.name && !o.isMesh) this.n[o.name] ??= o; });
+    if (this.n.link) this.tracks = new Tracks(this.n.base, this.n.link, this.n.wheel, F.track);
     if (this.paint) { const own = new Map(); this.dress(this.n.shield, own, this.shieldFx, [.5, .8, 1.2]); for (const m of own.values()) this.mats.set(m, m); }
     this.dress(model);
     scene.add(model);
@@ -116,6 +126,7 @@ export class Mech {
       return { s, home: h, at: h.clone().applyAxisAngle(V(0, 1, 0), opt.yaw ?? 0), from: h.clone(), to: h.clone(), t: 1, yaw: opt.yaw ?? 0, fromYaw: 0, toYaw: 0, l1: a.distanceTo(b), l2: b.distanceTo(c), ab: b.clone().sub(a).normalize(), bc: c.clone().sub(b).normalize(), hip: a };
     });
     this.four = this.legs.length > 2;
+    this.feet = this.legs.length ? this.legs : F.touch.flatMap(([x, z]) => [x, -x].map(x => ({ home: V(x, 0, z), at: V(x, 0, z).applyAxisAngle(V(0, 1, 0), opt.yaw ?? 0) }))); // where it touches the floor, or hovers over it
     this.guns = this.n.cannon ? [{ id: 'cannon', holder: this.n.cannon, barrel: this.n.barrel, rest: this.rest.barrel.p, recoil: 0, wind: 0 }] : [];
     this.hands = []; this.gear = {}; this.slide = V(); this.room = 6; this.knock = 0;
     this.skates = !!opt.skates; this.drift = V(); this.way = V(); this.vel = V(); this.rate = 3; this.ramp = 1; this.burn = 0; this.air = 0; this.hop = { t: 1, len: 1, h: 0 }; // boosting around the arena
@@ -129,7 +140,7 @@ export class Mech {
     this.onStep = opt.onStep || (() => {});
     this.light = opt.light || new THREE.PointLight(F.glow, 26, 9, 1.8);
     this.spread = opt.skates ? 0 : 1; // how far the wings are open
-    for (const [part, at, dir, size] of F.jets) for (const m of [1, -1]) {
+    for (const [part, at, dir, size] of F.jets) for (const m of at[0] ? [1, -1] : [1]) {
       const jet = new THREE.Object3D(), node = this.n[part] || this.n[part + (m > 0 ? 'L' : 'R')];
       jet.position.set(at[0] * m, at[1], at[2]); jet.quaternion.setFromUnitVectors(V(0, 1, 0), V(dir[0] * m, dir[1], dir[2]).normalize());
       scene.add(jet); jet.updateMatrixWorld(); node.attach(jet);
@@ -142,7 +153,7 @@ export class Mech {
   shine() { this.light.color.set(this.frame.glow); this.light.position.set(0, .9, 3.2); this.n.torso.add(this.light); }
 
   /** Shadows, molten butter and battle wear. With `paint` set, this mech gets its own copies of the materials. */
-  dress(root, mats = this.mats, fx = this.fx, tint = [1, .42, .12]) {
+  dress(root, mats = this.mats, fx = this.fx, tint = [1, .42, .12], body = true) {
     root.traverse(o => {
       if (!o.isMesh) return;
       o.castShadow = o.receiveShadow = true;
@@ -156,7 +167,7 @@ export class Mech {
         else if (m.name === 'mech.lamp') { m.emissive.setRGB(...this.frame.lamp ?? [1, .3, .03]); m.emissiveIntensity = 3; this.lamps.push(m); molten(m, this.clock, 0); }
         else {
           for (const k of ['aoMap', 'roughnessMap', 'metalnessMap']) m[k] ??= white; // the hoses have no such maps; a blank one lets them share the shader
-          if (this.paint) wear(m, fx, this.paint === 'foe', tint, this.frame);
+          if (this.paint) wear(m, fx, this.paint === 'foe', tint, this.frame, body);
           else if (this.frame.dull) matte(m, this.frame.dull);
         }
       }
@@ -188,7 +199,7 @@ export class Mech {
     if (gun) { const [x, y, z] = F.gun; holder.position.set(-x * m, y, z); this.n.torso.add(holder); }
     else { const [x, y, z] = kind === 'sleeve' ? F.wrist : F.grip; holder.position.set(-x * m, y, z); this.n['fore' + slot.at(-1)].add(holder); }
     g.fires = (W.fires || []).map(([x, y, z, size]) => { const at = new THREE.Object3D(); at.position.set(x, y, z); model.add(at); return { at, size }; });
-    this.dress(model);
+    this.dress(model, undefined, undefined, undefined, false);
     return g;
   }
 
@@ -211,7 +222,8 @@ export class Mech {
   /** Where a weapon is held or mounted. */
   root(slot) { return this.gear[slot] ? this.gear[slot].holder.getWorldPosition(V()) : this.chest; }
   get chest() { return this.n.torso.localToWorld(V(...this.frame.chest)); }
-  get rifle() { return this.hands.find(g => g.held); }
+  /** The gun that `fire` uses when it is not told which. */
+  get rifle() { return this.guns[0] || this.hands.find(g => g.held); }
   get muzzle() { return this.n.barrel ? this.n.barrel.localToWorld(V(0, 0, 4.75)) : this.tip(this.rifle.slot); }
   get forward() { return V(0, 0, 1).transformDirection((this.n.barrel || this.rifle.model).matrixWorld); }
   /** Mouth of a rocket tube, or nothing if both pods have made room for guns. */
@@ -223,7 +235,7 @@ export class Mech {
   }
 
   fire(slot, k = 1) {
-    const g = slot ? this.gear[slot] : this.guns[0] || this.hands.find(h => h.held);
+    const g = slot ? this.gear[slot] : this.rifle;
     if (g) { g.recoil = 1; g.rate = 1; g.aimed = 1.2; }
     this.kick = Math.max(this.kick, k);
   }
@@ -302,7 +314,7 @@ export class Mech {
   /** In battle the mech rides its thrusters: the feet stay under it, trail a little behind and lift slightly at speed. */
   ride() {
     const speed = this.vel.length(), fwd = this.vel.x * Math.sin(this.yaw) + this.vel.z * Math.cos(this.yaw);
-    for (const [n, l] of this.legs.entries()) {
+    for (const [n, l] of this.feet.entries()) {
       const i = n % 2;
       l.at.copy(l.home).applyAxisAngle(V(0, 1, 0), this.yaw).add(this.pos).addScaledVector(this.vel, -(i ? .055 : .03) * Math.min(1, 14 / (speed + .01)));
       const hang = Math.min(1, this.air * .7);
@@ -340,6 +352,28 @@ export class Mech {
     this.slide.y = this.air;
   }
 
+  /** What only some mechs have: a tail that swings behind, ears that fold in the wind, a hull on tracks, a turning ring, and sparks. */
+  trail(dt, set, lean, damp) {
+    const n = this.n, F = this.frame, t = this.t, on = 1 - this.dead, sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
+    const ahead = this.skates ? this.vel.x * sin + this.vel.z * cos : this.speed, aside = this.vel.x * cos - this.vel.z * sin, spin = dt ? clamp((this.yaw - (this.faced ?? this.yaw)) / dt, -4, 4) : 0;
+    if (dt) this.faced = this.yaw;
+    this.whip = lerp(this.whip || 0, clamp(aside * .035 - spin * .12, -.4, .4), 1 - damp(4));
+    this.wind = lerp(this.wind || 0, clamp(this.burn * .5 + Math.abs(ahead) * .03 + this.air * .2, 0, 1), 1 - damp(5));
+    F.tail?.forEach((limp, i) => set('tail' + 'ABCD'[i], (Math.cos(t * .8 - i * .9) * .03 * (1 + i * .4) - this.kick * .05 + this.wind * .07) * on + limp * this.dead, (Math.sin(t * 1.15 - i * .95) * .07 * (1 + i * .35) + this.whip * (.6 + i * .15)) * on));
+    for (const m of [1, -1]) set(m > 0 ? 'mastL' : 'mastR', -this.wind * .5 - this.hit * .25 - Math.max(0, Math.sin(t * .83 + m)) ** 24 * .2 - this.dead * .5, 0, m * (Math.sin(t * .6 + m) * .03 - this.dead * .25));
+    if (this.tracks) {
+      this.steer = lerp(this.steer || 0, clamp(aside * .05, -.4, .4) * (ahead < -1 ? -1 : 1) * on, 1 - damp(3)); // the hull turns the way it drives, under a body that keeps facing its opponent
+      set('base', lean.x * .3 - this.kick * .02, this.steer, lean.z * .3);
+      n.base.position.set(0, -this.squat * .06, -this.kick * .16 - this.hit * .2);
+      this.tracks.drive((ahead - spin * this.tracks.x) * dt, (ahead + spin * this.tracks.x) * dt);
+    }
+    if (n.ring) { this.reel = (this.reel || 0) + dt * (.3 + this.wind * 1.4 + this.kick) * on; set('ring', 0, this.reel); }
+    if (n.spark && (this.flick = (this.flick || 0) - dt) < 0) { // sparks jump between the pins, more of them when it strains
+      this.flick = .05 + Math.random() * .16;
+      for (const k of ['spark', 'zapL', 'zapR']) n[k].visible = Math.random() < (.3 + this.burn * .4 + this.kick * .5 + this.hit * .5) * on - .05;
+    }
+  }
+
   tick(dt) {
     const n = this.n, r = this.rest, t = this.t += dt;
     this.clock.time.value = t;
@@ -352,15 +386,16 @@ export class Mech {
     this.burn *= damp(2.6);
     if (this.skates) { this.boost(dt); this.ride(); } else this.step(dt);
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw), lean = { x: clamp((this.vel.x * sin + this.vel.z * cos) * .02, -.2, .2), z: -clamp((this.vel.x * cos - this.vel.z * sin) * .024, -.24, .24) }; // into the turn
-    const swing = this.four ? 0 : this.legs[0].t < 1 ? 1 : this.legs[1].t < 1 ? -1 : 0;
+    const swing = this.four || !this.legs.length ? 0 : this.legs[0].t < 1 ? 1 : this.legs[1].t < 1 ? -1 : 0;
     this.sway = lerp(this.sway || 0, swing, 1 - damp(4));
-    const breath = Math.sin(t * 1.35), slow = Math.sin(t * .47);
+    const breath = Math.sin(t * 1.35), slow = Math.sin(t * .47), F = this.frame, give = F.give ?? 1;
     n.root.position.copy(this.pos).add(this.slide);
     n.root.quaternion.setFromAxisAngle(V(0, 1, 0), this.yaw);
     const set = (k, x = 0, y = 0, z = 0) => n[k] && n[k].quaternion.setFromEuler(new THREE.Euler(x, y, z, 'YXZ')).premultiply(r[k].q);
     const shake = this.hit * Math.sin(t * 38) * .02;
-    n.hips.position.copy(r.hips.p).add(V(-this.sway * .32 + shake, breath * .035 - this.squat * .16 - this.guard * .42 - this.dead * 1.35 * this.slump - this.dash * .3 - Math.min(.35, this.burn * .3) - Math.abs(this.sway) * .1, -this.kick * .22 - this.hit * .3));
-    set('hips', this.speed * .03 + this.guard * .03 + lean.x, 0, this.sway * .035 + lean.z);
+    n.hips.position.copy(r.hips.p).add(V(-this.sway * .32 + shake, breath * (F.hover ?? .035) - give * (this.squat * .16 + this.guard * .42 + this.dash * .3 + Math.min(.35, this.burn * .3)) - this.dead * (F.fall ?? 1.35) * this.slump - Math.abs(this.sway) * .1, -this.kick * .22 - this.hit * .3));
+    set('hips', this.speed * .03 * give + this.guard * .03 + lean.x * give + this.dead * (F.tilt ?? 0), 0, this.sway * .035 + lean.z * give + this.dead * (F.tilt ?? 0) * .6);
+    this.trail(dt, set, lean, damp);
     set('torso', breath * .008 - this.kick * .075 - this.hit * .13 + this.guard * .1 + this.dead * .3 * this.slump + this.stun * .12 + this.squat * .02, slow * .03 + this.kick * .07 - this.guard * .3 + this.twist, -this.sway * .045 + this.dead * .1);
     set('dome', -this.kick * .015 - breath * .004);
     set('head', slow * .03 + this.guard * .1 + this.dead * .4 + this.stun * .35, Math.sin(t * .31) * .22 * (1 - this.dead) + this.aim.yaw * .35);

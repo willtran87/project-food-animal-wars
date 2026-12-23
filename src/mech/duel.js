@@ -48,7 +48,7 @@ function choose() {
   lineUp();
   const option = (i, on, label, key, row) => h('button', { 'aria-pressed': on, onclick: e => { if (!on && !panel.querySelector('[aria-busy]')) change(i, key, e.currentTarget, row); } }, label);
   const column = i => h('fieldset', h('legend', WHO[i]),
-    h('div.frames', ...Object.entries(FRAMES).map(([f, m]) => option(i, frames()[i] === f, m.name, packs(f)[0][0], 'frames'))),
+    h('div.frames', ...Object.entries(FRAMES).filter(([f]) => packs(f).length).map(([f, m]) => option(i, frames()[i] === f, m.name, packs(f)[0][0], 'frames'))),
     h('div.packs', ...packs(frames()[i]).map(([k, p]) => option(i, pick[i] === k, p.name, k, 'packs'))));
   show(h('div.pickers', column(0), column(1)), h('button.go', { onclick: begin }, 'Fight'));
 }

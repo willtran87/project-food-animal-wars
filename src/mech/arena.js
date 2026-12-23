@@ -1,7 +1,7 @@
 // Two mechs facing each other in the hangar. It knows how blows look; the fight itself is decided in core/fight.js.
 import * as THREE from 'three';
 import { Hangar } from './hangar.js';
-import { Mech, loadMech } from './mech.js';
+import { Mech, bare, clad, loadMech } from './mech.js';
 import { Particles } from './fx.js';
 import { createView } from './render.js';
 import { MODELS } from '../core/arms.js';
@@ -20,12 +20,6 @@ const COLD = RGB(2.4, 3.6, 5), ICE = RGB(.7, 1.05, 1.5), GLINT = RGB(3.2, 2.7, 1
 const gearFile = id => `gear/${id}`; // every weapon has a model file of its own
 
 const WARM = ['sporelob', 'siphon', 'cryo']; // between them these use every kind of material
-/** The textures for bare metal and hoses, which only the mechs' own files hold. */
-function bare(root) {
-  const out = {};
-  root.traverse(o => { if (o.isMesh && ['mech.metal', 'mech.hose'].includes(o.material.name)) out[o.material.name] ??= Object.fromEntries(['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap'].map(k => [k, o.material[k]]).filter(([, t]) => t)); });
-  return out;
-}
 
 export class Arena {
   /** frames: the mechs to have ready at the start, one for each side. */
@@ -71,7 +65,7 @@ export class Arena {
     this.metal ??= bare(files[0]);
     for (const [i, id] of gear.entries()) if (!this.kit[id]) {
       const root = files[frames.length + i], o = root.getObjectByName(id);
-      root.traverse(q => { if (q.isMesh) for (const k in this.metal[q.material.name]) q.material[k] ??= this.metal[q.material.name][k]; });
+      clad(root, this.metal);
       o.removeFromParent(); this.kit[id] = o; fresh.push(o);
     }
     for (const [i, f] of frames.entries()) if (!this.crew[i][f]) { this.crew[i][f] = this.recruit(files[i].clone(true), f, i); fresh.push(this.crew[i][f].model); }
@@ -104,9 +98,9 @@ export class Arena {
     const s = i ? 1 : -1;
     const q = new Mech(this.scene, model, { frame, paint: i ? 'foe' : 'own', near: i ? 'L' : 'R', yaw: -s * TURN, wide: FRAMES[frame].wide, skates: true, slump: 1.7, light: i ? this.foeGlow : this.hangar.glow, onStep: p => this.hangar.dust(p) });
     q.pos.set(s * APART, 0, -1.2);
-    for (const l of q.legs) l.at.add(q.pos);
+    for (const l of q.feet) l.at.add(q.pos);
     q.aim.yaw = q.aimGoal.yaw = -s * (Math.PI / 2 - TURN);
-    q.onLand = h => { this.skid(q, V(0, 1, .2), .5 + h * .25); for (const l of q.legs) this.hangar.dust(l.at.clone().add(q.slide)); this.shake = Math.max(this.shake, .16 * h); };
+    q.onLand = h => { this.skid(q, V(0, 1, .2), .5 + h * .25); for (const l of q.feet) this.hangar.dust(l.at.clone().add(q.slide)); this.shake = Math.max(this.shake, .16 * h); };
     q.target = V(-s * APART, 6.4, -1.2);
     q.bits = q.frame.bits[i ? 'foe' : 'own'].map(c => RGB(...c));
     return q;
@@ -180,7 +174,7 @@ export class Arena {
   }
   /** Sparks, dust and smoke from both feet. */
   skid(m, dir, k) {
-    for (const l of m.legs) {
+    for (const l of m.feet) {
       const p = l.at.clone().add(m.slide).setY(.2 + m.air);
       this.fx.sparks(p, dir, Math.round(12 * k), HOT, { speed: 13, spread: .5, life: .32 });
       this.hangar.puff(p, { size: 1.2, grow: 2.6, life: .8, alpha: .18 * k, v: dir.clone().multiplyScalar(4) });
@@ -332,7 +326,7 @@ export class Arena {
       m.yaw = lerp(m.yaw, won || down ? -s * (down ? .85 : .5) : Math.atan2(d.x, d.z) + s * (Math.PI / 2 - TURN), 1 - Math.exp(-(down ? real : dt) * (won ? 3 : down ? 3.5 : 7)));
       m.tick(dt);
       const v = m.vel.length();
-      if (dt && v > 4 && m.air < .3) for (const l of m.legs) if (Math.random() < dt * v * 1.6) { // floor spray while boosting
+      if (dt && v > 4 && m.air < .3) for (const l of m.feet) if (Math.random() < dt * v * 1.6) { // floor spray while boosting
         const p = l.at.clone().add(m.slide).setY(.15), back = m.vel.clone().multiplyScalar(-1 / v).setY(.35);
         this.fx.sparks(p, back, 2, HOT, { speed: v * .7, spread: .45, life: .25 });
         this.hangar.puff(p, { size: .9, grow: 3, life: .8, alpha: .1, v: back.multiplyScalar(2.5) });

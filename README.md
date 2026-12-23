@@ -140,16 +140,18 @@ Fonts are Jersey 10 and Barlow Semi Condensed, both under the SIL Open Font Lice
 
 Every battle is fought by two of three mechs: Toast, Berry and Sushi. The next opponent's mech and weapons load while you pack. If the computer can't show 3D, or a model fails to load, that battle is played with the pixel-art pilots instead.
 
+Four more mechs are modelled and move, but nobody pilots them yet: Chili Gecko, Ration Hare, Truffle Boar and Citrus Eel. Their items and packs are steps 4 to 7 of `docs/item-parity.md`. Until then they are only in the mech viewer.
+
 Two test pages show the mechs without playing a run. Run `npm start`, then open:
 
 | Page | What it shows |
 | --- | --- |
-| http://localhost:8174/mech.html | The Toast mech up close; `mech.html?mech=berry` and `mech.html?mech=sushi` show the others |
+| http://localhost:8174/mech.html | The Toast mech up close; `mech.html?mech=` with `berry`, `sushi`, `gecko`, `hare`, `boar` or `eel` shows the others. Add `&light` for the lighter model that battles use |
 | http://localhost:8174/mech-battle.html | A test battle: Toast, Berry or Sushi on each side, with four ready-made packs for each mech |
 
 Each mech carries the weapons and shields that touch its starting rack: up to two guns on the shoulders and two weapons, or a weapon and a shield, in the hands. All 66 weapons have a model. Cans are thrown: the mech lifts one, lets go, and the hand stays empty. A worn shield always looks like the mech's own, whichever shield is packed. Sushi also has rocket pods on its shoulders. They fire when an item that isn't a weapon does damage, such as wasabi, and a shoulder gun takes a pod's place.
 
-A shield's own block works against every weapon, guns included. In the picture, a worn shield is raised for every blow it helps to stop: damage taken off by its own block, and damage taken off by armor. Whatever gets past still hits the body. Toast holds its shield by a bar in the fist; Berry's shield grows out of its forearm; Sushi grips a slice of maki roll in a steel hoop. The arm poses are in `frames.js`, under `guard`.
+A shield's own block works against every weapon, guns included. In the picture, a worn shield is raised for every blow it helps to stop: damage taken off by its own block, and damage taken off by armor. Whatever gets past still hits the body. Toast holds its shield by a bar in the fist; Berry's shield grows out of its forearm; Sushi grips a slice of maki roll in a steel hoop. The four new mechs hold theirs by a bar in the fist, like Toast. The arm poses are in `frames.js`, under `guard`.
 
 | File in `src/mech/` | Contents |
 | --- | --- |
@@ -159,7 +161,8 @@ A shield's own block works against every weapon, guns included. In the picture, 
 | `loadout.js` | Which weapon goes on which part of the mech, and which blows a shield is shown stopping |
 | `weapons.js` | How each weapon is held, swung and aimed |
 | `shots.js` | What each gun looks like when it fires, and what each weapon leaves where it hits |
-| `mech.js` | One mech: walking, boosting, aiming, recoil, melee, shield, damage and status effects |
+| `mech.js` | One mech: walking, boosting, aiming, recoil, melee, shield, damage and status effects. `trail` moves what only some mechs have: tails, masts, tracks, a turning ring and sparks |
+| `tracks.js`, `belt.js` | Tank tracks: one link and one road wheel from the model, repeated and moved along as the mech drives |
 | `arena.js` | Two mechs in the hangar: footwork, camera, shots, hits, blocks, meltdown, knockout |
 | `battle3d.js` | The normal battle screen (`src/ui/battle.js`) with the arena in place of the pilots |
 
@@ -172,6 +175,9 @@ The first visit after a shader changes is slower, because the computer has to bu
 | `toast.py` | The Toast mech: joints and every part |
 | `berry.py` | The Berry mech, with its rifle, thorn blade and shield |
 | `sushi.py` | The Sushi mech: four legs, rocket pods, cryo cannon, swordfish saber and shield |
+| `gecko.py`, `hare.py`, `boar.py`, `eel.py` | The four mechs without a pilot yet, each with its shield. Camera views and stance are at the top of each file |
+| `chassis.py` | Mechanical parts those four share: springs, louvres, weapon sockets, shield handles |
+| `tissue.py` | Their food: chili, dried meat and pressed grain, truffle and gills, citrus |
 | `organic.py` | Berries, brambles, leaves, wing skin, salmon, rice and roe |
 | `curved.py` | Curved limbs, with armour plates and seaweed that follow the curve |
 | `armoury.py` | The list of all weapons, and how to build one of them |
@@ -187,7 +193,7 @@ The first visit after a shader changes is slower, because the computer has to bu
 
 | To do this | Run this from the project folder |
 | --- | --- |
-| Rebuild a mech for the browser (`toast`, `berry` or `sushi`) | `blender -b --factory-startup -P tools/blender/mech/build.py -- toast --export` |
+| Rebuild a mech for the browser (`toast`, `berry`, `sushi`, `gecko`, `hare`, `boar` or `eel`) | `blender -b --factory-startup -P tools/blender/mech/build.py -- toast --export` |
 | Do a quicker, blurrier bake | add `--texture 2048` |
 | Rebuild the lighter mech for battles (for the others, change both names) | `blender -b --factory-startup -P tools/blender/mech/build.py -- toast --export --texture 2048 --lite --as toast-battle` |
 | Rebuild a weapon (any weapon's id from `items.js`) | `blender -b --factory-startup -P tools/blender/mech/build.py -- armoury:saber --export --lite --texture 1024` |

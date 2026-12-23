@@ -12,8 +12,10 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
-ARMOUR = ('cream', 'patch', 'teal', 'ochre', 'red', 'dark', 'hazard', 'gap', 'plate', 'plum', 'wine', 'blade', 'shell', 'worn', 'tide')
-FOOD = ('bread', 'berry', 'blue', 'vine', 'thorn', 'leaf', 'tendon', 'skin', 'salmon', 'rice', 'nori', 'ice', 'bone', 'cap', 'nut', 'pea', 'pod')
+ARMOUR = ('cream', 'patch', 'teal', 'ochre', 'red', 'dark', 'hazard', 'gap', 'plate', 'plum', 'wine', 'blade', 'shell', 'worn', 'tide',
+          'soot', 'ember', 'scorch', 'olive', 'sand', 'salvage', 'signal', 'iron', 'umber', 'lemon', 'enamel', 'chipped', 'navy')
+FOOD = ('bread', 'berry', 'blue', 'vine', 'thorn', 'leaf', 'tendon', 'skin', 'salmon', 'rice', 'nori', 'ice', 'bone', 'cap', 'nut', 'pea', 'pod',
+        'chili', 'membrane', 'seed', 'stem', 'jerky', 'oat', 'leather', 'foil', 'rope', 'truffle', 'rind', 'gill', 'moss', 'ivory', 'zest', 'pith', 'pulp', 'clay')
 METAL = {'frame': ((.024, .018, .014), .5), 'gun': ((.13, .10, .08), .42), 'steel': ((.36, .32, .28), .3), 'chrome': ((.62, .62, .64), .14), 'copper': ((.42, .13, .03), .34), 'rubber': ((.014, .011, .010), .7), 'blood': ((.21, .014, .010), .45), 'cable': ((.42, .085, .010), .4), 'pink': ((.52, .10, .14), .36)}
 HOSE = ('rubber', 'blood', 'cable', 'pink')  # share the metal tiles but are not metallic
 T0 = time.time()
@@ -171,6 +173,10 @@ def run(name, root, hs, size, out_name=None, bare=False):
         bpy.context.preferences.filepaths.save_version = 0  # no .blend1 backups
         bpy.ops.wm.save_as_mainfile(filepath=p, compress=True)
         say('saved', p, round(os.path.getsize(p) / 1e6, 1), 'MB')
+    for k in [k for k in hs.S.nodes if k.startswith('copy')]:  # repeated by the game itself, like the links of a track
+        bpy.data.objects.remove(bpy.data.objects[k + '.mesh'])
+        bpy.data.objects.remove(hs.S.nodes.pop(k))
+        del hs.S.meshes[k], hs.S.mirrors[k]
     names = [k for k in hs.S.meshes if k not in hs.S.mirrors and k + '.mesh' in bpy.data.objects]
     # one joined copy, in a known order, for unwrapping and baking
     bm = bmesh.new()
@@ -370,8 +376,11 @@ def run(name, root, hs, size, out_name=None, bare=False):
              gltf_material('juice', emission=(1., .03, .10), strength=2.2, rough=.12, metal=0.),
              gltf_material('coolant', emission=(.01, .62, .66), strength=2.2, rough=.12, metal=0.),
              gltf_material('hose', tiles[0], None, tiles[2], vertex=True, rough=.45, metal=0.),
-             gltf_material('spore', emission=(.28, .62, .02), strength=2.2, rough=.12, metal=0.)]
-    slot = np.array([0 if m.name in ARMOUR else 1 if m.name in FOOD else 7 if m.name in HOSE else 2 if m.name in METAL else {'butter': 3, 'roe': 3, 'lamp': 4, 'siren': 4, 'juice': 5, 'coolant': 6, 'spore': 8}[m.name] for m in mats])
+             gltf_material('spore', emission=(.28, .62, .02), strength=2.2, rough=.12, metal=0.),
+             gltf_material('heat', emission=(1., .2, .02), strength=4., rough=.2, metal=0.),
+             gltf_material('chilioil', emission=(1., .16, .01), strength=2.2, rough=.12, metal=0.),
+             gltf_material('volt', emission=(.1, .4, 1.), strength=4., rough=.2, metal=0.)]
+    slot = np.array([0 if m.name in ARMOUR else 1 if m.name in FOOD else 7 if m.name in HOSE else 2 if m.name in METAL else {'butter': 3, 'roe': 3, 'lamp': 4, 'siren': 4, 'juice': 5, 'coolant': 6, 'spore': 8, 'heat': 9, 'chilioil': 10, 'volt': 11, 'beam': 4}[m.name] for m in mats])
     v = V.astype(np.float32)
     fpos = lpos = 0
     for k in names:

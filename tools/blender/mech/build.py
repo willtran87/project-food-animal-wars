@@ -11,7 +11,7 @@ import sys
 import time
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
@@ -19,6 +19,7 @@ sys.path.insert(0, HERE)
 import hs  # noqa: E402
 import mats  # noqa: E402
 
+V = Vector
 ARGS = sys.argv[sys.argv.index('--') + 1:]
 HIDE = ARGS[ARGS.index('--hide') + 1].split(',') if '--hide' in ARGS else []
 opt = lambda k, d=None: ARGS[ARGS.index(k) + 1] if k in ARGS else d
@@ -59,6 +60,33 @@ def light(kind, at, to, energy, size, color):
     o.location = at
     o.rotation_euler = (Vector(to) - Vector(at)).to_track_quat('-Z', 'Y').to_euler()
     bpy.context.scene.collection.objects.link(o)
+
+
+def plant(legs):
+    """Bend legs so that their feet stand at the given spots: side -> (ankle, turn of the foot in degrees). Knees bend the way they were built."""
+    def world(o):
+        bpy.context.view_layer.update()
+        return o.matrix_world.copy()
+
+    def turn(o, rest, now):
+        m = world(o)
+        q = rest.normalized().rotation_difference(now.normalized()).to_matrix().to_4x4()
+        m = Matrix.Translation(m.translation) @ q
+        o.matrix_world = m
+    for s, (spot, yaw) in legs.items():
+        a, b, c = (V(hs.S.nodes[k + s]['at']) for k in ('thigh', 'shin', 'foot'))
+        hip = world(hs.S.nodes['thigh' + s]).translation
+        l1, l2, d = (b - a).length, (c - b).length, V(spot) - hip
+        L = min(d.length, l1 + l2 - .02)
+        d.normalize()
+        pole = (b - a) - d * (b - a).dot(d)
+        pole.normalize()
+        k = max(-1, min(1, (l1 ** 2 + L * L - l2 ** 2) / (2 * l1 * L)))
+        knee = hip + d * l1 * k + pole * l1 * math.sqrt(1 - k * k)
+        turn(hs.S.nodes['thigh' + s], b - a, knee - hip)
+        turn(hs.S.nodes['shin' + s], c - b, hip + d * L - knee)
+        o = hs.S.nodes['foot' + s]
+        o.matrix_world = Matrix.Translation(world(o).translation) @ Matrix.Rotation(math.radians(yaw), 4, 'Z')
 
 
 def studio():
@@ -109,7 +137,9 @@ def shoot(path, view, w, h, samples):
 
 hs.S.lite = '--lite' in ARGS
 t = time.time()
-importlib.import_module(NAME).build(*filter(None, [ITEM]))
+MOD = importlib.import_module(NAME)
+MOD.build(*filter(None, [ITEM]))
+VIEWS.update(getattr(MOD, 'VIEWS', {}))
 if hs.S.lite and NAME != 'armoury':
     import armoury
     armoury.disarm()
@@ -118,7 +148,7 @@ print('MECH', NAME, 'triangles', sum(tris.values()), 'seconds', round(time.time(
 STANCE = {'toast': {'cannon': (4, 0, -38), 'barrel': (0, 0, 0), 'head': (0, 0, -8), 'foreR': (-8, 0, 0)},
           'berry': {'armR': (8, 20, 0), 'foreR': (12, 6, 0), 'blaster': (62, 0, -30), 'armL': (-6, -24, 0), 'foreL': (-14, -10, 0), 'bramble': (58, 0, 26), 'head': (0, 0, -6), 'wingUL': (0, 0, 10), 'wingUR': (0, 0, -10)},
           'sushi': {'shield': None, 'armR': (-8, 26, 0), 'foreR': (-14, 10, 0), 'swordfish': (56, 0, -34), 'armL': (-8, -30, 0), 'foreL': (-26, -6, 14), 'cryo': (43, 0, 25), 'head': (0, 0, -6)}}  # each approved concept's stance
-POSE = STANCE.get(NAME, {})
+POSE = STANCE.get(NAME) or getattr(MOD, 'STANCE', {})  # the later frames keep theirs, and their own camera views, in their own file
 if '--look' in ARGS:
     studio()
     for k, r in POSE.items() if '--neutral' not in ARGS else ():
@@ -127,6 +157,8 @@ if '--look' in ARGS:
                 o.hide_render = True
         else:
             hs.S.nodes[k].rotation_euler = [math.radians(a) for a in r]
+    if '--neutral' not in ARGS:
+        plant(getattr(MOD, 'PLANT', {}))
     for k in HIDE:
         for o in hs.S.nodes[k].children_recursive:
             o.hide_render = True

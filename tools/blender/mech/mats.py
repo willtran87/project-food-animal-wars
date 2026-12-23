@@ -263,6 +263,155 @@ def ice(g):
     g.finish(g.mix(g.mul(g.cavity(.1), .5), col, srgb('2c6a78')), g.math('ADD', .16, g.mul(f, .3)), 0, g.add(n, g.mul(f, .5)), .02, coat=1)
 
 
+def chili(g):
+    """Pepper skin: taut, waxy and red, darker in the furrows, blistered and charred where `crust` is high."""
+    n, f, s = g.noise(1.5, 4, .6), g.noise(8, 5, .7), g.noise(5, 3, .5, stretch=True)
+    col = g.ramp(g.add(g.mul(n, .6), g.mul(s, .4)), (.32, '5c0503'), (.5, 'a80f06'), (.68, 'd42410'), (.84, 'ee5320'))
+    col = g.mix(g.mul(g.step(g.noise(17, 3, .6), .64, .72), .35), col, srgb('ff8a4a'))
+    col = g.mix(g.mul(g.cavity(.16), .85), col, srgb('2a0302'))
+    k = g.add(g.attr('crust'), g.mul(g.math('SUBTRACT', f, .5), .9))
+    burnt, brown = g.step(k, .5, .68), g.step(k, .3, .55)
+    col = g.mix(g.mul(brown, .8), col, srgb('3c0a04'))
+    col = g.mix(burnt, col, g.ramp(f, (.4, '0c0807'), (.62, '241612'), (.74, '57483f')))
+    blister = g.voronoi(9, 'SMOOTH_F1')
+    g.finish(col, g.math('ADD', g.math('ADD', .13, g.mul(f, .14)), g.mul(burnt, .5), clamp=True), 0, g.add(g.mul(s, .5), g.mul(g.mul(blister, brown), -1.6)), .016, coat=1)
+
+
+def membrane(g):
+    """The pale ribs inside a pepper, flushed orange towards the skin."""
+    n, s = g.noise(2.4, 5, .65), g.noise(8, 4, .65, stretch=True)
+    col = g.ramp(g.add(g.mul(n, .55), g.mul(s, .45)), (.32, 'c06a34'), (.46, 'e3b27c'), (.6, 'f0d6a8'), (.76, 'f7e8c8'))
+    col = g.mix(g.mul(g.cavity(.2), .85), col, srgb('7a2410'))
+    g.finish(col, g.math('ADD', .3, g.mul(n, .2)), 0, g.add(s, g.mul(n, .5)), .02, coat=.4)
+
+
+def seed(g):
+    n = g.noise(5, 3)
+    col = g.ramp(g.add(g.mul(n, .5), g.mul(g.attr('crust'), .5)), (.25, 'd19a3c'), (.5, 'ecc468'), (.78, 'f8e2a0'))
+    g.finish(g.mix(g.mul(g.cavity(.08), .9), col, srgb('7a3a12')), .34, 0, n, .008, coat=.4)
+
+
+def jerky(g):
+    """Dried meat: long dark fibres, oxblood where the light gets in, with a dull sheen of salt and fat."""
+    n, s, f = g.noise(1.5, 5, .65), g.noise(13, 6, .75, stretch=True), g.noise(16, 4, .75)
+    col = g.ramp(g.add(g.mul(n, .4), g.mul(s, .6)), (.33, '200906'), (.45, '541a10'), (.56, '8a3220'), (.68, 'b85a38'))
+    col = g.mix(g.mul(g.step(s, .57, .68), .6), col, srgb('d8a070'))
+    col = g.mix(g.mul(g.step(f, .64, .72), .5), col, srgb('0f0605'))
+    g.finish(g.mix(g.mul(g.cavity(.16), .85), col, srgb('120504')), g.math('ADD', .34, g.mul(s, .3)), 0, g.add(g.mul(s, 1.6), g.mul(f, .3)), .035, coat=.25)
+
+
+def oat(g):
+    """Pressed grain, baked hard: golden flakes in dark syrup."""
+    n, f = g.noise(2., 4), g.noise(14, 4, .7)
+    col = g.ramp(g.add(g.mul(g.attr('crust'), .55), g.mul(n, .45)), (.2, '8a5a28'), (.42, 'b98842'), (.6, 'd8b070'), (.82, 'ecd29c'))
+    col = g.mix(g.mul(g.step(f, .6, .7), .35), col, srgb('6a3a18'))
+    g.finish(g.mix(g.mul(g.cavity(.1), .95), col, srgb('2e1408')), .6, 0, f, .014)
+
+
+def leather(g):
+    """Dried fruit rolled into a skin: dark amber to plum, wrinkled."""
+    n, w, f = g.noise(1.8, 5, .65), g.noise(5, 5, .6, 2.2), g.noise(18, 3, .7)
+    col = g.ramp(g.add(g.mul(n, .6), g.mul(w, .4)), (.32, '2c0c10'), (.5, '63201a'), (.66, '9a4420'), (.82, 'c47a34'))
+    g.finish(g.mix(g.mul(g.cavity(.14), .85), col, srgb('16060a')), g.math('ADD', .3, g.mul(f, .25)), 0, g.mul(w, 2.4), .04, coat=.3)
+
+
+def foil(g):
+    """Crumpled ration foil: flat facets that catch the light one by one."""
+    v, n = g.voronoi(4.5, 'SMOOTH_F1'), g.noise(3.2, 6, .7, 1.2)
+    col = g.mix(g.step(n, .4, .62), srgb('8c8f92'), srgb('dfe2e2'))
+    col = g.mix(g.mul(g.cavity(.14), .75), col, srgb('2a2622'))
+    g.finish(g.mix(g.mul(g.step(g.noise(2, 5, .7), .58, .7), .4), col, srgb('6e5a42')), .24, .95, g.add(g.mul(v, 2.), g.mul(n, 1.4)), .06)
+
+
+def rope(g):
+    n, s = g.noise(3, 4), g.noise(18, 4, .7, stretch=True)
+    col = g.ramp(g.add(g.mul(n, .5), g.mul(s, .5)), (.32, '6a4a28'), (.5, 'a8814c'), (.7, 'd0b07a'))
+    g.finish(g.mix(g.mul(g.cavity(.08), .9), col, srgb('2a1a0c')), .8, 0, s, .02)
+
+
+def truffle(g):
+    """Sliced black truffle: near-black flesh with fine white veins that branch and meet. crust: 1 on the warty rind, where no veins show."""
+    n, f = g.noise(1.7, 5, .65), g.noise(12, 5, .7)
+    flesh = g.ramp(g.add(g.mul(n, .6), g.mul(f, .4)), (.34, '120c0a'), (.52, '2a1c16'), (.7, '4a3428'))
+    wob = g.node('VectorMath', {0: g.coords(), 1: g.node('CombineXYZ', {0: g.mul(g.noise(2.6, 3), .5), 1: g.mul(g.noise(3.1, 3), .5), 2: g.mul(g.noise(2.2, 3), .5)}).outputs[0]}, operation='ADD').outputs[0]
+
+    def veins(scale, w):
+        t = g.node('TexVoronoi', {'Vector': wob, 'Scale': scale}, feature='DISTANCE_TO_EDGE')
+        return g.step(t.outputs['Distance'], w, w * .3)
+    vein = g.math('MAXIMUM', veins(2.3, .05), g.mul(veins(5.2, .055), g.step(g.noise(1.3, 3), .4, .55)))
+    vein = g.mul(vein, g.math('SUBTRACT', 1., g.step(g.attr('crust'), .2, .6)))
+    col = g.mix(g.mul(vein, .92), flesh, g.ramp(f, (.35, 'b9a488'), (.6, 'e6dac4')))
+    col = g.mix(g.mul(g.cavity(.18), .8), col, srgb('060404'))
+    g.finish(col, g.math('ADD', .3, g.mul(f, .3)), 0, g.add(g.mul(vein, .5), f), .016, coat=.35)
+
+
+def rind(g):
+    """The warty black skin of a truffle."""
+    n, v = g.noise(9, 5, .75), g.voronoi(8, 'SMOOTH_F1')
+    col = g.ramp(g.add(g.mul(n, .6), g.mul(v, .5)), (.3, '0a0706'), (.52, '1e1512'), (.74, '3c2c24'))
+    col = g.mix(g.mul(g.ridge(.05), .5), col, srgb('6a5444'))
+    g.finish(g.mix(g.mul(g.cavity(.12), .8), col, srgb('030202')), g.math('ADD', .42, g.mul(n, .3)), 0, g.add(g.mul(v, -2.2), n), .04)
+
+
+def gill(g):
+    """Mushroom gills: thin pale blades, brown at the root."""
+    n, f = g.noise(2.6, 5, .65), g.noise(15, 4, .7)
+    col = g.ramp(g.add(g.mul(n, .6), g.mul(f, .4)), (.34, '7c5a3e'), (.5, 'b8946c'), (.66, 'dcc29a'), (.82, 'efe0c0'))
+    g.finish(g.mix(g.mul(g.cavity(.24), .95), col, srgb('24140c')), .55, 0, f, .012)
+
+
+def ivory(g):
+    """Tusk: yellowed enamel with long cracks, worn pale towards the light."""
+    n, s_, f = g.noise(1.4, 5, .65), g.noise(5, 5, .7, stretch=True), g.noise(14, 4, .7)
+    col = g.ramp(g.add(g.mul(n, .6), g.mul(s_, .4)), (.32, '8a6840'), (.46, 'c9ad7c'), (.6, 'e6d6b2'), (.76, 'f2e9d2'))
+    col = g.mix(g.mul(g.step(g.voronoi(2.2, 'DISTANCE_TO_EDGE'), .022, .004), .75), col, srgb('4a3018'))
+    g.finish(g.mix(g.mul(g.cavity(.2), .85), col, srgb('2c1a0c')), g.math('ADD', .24, g.mul(f, .22)), 0, g.add(s_, g.mul(f, .3)), .012, coat=.5)
+
+
+def moss(g):
+    n, f = g.noise(6, 5, .7), g.noise(26, 4, .8)
+    col = g.ramp(g.add(g.mul(n, .5), g.mul(f, .5)), (.34, '1c260a'), (.5, '46591a'), (.66, '7c8f34'), (.8, 'a9b45a'))
+    g.finish(g.mix(g.mul(g.cavity(.08), .8), col, srgb('0a0f04')), .85, 0, g.add(f, g.mul(n, .6)), .05)
+
+
+def zest(g):
+    """Lemon rind: glossy yellow, dimpled with oil pores."""
+    n, f = g.noise(1.6, 4), g.noise(9, 4, .7)
+    pore = g.step(g.voronoi(15), .3, .05)
+    col = g.ramp(g.add(g.mul(n, .7), g.mul(f, .3)), (.32, 'c98a05'), (.5, 'f0b80a'), (.7, 'fbd52a'), (.84, 'fde566'))
+    col = g.mix(g.mul(pore, .4), col, srgb('b87a08'))
+    col = g.mix(g.mul(g.step(g.noise(2.4, 6, .75), .62, .7), .5), col, srgb('8a6a12'))
+    g.finish(g.mix(g.mul(g.cavity(.16), .8), col, srgb('4a2c04')), g.math('ADD', .26, g.mul(f, .14)), 0, g.mul(pore, -1.), .02, coat=.7)
+
+
+def pith(g):
+    n, f = g.noise(3, 5, .65), g.noise(18, 4, .75)
+    col = g.ramp(g.add(g.mul(n, .6), g.mul(f, .4)), (.34, 'd8c48c'), (.52, 'f0e6c6'), (.72, 'fbf6e6'))
+    g.finish(g.mix(g.mul(g.cavity(.14), .75), col, srgb('8a6424')), .62, 0, f, .02)
+
+
+def pulp(g):
+    """Citrus flesh lit from inside: juice sacs that run out from the core. crust: distance from the core, 0 to 1; deep: angle across the wedge."""
+    r, a = g.attr('crust'), g.attr('deep')
+    n = g.noise(2.2, 3)
+    v = g.node('CombineXYZ', {0: g.mul(r, 2.6), 1: g.mul(a, 9.), 2: g.mul(g.attr('pid'), 31.)}).outputs[0]
+    e = g.node('TexVoronoi', {'Vector': v, 'Scale': 1.5, 'Randomness': .85}, feature='DISTANCE_TO_EDGE').outputs['Distance']
+    sac = g.step(e, .02, .2)
+    col = g.ramp(g.add(g.mul(sac, .6), g.mul(n, .5)), (.2, 'c86a00'), (.5, 'f59a06'), (.72, 'ffc21e'), (.95, 'ffe57a'))
+    p = g.finish(col, .14, 0, sac, .02, coat=1)
+    lit = g.mix(g.step(r, .1, 1.), g.mix(.3, col, srgb('fff2b0')), g.mix(.35, col, srgb('d06a00')))
+    g.put(p.inputs['Emission Color'], lit)
+    p.inputs['Emission Strength'].default_value = .9
+
+
+def clay(g):
+    """Sun-baked earth: dry, pitted, darker in its cracks."""
+    n, f = g.noise(1.8, 6, .7), g.noise(14, 5, .75)
+    col = g.tone(g.ramp(g.add(g.mul(n, .65), g.mul(f, .35)), (.32, '6a2c14'), (.48, 'a4522a'), (.62, 'c8783f'), (.78, 'dea066')), .2)
+    col = g.mix(g.mul(g.ridge(.06), .4), col, srgb('e8b882'))
+    g.finish(g.mix(g.mul(g.cavity(.14), .85), col, srgb('2a0c04')), .82, 0, g.add(n, g.mul(f, .7)), .03)
+
+
 def glow(g, lo, hi, k, edge='8a2f00'):
     n = g.noise(3.4, 5, .65, 1.4)
     rim = g.node('LayerWeight', {'Blend': .35}).outputs['Facing']
@@ -313,10 +462,36 @@ DEF = {
     'spore': lambda g: glow(g, '5c9a06', 'd2f04a', 1.6, '1c3200'),
     'salmon': salmon, 'rice': rice, 'nori': nori, 'ice': ice, 'bone': bone, 'cap': cap, 'nut': nut,
     'pea': lambda g: green(g, '4d7a22', '79a838', 'a9cc5c', .24), 'pod': lambda g: green(g, '2f5220', '4c7a2c', '7fa24a', .34),
+    # Emberline: soot black over burnt steel, chili red, stem green
+    'soot': lambda g: painted(g, '2b2826', '8a7d72', .4, .52, '3c2a20', .045, '080605', .9, .8, rust='6a2c10', pits=.695),
+    'ember': lambda g: painted(g, '6a150f', '8a7466', .42, .62, '3a0f0a', .045, '100505', .6, rust='8a340e', pits=.675),
+    'scorch': lambda g: painted(g, '6a150f', '8a7466', .42, .84, '3a0f0a', .045, '100505', .6, rust='8a340e', coat='2b2826', pits=.67),
+    'heat': lambda g: glow(g, 'ff4a00', 'ffa030', 4.2, 'b02000'),
+    'chilioil': lambda g: glow(g, 'ff2e00', 'ff7a18', 2.4, '8a0a00'),
+    # Longhaul: olive drab and sand over bare steel, foil, signal orange
+    'olive': lambda g: painted(g, '4d5230', '3a332a', .5, .9, '43402a', .05, '12110b', .6, rust='8f4a1c', pits=.645),
+    'sand': lambda g: painted(g, 'a8946c', '4a3626', .52, .86, '7c6242', .05, '1a130c', .5, rust='a0521c', pits=.635),
+    'salvage': lambda g: painted(g, 'a8946c', '4a3626', .52, .86, '7c6242', .05, '1a130c', .5, rust='a0521c', coat='4d5230', pits=.645),
+    'signal': lambda g: painted(g, 'd0560e', '2a1a12', .42, .85, '6a2c0a', .045, '160a05', .5, rust='8a3410', pits=.65),
+    'beam': lambda g: glow(g, 'd8e6ff', 'ffffff', 3.4, '6a84a8'),
+    # Rootbreaker: black iron and umber, ivory tusks, acid green
+    'iron': lambda g: painted(g, '262423', '7a6a5a', .5, .66, '3c2c20', .05, '080605', .85, .8, rust='6a3414', pits=.675),
+    'umber': lambda g: painted(g, '3f342a', '85735e', .5, .72, '2e2118', .05, '0e0906', .75, .7, rust='7c4018', pits=.67),
+    # Livewire: lemon and white enamel over navy frames
+    'lemon': lambda g: painted(g, 'e8b40c', '4a4238', .3, .8, '9a6a14', .04, '1c1408', .6, rust='9a5a1c', pits=.7),
+    'enamel': lambda g: painted(g, 'd8d6cc', '5a5450', .3, .78, '8a7c60', .04, '1a1814', .6, rust='9a5a24', pits=.68),
+    'chipped': lambda g: painted(g, 'd8d6cc', '5a5450', .3, .8, '8a7c60', .04, '1a1814', .6, rust='9a5a24', coat='e8b40c', pits=.68),
+    'navy': lambda g: painted(g, '1c2740', '7c8494', .36, .66, '181c28', .045, '05070c', .85, .8, rust='6a3c1c', pits=.67),
+    'volt': lambda g: glow(g, '3c8cff', 'c4e4ff', 3.0, '0a2a9a'),
+    'chili': chili, 'membrane': membrane, 'seed': seed, 'jerky': jerky, 'oat': oat, 'leather': leather, 'foil': foil, 'rope': rope,
+    'truffle': truffle, 'rind': rind, 'gill': gill, 'moss': moss, 'ivory': ivory, 'zest': zest, 'pith': pith, 'pulp': pulp,
+    'clay': clay,
+    'stem': lambda g: green(g, '1e3a0c', '40691a', '7d9c3c', .42),
     'berry': berry, 'blue': blueberry, 'vine': vine, 'thorn': thorn, 'leaf': leaf, 'tendon': tendon, 'skin': skin,
 }
-GLOW = ('butter', 'lamp', 'juice', 'coolant', 'roe', 'siren', 'spore')
-FOOD = ('bread', 'berry', 'blue', 'vine', 'thorn', 'leaf', 'tendon', 'skin', 'salmon', 'rice', 'nori', 'ice', 'bone', 'cap', 'nut', 'pea', 'pod')  # share one atlas
+GLOW = ('butter', 'lamp', 'juice', 'coolant', 'roe', 'siren', 'spore', 'heat', 'chilioil', 'beam', 'volt')
+FOOD = ('bread', 'berry', 'blue', 'vine', 'thorn', 'leaf', 'tendon', 'skin', 'salmon', 'rice', 'nori', 'ice', 'bone', 'cap', 'nut', 'pea', 'pod',
+        'chili', 'membrane', 'seed', 'stem', 'jerky', 'oat', 'leather', 'foil', 'rope', 'truffle', 'rind', 'gill', 'moss', 'ivory', 'zest', 'pith', 'pulp', 'clay')  # share one atlas
 
 
 def get(name):
