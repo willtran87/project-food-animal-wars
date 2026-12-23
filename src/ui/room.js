@@ -1,5 +1,5 @@
 // What moves in the shop room: food on its rail, signs on their chains, the grinder, and the crumbs, dust and scrap that fly about.
-// The pictures come from tools/blender/mech/room.py. With "Reduce motion" on, nothing here moves by itself.
+// The pictures come from tools/blender/mech/room.py, what is paper from tools/blender/paper_title.py (placed by shop.css). With "Reduce motion" on, nothing here moves by itself.
 import { h, boxOf, stage } from './dom.js';
 import { tiled } from './art.js';
 import { shape } from '../core/grid.js';
@@ -9,6 +9,7 @@ import { Rat } from './rat.js';
 
 const RAIL = 252, FOOD = { ham: 752, garlic: 806, chilli: 862 }; // where the hooks are
 const MILL = { x: 1086, y: 676, w: 236, turns: 8 }, MOUTH = { x: 1204, y: 708 }, SPOUT = { x: 1204, y: 846 }, FLOOR = 872;
+const PAPER = ['#c9332c', '#ffd35f', '#5d938a', '#f6ecd0', '#e47a38', '#a07cc4']; // the colours of the title screen
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 /** Something that hangs. It swings from side to side, and it can be pulled down. */
@@ -26,6 +27,14 @@ class Swing {
   }
 }
 
+/** For shop.css: cuts a picture out of cream card with a margin, the edge of the card and a shadow. Its own soft shadow is left out. */
+const CUT = `<svg width="0" height="0" style="position:absolute"><filter id="cut-card" x="-30%" y="-30%" width="165%" height="170%" color-interpolation-filters="sRGB">
+<feComponentTransfer in="SourceAlpha" result="solid"><feFuncA type="linear" slope="6" intercept="-3.6"/></feComponentTransfer><feComposite in="SourceGraphic" in2="solid" operator="in" result="print"/>
+<feGaussianBlur in="solid" stdDeviation="2.3"/><feComponentTransfer result="wide"><feFuncA type="linear" slope="14" intercept="-.8"/></feComponentTransfer>
+<feFlood flood-color="#f6ecd0"/><feComposite in2="wide" operator="in" result="card"/><feFlood flood-color="#8d7a55"/><feComposite in2="wide" operator="in"/><feOffset dx="1.2" dy="1.8" result="edge"/>
+<feFlood flood-color="#0a1416" flood-opacity=".62"/><feComposite in2="wide" operator="in"/><feGaussianBlur stdDeviation="2"/><feOffset dx="4" dy="5" result="shadow"/>
+<feMerge><feMergeNode in="shadow"/><feMergeNode in="edge"/><feMergeNode in="card"/><feMergeNode in="print"/></feMerge></filter></svg>`;
+
 export class Room {
   /** @param still says whether motion is reduced */
   constructor(still) {
@@ -36,7 +45,8 @@ export class Room {
       return s.el = h(`div.hung.hung-${name}`, { style: `left:${x - 50}px;top:${RAIL - 8}px` });
     });
     this.mill = h('div.mill'); this.needle = h('div.needle');
-    this.el = h('div.room', { 'aria-hidden': 'true' }, ...food, this.needle, this.mill);
+    this.el = h('div.room', { 'aria-hidden': 'true' }, h('i.awning'), h('i.sheet-paper'), h('i.memo-paper'), ...food, this.needle, this.mill);
+    this.el.insertAdjacentHTML('afterbegin', CUT);
     this.maw = h('div.maw'); this.air = h('canvas.air');
     this.rat = new Rat(this); this.bite = null; // bite: what else happens when the rollers catch something
     this.front = h('div.front', { 'aria-hidden': 'true' }, ...this.rat.view, this.maw, this.air);
@@ -76,6 +86,7 @@ export class Room {
     dt = Math.min(dt, .05); this.t += dt;
     const still = this.still(), on = this.t < this.busy;
     this.due = this.due.filter(d => this.t < d.at || void d.fn());
+    if (still !== this.quiet) this.el.classList.toggle('still', this.quiet = still);
     for (const s of Object.values(this.swings)) { if (!still) for (let i = 0; i < 3; i++) s.step(dt / 3); s.show(still); }
     const speed = still ? 0 : on ? 210 : [0, 14, 7, 52][want], heat = on ? 1 : [0, .45, .6, 1][want]; // pictures in a second
     this.spin += (speed - this.spin) * Math.min(1, dt * (speed > this.spin ? 9 : 2.2)); // it takes a while to run down
@@ -105,6 +116,11 @@ export class Room {
     if (this.still()) return;
     for (let i = 0; i < n; i++) { const a = rnd(0, Math.PI * 2), v = rnd(90, 330); this.bits.push({ spark: true, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: colour, t: 0, len: rnd(.3, .6) }); }
   }
+  /** Scraps of coloured paper, that flutter down. */
+  confetti(x, y, n, { colours = PAPER, up = 330, wide = 150 } = {}) {
+    if (this.still()) return;
+    for (let i = 0; i < n; i++) this.bits.push({ paper: true, x: x + rnd(-1, 1) * 24, y, vx: rnd(-wide, wide), vy: -rnd(up * .45, up), a: rnd(0, 6), va: rnd(-5, 5), at: rnd(0, 6), r: rnd(4, 8), c: colours[i % colours.length], t: 0, len: rnd(1.5, 2.6) });
+  }
   /** Somebody sleeps here. */
   snore(x, y) { if (!this.still()) this.bits.push({ z: true, x, y, r: rnd(24, 34), at: rnd(0, 6), t: 0, len: 2.4 }); }
   /** Scrap on its way from one place to another. */
@@ -131,6 +147,15 @@ export class Room {
         g.globalAlpha = Math.min(1, u * 6, (1 - u) * 2) * .9;
         g.font = `${b.r * (.7 + u * .6)}px "Jersey 10"`; g.fillStyle = '#eef0e4'; g.strokeStyle = '#10191d'; g.lineWidth = 5; g.lineJoin = 'round';
         const x = b.x + u * 34 + Math.sin(b.at + u * 7) * 7, y = b.y - u * 78; g.strokeText('z', x, y); g.fillText('z', x, y); g.globalAlpha = 1;
+        continue;
+      }
+      if (b.paper) { // falls slowly, swings from side to side and shows its two sides in turn; like all paper here it moves in steps and doesn't fade
+        b.vx *= 1 - 1.6 * dt; b.vy += (b.vy < 0 ? 620 : 260) * dt; b.vy = Math.min(b.vy, 135);
+        b.x += (b.vx + 46 * Math.cos(b.at + b.t * 5)) * dt; b.y += b.vy * dt;
+        if (b.y > FLOOR) { b.y = FLOOR; b.vx = 0; b.lies ??= b.t; }
+        const s = Math.floor((b.lies ?? b.t) * 10) / 10, k = Math.min(1, (1 - u) * 6);
+        g.save(); g.translate(b.x, b.y); g.rotate(b.a + b.va * s); g.scale(k, k * (.25 + .75 * Math.abs(Math.cos(b.at + s * 6))));
+        g.fillStyle = '#0a141670'; g.fillRect(-b.r + 1.5, -b.r * .6 + 2.5, b.r * 2, b.r * 1.2); g.fillStyle = b.c; g.fillRect(-b.r, -b.r * .6, b.r * 2, b.r * 1.2); g.restore();
         continue;
       }
       b.x += b.vx * dt; b.y += b.vy * dt;
@@ -167,6 +192,7 @@ export class Room {
       const colours = tints(el.querySelector('img'));
       for (let i = 0; i < n; i++) this.later(i * 38, () => { this.crumbs(MOUTH.x + rnd(-.5, .5) * w * k, MOUTH.y - 2, 2, colours); if (i % 3 === 0) this.crumbs(SPOUT.x + rnd(-24, 24), SPOUT.y, 1, colours, { up: 60, wide: 70 }); });
       el.animate(Array.from({ length: n + 1 }, (_, i) => ({ transform: `translate(${(i % 2 ? 3 : -3) * (i < n)}px,${rest + (ht * k + 14) * (i / n) ** 1.15}px) rotate(${(i % 2 ? 2.4 : -2.4) * (i > 0)}deg) scale(${k})` })), { duration: eat, fill: 'forwards' }).onfinish = () => el.remove();
+      this.later(eat * .35, () => this.confetti(MOUTH.x, MOUTH.y - 14, 12 + s.w * s.h * 3));
       this.later(eat + 500, () => this.rat.feed(colours));
       this.later(eat * .55, () => this.coins(worth, SPOUT, to, { high: 210, len: .6 }));
     };

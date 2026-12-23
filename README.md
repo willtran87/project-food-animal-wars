@@ -37,7 +37,7 @@ Then open http://localhost:8174. You need Python 3 for the local server and a cu
 | Customer Card and trade offers | Mess Punch Card and swap offers |
 | Box of Riches, Piggybank, Shovel | Organ Cooler, Tip Jar, Scrap Magnet |
 
-The shop is laid out like theirs too: your racks hang on the left, five offers stand on three shelves on the right with a price card beside each, spare gear lies in a crate at the bottom, and a grinder takes what you sell. Pull the chain for new offers. A glow behind an offer shows its rarity.
+The shop is laid out like theirs too: your racks hang on the left, five offers stand on three shelves on the right with a price card beside each, spare gear lies in a crate at the bottom, and a grinder takes what you sell. Click the Restock sign for new offers. A glow behind an offer shows its rarity.
 
 ### What the hatch offers
 
@@ -118,6 +118,8 @@ The tune of the title is written out in `src/ui/band.js` (`TUNE`: chords and not
 
 The field manual, the settings and the choice of a starting pack are the same paper: a dialog whose content has the class `paper` gets it from `theatre.css`. Its headings use the Scissor font, which only has the letters in `tools/cutfont.py`.
 
+The shop is paper too, but only what the shop shows you: signs, price tags, clipboard, notes, item cards, the goods on the shelves and the pilot. What goes on your mech is real, so racks, racked gear, hoses, storage and grinder stay metal and wood, and an offer loses its card edge once you pick it up. `shop.css` holds the look, `src/ui/standee.js` the pilot on its card foot, and `room.js` the confetti and the filter `#cut-card` that cuts an offer out of card.
+
 `export_items.py` still writes pixel-art versions of the items to `assets/items.png` and `assets/icons.png`, but the game no longer loads those two files. The newer weapons have no pixel-art version: `build_items.py` skips a weapon that only exists as a 3D model in `assets/mechs/gear/`.
 
 | File in `tools/blender/` | Contents |
@@ -126,7 +128,7 @@ The field manual, the settings and the choice of a starting pack are the same pa
 | `kit.py`, `parts.py` | Modelling helpers, from bolts and hoses to barrels, jars and lenses |
 | `models_*.py` | The items, grouped by kind |
 | `pilots.py` | The pilots, their six frames and their poses, for battle and for what they do while you pack |
-| `paper_title.py` | The sheets of the title and end screens: scenery, curtains, letters, tickets, cards and flowers. Places are screen pixels, repeated in `theatre.css` |
+| `paper_title.py` | The sheets of the title and end screens and of the shop: scenery, curtains, letters, tickets, cards, flowers, signs, notes and the food on the rail. Places are screen pixels, repeated in `theatre.css` and `shop.css` |
 | `pixel.py` | Lighting, palette, outlines and the reduction to pixels |
 
 `blender` below means Blender 5.1.
@@ -138,7 +140,7 @@ The field manual, the settings and the choice of a starting pack are the same pa
 | Rebuild `items.blend` from the scripts | `blender -b --factory-startup -P tools/blender/build_items.py` |
 | Rebuild and export the pilots | `blender -b --factory-startup -P tools/blender/pilots.py`, and again with `-- --bench` for the shop poses (looking, blinking, cheering, sleeping) |
 | Rebuild one pilot and leave the others alone | add `-- --only hare` to the line above |
-| Rebuild the title and end screens | `blender -b --factory-startup -P tools/blender/paper_title.py`, or only some sheets with `-- --only far,letter-*` |
+| Rebuild the title and end screens and the paper in the shop | `blender -b --factory-startup -P tools/blender/paper_title.py`, or only some sheets with `-- --only far,letter-*` |
 | Rebuild its lettering | `uv run --no-project --with fonttools --with brotli python tools/cutfont.py`, then the title screen |
 | Check that every pilot pose fits its frame | add `-- --check` instead |
 | Update shapes after changing an item's footprint | `npm run footprints`, then rebuild and export |
@@ -218,7 +220,7 @@ The first visit after a shader changes is slower, because the computer has to bu
 | `pack_art.py` | Item pictures, icons and the shop room, in the same style as the mechs |
 | `fitting.py` | Shapes every item picture to the slots the item takes: weapons are stretched and thickened slot by slot, small gear is scaled to the edges |
 | `rat.py` | The mess rat of the shop and its drain pipe. Its sizes are repeated at the top of `src/ui/rat.js` |
-| `room.py` | The shop room, its signs and price cards. It is modelled by screen pixel, so if you move a shelf, also change the numbers at the top of `src/ui/bench.js`, and for the food, the gauge or the grinder those in `src/ui/room.js`. What moves is rendered apart from the room: the food one by one, the grinder's rollers and gears as a strip of eight pictures |
+| `room.py` | The shop room, without its paper (see `paper_title.py`). It is modelled by screen pixel, so if you move a shelf, also change the numbers at the top of `src/ui/bench.js`, and for the gauge or the grinder those in `src/ui/room.js`. The grinder's rollers and gears are rendered apart from the room, as a strip of eight pictures |
 
 | To do this | Run this from the project folder |
 | --- | --- |

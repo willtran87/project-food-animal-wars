@@ -31,7 +31,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 CORE = 'f3ead2'
 SHEETS = {  # printed colour, and what else is printed on it
     'teal0': ('1b3133', None), 'teal1': ('264a4c', None), 'teal2': ('3b6c6a', None), 'teal3': ('5d938a', None), 'teal4': ('8fbbab', None), 'teal5': ('b7d6c6', None),
-    'cream': ('efe3c2', None), 'creamD': ('d8c79c', None), 'butter': ('ffd35f', None), 'amber': ('f0a238', None), 'orange': ('e47a38', None), 'rust': ('b94c2c', None),
+    'cream': ('efe3c2', None), 'creamD': ('d8c79c', None), 'butter': ('ffd35f', None), 'violet': ('a07cc4', None), 'amber': ('f0a238', None), 'orange': ('e47a38', None), 'rust': ('b94c2c', None),
     'red': ('b7342a', None), 'redD': ('7c2420', None), 'kraft': ('b48755', 'grain'), 'kraftL': ('cda36d', 'grain'), 'kraftM': ('a27546', 'grain'), 'kraftD': ('77532f', 'grain'),
     'ink': ('1c2625', None), 'face': ('f6ecd0', 'dots'), 'night': ('16282a', None), 'leaf': ('5c8a3e', None), 'gold': ('d99a34', None),
     'velvet': ('a92c24', 'fold'), 'velvetD': ('e6b04a', 'fold'), 'rayA': ('f3ab40', None), 'rayB': ('ffd061', None), 'board': ('213e40', 'rule'),
@@ -611,11 +611,11 @@ def tag(m, line):
     return fn
 
 
-def tape(x, y, w, h, rot, z):
+def tape(x, y, w, h, rot, z, m='butter'):
     r = random.Random(x)
     with kit.at(X(x), Y(y), z, rot=rot):
         zig = lambda s: [(s * w / 2 + (3 if i % 2 else -2), -h / 2 + h * i / 6) for i in range(7)]
-        card([(px + 800, py + 450) for px, py in zig(-1)[::-1] + zig(1)], 0, 'butter', .012, r.uniform(.2, .4))
+        card([(px + 800, py + 450) for px, py in zig(-1)[::-1] + zig(1)], 0, m, .012, r.uniform(.2, .4))
 
 
 def bill():
@@ -880,6 +880,121 @@ def foot():
     slab(704, 21, 896, 33, .10, 'kraft', .05, .6)
 
 
+# ------------------------------------------------------------------ the shop room
+def loop(pts, x=0, y=0, k=1, n=6):
+    """A round outline through these points."""
+    out, m = [], len(pts)
+    for i in range(m):
+        a, b, c, d = (pts[(i + j) % m] for j in (-1, 0, 1, 2))
+        for q in range(n):
+            t = q / n
+            out.append(tuple(o + k * .5 * (2 * b[e] + (c[e] - a[e]) * t + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * t * t + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * t ** 3) for e, o in ((0, x), (1, y))))
+    return out
+
+
+def awning():
+    """The market roof over the shelves."""
+    w = 57
+    for i in range(12):
+        x = 918 + i * w
+        rim = [(x + 1, 4), (x + w - 1, 4)] + [(x + w / 2 + (w / 2 - 1) * math.cos(math.pi * k / 12), 32 + 23 * math.sin(math.pi * k / 12)) for k in range(13)]
+        m = ('red', 'cream')[i % 2]
+        card(rim, .02 * (i % 2), m, amp=.5)
+        card(wider(rim, -5), .02 * (i % 2) + .045, ('redD', 'creamD')[i % 2], .02, .4)
+        card(wider(rim, -7.5), .02 * (i % 2) + .065, m, .02, .4)
+    slab(900, -30, 1620, 13, .16, 'teal0', .08)
+    slab(900, 10, 1620, 14.5, .22, 'gold', .05)
+    for i in range(25):
+        disc(930 + i * 28, 1, 5.5, .24, 'butter' if i % 2 else 'cream', .06, 18)
+
+
+def plate(w, h, m, line):
+    """A ticket big enough to be a sign, with a pin for each of its two threads."""
+    def fn():
+        ticket(w, h, m, line, 9)()
+        for s in (-1, 1):
+            pin(800 + s * (w / 2 - 46), 15, .08, 5)
+    return fn
+
+
+def stub(m, line):
+    """Half a ticket, torn off."""
+    def fn():
+        r, y0, y1 = random.Random(5), 4, 46
+        rip = [(846 + r.uniform(-4.5, 4.5), y0 + (y1 - y0) * i / 9) for i in range(10)]
+        left = [(752 + 6 * math.sin(math.pi * k / 6), 14 + 22 * i - 6 * math.cos(math.pi * k / 6)) for i in (0, 1) for k in range(7)]
+        card([(752, y0)] + [(x + 3.5, y) for x, y in rip] + [(752, y1)] + left[::-1], -.01, 'cream', .04, .3)
+        card([(752, y0)] + rip + [(752, y1)] + left[::-1], .035, m, .04, .3)
+        for a, b in (((766, y0 + 5), (838, y0 + 5)), ((766, y1 - 5), (838, y1 - 5)), ((766, y0 + 5), (766, y1 - 5))):
+            strip(a, b, 2.2, .065, line, .015, .2)
+    return fn
+
+
+def sheet():
+    """The pilot's numbers, under the clamp of the clipboard."""
+    slab(36, 566, 340, 874, -.05, 'creamD')
+    card([(29, 560), (334, 559), (335, 846), (314, 868), (28, 869)], 0, 'cream', .05, .8)
+    card([(335, 845), (313, 868), (313, 845)], .06, 'creamD', .02, .3)
+
+
+def memo():
+    """A word of advice, stuck to its plate."""
+    card([(690, 10), (910, 7), (912, 118), (892, 136), (688, 135)], 0, 'butter', .05, .8)
+    card([(912, 117), (891, 136), (891, 117)], .06, 'amber', .02, .3)
+    tape(800, 9, 74, 22, 3, .07, 'cream')
+
+
+def leaf():
+    """Sheet for the cards that tell about gear. The page stretches it from its middle."""
+    slab(652, 12, 958, 262, -.05, 'creamD', amp=.5)
+    card([(645, 6), (930, 5), (951, 27), (951, 255), (645, 255)], 0, 'cream', .05, .5)
+    card([(929, 5), (951, 28), (929, 28)], .06, 'creamD', .02, .2)
+
+
+def pennants():
+    """One flag for every rarity."""
+    thread([(640, 6), (800, 8), (960, 6)], .05, 1.5)
+    for i, m in enumerate(('teal5', 'teal3', 'violet', 'amber', 'orange')):
+        x = 657 + i * 58
+        card([(x, 6), (x + 53, 6), (x + 53, 36), (x + 26.5, 47), (x, 36)], .01 * (i % 2), m, .04, .5)
+        card([(x - 1, 3), (x + 54, 3), (x + 54, 11), (x - 1, 11)], .05, 'cream', .02, .3)
+
+
+def ham():
+    thread([(800, 4), (800, 40)], .05, 1.6)
+    body, bone = loop([(-8, 54), (8, 54), (17, 74), (32, 98), (32, 124), (15, 143), (-12, 145), (-31, 129), (-33, 103), (-19, 76)], 800), loop([(-12, 34), (-5, 28), (0, 33), (5, 28), (12, 34), (6, 42), (5, 60), (-5, 60), (-6, 42)], 800)
+    for q in (body, bone):
+        card(wider(q, 4), 0, 'cream', .04, 0)
+    card(bone, .05, 'creamD', .03, 0)
+    card(body, .07, 'redD', .03, 0)
+    card(loop([(-5, 62), (5, 62), (12, 78), (25, 100), (25, 121), (11, 136), (-10, 138), (-24, 125), (-26, 104), (-13, 80)], 800), .10, 'red', .03, 0)
+    for a in ([(-17, 100), (-6, 92), (8, 94), (18, 104), (8, 99), (-6, 97)], [(-20, 118), (-6, 110), (8, 112), (20, 122), (8, 117), (-6, 115)], [(-12, 132), (0, 126), (10, 129), (0, 131)]):
+        card(loop(a, 800), .13, 'cream', .02, 0)
+
+
+def garlic():
+    thread([(800, 4), (802, 60), (798, 148)], .02, 2.4, 'twine')
+    bulb = [(0, -15), (4, -6), (12, 3), (10, 12), (0, 15), (-10, 12), (-12, 3), (-4, -6)]
+    spots = [(-13, 38), (13, 50), (-14, 66), (13, 80), (-13, 96), (13, 110), (-2, 132)]
+    for dx, y in spots:
+        card(loop([(q[0] * 1.32, q[1] * 1.28) for q in bulb], 800 + dx, y), .02, 'cream', .03, 0)
+    for i, (dx, y) in enumerate(spots):
+        card(loop(bulb, 800 + dx, y), .05, 'creamD', .03, 0)
+        card(loop([(-1, -10), (3, 0), (4, 11), (-3, 11), (-5, 0)], 800 + dx - 2, y), .08, 'cream', .02, 0)
+        card(loop([(-3, -13), (3, -13), (2, -8), (-2, -8)], 800 + dx, y), .08, 'violet', .02, 0)
+
+
+def chilli():
+    thread([(800, 4), (800, 128)], .02, 2.2, 'twine')
+    pod = [(0, 0), (9, 3), (14, 13), (14, 27), (8, 38), (9, 26), (5, 14), (-1, 7)]
+    all_ = [(way, 26 + i * 13) for i in range(8) for way in (1, -1) if (i + (way > 0)) % 2]
+    for way, y in all_:
+        card(wider(loop([(way * a, b) for a, b in pod], 800 + way * 3, y), 3.6), .02, 'cream', .03, 0)
+    for i, (way, y) in enumerate(all_):
+        card(loop([(way * a, b) for a, b in pod], 800 + way * 3, y), .05 + .004 * i, ('red', 'orange', 'redD')[i % 3], .03, 0)
+        disc(800 + way * 4, y + 2, 4.2, .10, 'teal2', .03, 12)
+
+
 # name: model, the pixels it covers, how high it floats over what is behind it (0: no shadow), ink line
 VIEW = (-40, -30, 1640, 930)
 LAYERS = {
@@ -900,6 +1015,10 @@ LAYERS = {
     'flame': (flame, (650, 0, 950, 130), 4, 1), 'curl': (curl, (710, 0, 890, 114), 3, 0), 'gas': (gas, (762, 5, 838, 77), 4, 1), 'flake': (flake, (772, 2, 830, 60), 3, 0),
     'burst': (burst, (700, 0, 900, 100), 2, 0), 'note': (note, (710, 0, 890, 74), 3, 0), 'wave': (wave, (665, 0, 935, 84), 3, 0), 'drop': (drop, (782, 0, 820, 48), 3, 0), 'bolt': (bolt, (680, 0, 920, 104), 3, 0),
     'zeppelin': (zeppelin, (510, 0, 1090, 244), 8, 1), 'gull': (gull, (635, 0, 965, 100), 5, 1),
+    'awning': (awning, (908, -10, 1612, 72), 9, 1), 'sign': (plate(214, 98, 'rust', 'cream'), (680, -6, 920, 114), 10, 1), 'restock': (plate(222, 84, 'teal3', 'cream'), (676, -6, 924, 100), 10, 1),
+    'half': (stub('rust', 'cream'), (742, -4, 862, 60), 6, 1), 'salvage': (stub('amber', 'redD'), (742, -4, 862, 60), 6, 1), 'leaf': (leaf, (636, -4, 972, 276), 8, 1), 'pennants': (pennants, (650, -2, 950, 58), 5, 1),
+    'sheet': (sheet, (16, 548, 356, 888), 8, 1), 'memo': (memo, (676, -10, 924, 150), 7, 1),
+    'ham': (ham, (750, 0, 850, 160), 6, 1), 'garlic': (garlic, (750, 0, 850, 160), 6, 1), 'chilli': (chilli, (750, 0, 850, 160), 6, 1),
     'rose': (rose, (740, 0, 870, 150), 6, 1), 'carrots': (carrots, (740, 0, 870, 150), 6, 1), 'posy': (posy, (735, 0, 865, 150), 6, 1),
 }
 

@@ -46,9 +46,6 @@ img, .ic { image-rendering: auto; } /* the backdrops behind them are pixelated *
 .room, .desk, .front { position: absolute; inset: 0; }
 .room, .front { pointer-events: none; }
 .hung { position: absolute; width: 100px; height: 160px; background: center / 100% 100%; transform-origin: 50px 8px; will-change: transform; }
-.hung-ham { background-image: url(assets/backdrops/shop-ham.webp); }
-.hung-garlic { background-image: url(assets/backdrops/shop-garlic.webp); }
-.hung-chilli { background-image: url(assets/backdrops/shop-chilli.webp); }
 .needle { position: absolute; left: 681px; top: 390px; width: 14px; height: 4px; background: #b3261a; clip-path: polygon(0 0, 100% 50%, 0 100%); transform-origin: 3px 2px; }
 .mill { position: absolute; left: 1086px; top: 676px; width: 236px; height: 188px; background: url(assets/backdrops/shop-mill.webp) 0 0 / 1888px 188px; }
 .front { z-index: 18; }
@@ -83,12 +80,12 @@ img, .ic { image-rendering: auto; } /* the backdrops behind them are pixelated *
 .offer .pic img { position: relative; filter: drop-shadow(3px 5px 3px #160d08b0); transition: transform .12s; }
 .offer:hover .pic img, .offer:focus-visible .pic img { transform: translateY(-5px); }
 .offer .name { position: absolute; left: 14px; bottom: 2px; font-size: 18px; font-weight: 600; line-height: 22px; white-space: nowrap; color: var(--rc); }
-.tag { position: absolute; left: 6px; bottom: 23px; width: 88px; height: 62px; background: url(assets/backdrops/shop-tag.webp) center / 100% 100%; color: var(--ink); font: 34px/1 "Jersey 10"; display: flex; justify-content: center; align-items: center; gap: 3px; padding-bottom: 2px; }
+.tag { position: absolute; left: 6px; bottom: 23px; width: 88px; height: 62px; background: center / 100% 100%; color: var(--ink); font: 34px/1 "Jersey 10"; display: flex; justify-content: center; align-items: center; gap: 3px; padding-bottom: 2px; }
 .tag b { font-weight: 400; }
 .tag .ic { width: 22px; height: 22px; }
 .tag s { font-size: 28px; color: #8f5a30; text-decoration: line-through 4px var(--rust); }
 .dear .tag { color: #b3261a; }
-.flag { position: absolute; left: 14px; bottom: 74px; width: 72px; height: 86px; background: url(assets/backdrops/shop-flag.webp) center / 100% 100%; color: var(--bone); display: grid; align-content: start; justify-items: center; padding-top: 14px; font: 21px/1 "Jersey 10"; }
+.flag { position: absolute; left: 14px; bottom: 74px; width: 72px; height: 86px; background: center / 100% 100%; color: var(--bone); display: grid; align-content: start; justify-items: center; padding-top: 14px; font: 21px/1 "Jersey 10"; }
 .flag b { font-size: 34px; font-weight: 400; }
 .dear .flag b { color: #ffb08a; }
 .flag.salvage { filter: hue-rotate(38deg) saturate(1.3) brightness(1.25); font-size: 18px; padding-top: 24px; }
@@ -101,7 +98,7 @@ img, .ic { image-rendering: auto; } /* the backdrops behind them are pixelated *
 .sold { cursor: default; pointer-events: none; }
 .reroll { position: absolute; left: 986px; top: 42px; width: 244px; height: 204px; padding: 0; background: none; }
 .swing { width: 100%; height: 100%; display: grid; justify-items: center; transform-origin: 50% 0; will-change: transform; } /* swings, see src/ui/room.js */
-.reroll .swing { padding: 106px 14px 6px; background: url(assets/backdrops/shop-cord.webp) center / 100% 100%; align-content: center; gap: 2px; text-shadow: 0 2px #12302f; }
+.reroll .swing { align-content: center; }
 .reroll:hover:not(:disabled) { filter: brightness(1.18); }
 .reroll:disabled { filter: grayscale(.7) brightness(.7); }
 .reroll b { font-size: 38px; font-weight: 400; display: flex; align-items: center; gap: 6px; }
@@ -268,7 +265,7 @@ button.swap div { width: 66px; height: 62px; display: grid; place-content: cente
 .versus { display: grid; grid-template-columns: auto auto; gap: 10px; align-items: start; padding: 10px 14px 14px; background: var(--gun); clip-path: var(--notch); }
 .versus > div > p { font: 26px "Jersey 10"; margin-bottom: 4px; }
 .fight { position: absolute; left: 690px; top: -8px; width: 236px; height: 196px; padding: 0; background: none; }
-.fight .swing { padding: 58px 0 32px; background: url(assets/backdrops/shop-sign.webp) center / 100% 100%; place-content: center; text-shadow: 0 3px #5c1a12; }
+.fight .swing { place-content: center; }
 .fight b { font-size: 62px; line-height: .85; font-weight: 400; }
 .fight small { font-size: 24px; }
 .fight:hover { filter: brightness(1.2); }

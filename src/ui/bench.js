@@ -6,7 +6,8 @@ import { LIMIT, carried, placeOf } from '../core/arms.js';
 import { Fight, BUFFS } from '../core/fight.js';
 import { STATUS, pct } from '../core/text.js';
 import { h, icon, rich, card, tastes, note, showTip, hideTip, hint, at, boxOf, toast, stage } from './dom.js';
-import { itemImg, itemUrl, tiled, socketSpot, PilotView } from './art.js';
+import { itemImg, itemUrl, tiled, socketSpot } from './art.js';
+import { Standee } from './standee.js';
 import { sfx } from './sound.js';
 import { openManual, openSettings } from './panels.js';
 import { GULP, facing, gulp, nameOf, outline, ties, touches, wires } from './links.js';
@@ -43,7 +44,7 @@ export class Bench {
   constructor(app) {
     this.app = app; this.run = app.run; this.drag = null; this.hover = null;
     this.past = []; this.next = []; this.now = R.layout(this.run);
-    this.pilot = new PilotView(this.run.cls, 0, 330).settle(); this.calm = 0; this.zzz = 0; this.glance = 0;
+    this.pilot = new Standee(this.run.cls); this.calm = 0; this.zzz = 0; this.glance = 0;
     this.pilot.el.addEventListener('pointerdown', () => { this.react('cheer', .8); sfx('chirp', 5); }); // a pat on the back
     this.room = new Room(() => app.settings.still);
     this.room.bite = it => { this.react('wince', .55); if (isAlive(it.id)) this.crowd('hop', 40); };
@@ -204,7 +205,7 @@ export class Bench {
     if (on === 'stash') for (const o of this.body.querySelectorAll('.tray .it')) if (o !== el && Math.abs(middle(o).x - x) < 130) o.animate([{ translate: '0 0' }, { translate: `0 ${-2 - Math.min(5, big)}px`, easing: 'ease-in' }, { translate: '0 0' }], { duration: 170 });
   }
 
-  /** New offers drop onto their shelves, and the ones before them fall away. */
+  /** New offers stand up on their shelves, and the ones before them fold away. */
   restock(was) {
     const { run, shelf, room } = this, still = this.app.settings.still;
     let n = 0;
@@ -213,14 +214,13 @@ export class Bench {
       if (shelf[i] && shelf[i] !== o && old && !still) this.clear(old, this.bought === i);
       if (!o || this.stocked.has(o)) return;
       this.stocked.add(o);
-      const k = 55 * n++ + (shelf[i] ? 70 : 0), { rarity } = ITEMS[o.id], pic = el.querySelector('.pic'), path = toss({ dx: 0, dy: -Math.max(16, 150 - boxOf(pic).h) }, { lift: 0, spin: 0, pull: 4200 }); // from below the shelf above
-      path.frames[0].opacity = 0; path.frames[8].opacity = 1;
-      if (!this.go(pic, path, k)) return;
-      room.later(k + path.land, () => { sfx('drop'); const b = SHELF[i]; room.dust(b[0] + 200, b[1] - 4, 120, 5); if (rarity !== 'c' && rarity !== 'r') room.sparks(b[0] + 200, b[1] - 60, rarity === 'e' ? 12 : 24, getComputedStyle(el).getPropertyValue('--rc')); });
+      const k = 55 * n++ + (shelf[i] ? 70 : 0), { rarity } = ITEMS[o.id], pic = el.querySelector('.pic'), up = a => ({ transform: `perspective(500px) rotateX(${a}deg)`, transformOrigin: '50% 100%' });
+      if (!this.go(pic, { frames: [up(-92), up(-92), { ...up(17), offset: .5 }, { ...up(-8), offset: .72 }, { ...up(3), offset: .88 }, up(0)], ms: 420 }, k)) return; // stands up like a page of a pop-up book
+      room.later(k + 200, () => { sfx('drop'); const b = SHELF[i]; room.dust(b[0] + 200, b[1] - 4, 120, 4); if (rarity !== 'c' && rarity !== 'r') { const c = getComputedStyle(el).getPropertyValue('--rc'); room.sparks(b[0] + 200, b[1] - 60, rarity === 'e' ? 12 : 24, c); room.confetti(b[0] + 200, b[1] - 60, rarity === 'e' ? 8 : 16, { colours: [c, '#f6ecd0'] }); } });
       this.go(el.querySelector('.tag'), { frames: [{ transform: 'perspective(300px) rotateX(-88deg)', transformOrigin: '50% 100%' }, { transform: 'perspective(300px) rotateX(16deg)', transformOrigin: '50% 100%', offset: .7 }, { transform: 'none', transformOrigin: '50% 100%' }], ms: 240 }, k + 90);
       const flag = el.querySelector('.flag');
       if (flag) this.go(flag, { frames: [-24, 17, -11, 7, -4, 2, 0].map(a => ({ transform: `rotate(${a}deg)`, transformOrigin: '50% 8%', easing: 'ease-in-out' })), ms: 1300 }, k + 60);
-      if (rarity !== 'c' && rarity !== 'r') pic.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.5)', opacity: 1, offset: .4 }, { transform: 'none', opacity: .85 }], { duration: 800, delay: k + path.land - 60, fill: 'backwards', pseudoElement: '::before' });
+      if (rarity !== 'c' && rarity !== 'r') pic.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.5)', opacity: 1, offset: .4 }, { transform: 'none', opacity: .85 }], { duration: 800, delay: k + 140, fill: 'backwards', pseudoElement: '::before' });
     });
     if (n > 1) this.glance = 1.3;
     this.shelf = [...run.shop]; this.bought = null;
@@ -231,7 +231,7 @@ export class Bench {
     old.querySelectorAll(sold ? '.pic, .pin, .match, .name' : '.pin, .match, .name').forEach(e => e.remove());
     this.room.el.append(old);
     const pic = old.querySelector('.pic'), tag = old.querySelector('.tag');
-    pic?.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(46px) rotate(9deg)', opacity: 0 }], { duration: 170, easing: 'ease-in', fill: 'forwards' });
+    if (pic) { pic.style.transformOrigin = '50% 100%'; pic.animate([{ transform: 'perspective(500px)' }, { transform: 'perspective(500px) rotateX(-92deg)' }], { duration: 170, easing: 'ease-in', fill: 'forwards' }); } // paper folds down flat
     old.querySelector('.flag')?.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(50px) rotate(-20deg)', opacity: 0 }], { duration: 230, easing: 'ease-in', fill: 'forwards' });
     tag.animate([{ transform: 'perspective(300px)', opacity: 1 }, { transform: 'perspective(300px) rotateX(-90deg)', opacity: .6 }], { duration: 190, easing: 'ease-in', fill: 'forwards' }).onfinish = () => setTimeout(() => old.remove(), 60);
     tag.style.transformOrigin = '50% 100%';
@@ -619,7 +619,7 @@ export class Bench {
       if (it) {
         const res = R.place(run, it.uid, d.target.x, d.target.y, d.it.r);
         sfx(res.ok ? 'drop' : 'bad');
-        if (d.from === 'shop') sfx('buy');
+        if (d.from === 'shop') { sfx('buy'); if (res.ok) this.room.confetti(d.p.x, d.p.y, 9, { colours: ['#f6ecd0', '#e4d6ae'], up: 190 }); } // its card edge comes off: on the racks gear is real
         if (res.ok && worn(run.items).length > worn0) this.pilot.play('attack', .45); // the mech tries out what it was given
       }
     } else if (d.full) this.refuse(d.it.id);
@@ -634,7 +634,7 @@ export class Bench {
   pay(i) {
     const full = R.barred(this.run, ITEMS[this.run.shop[i].id]);
     const had = this.run.scrap, it = R.buy(this.run, i);
-    if (it) { this.newest = it.uid; if (!['c', 'r'].includes(ITEMS[it.id].rarity)) this.react('cheer', 1); this.bought = i; this.spend(had, { x: SHELF[i][0] + 50, y: SHELF[i][1] - 24 }); } else { sfx('bad'); this.sulk(); toast(full ? 'You can own only one spirit.' : 'Not enough scrap.', 'bad'); }
+    if (it) { this.newest = it.uid; this.pilot.hop(); if (!['c', 'r'].includes(ITEMS[it.id].rarity)) this.react('cheer', 1); this.bought = i; this.spend(had, { x: SHELF[i][0] + 50, y: SHELF[i][1] - 24 }); } else { sfx('bad'); this.sulk(); toast(full ? 'You can own only one spirit.' : 'Not enough scrap.', 'bad'); }
     this.tell('gold');
     return it;
   }
@@ -689,6 +689,7 @@ export class Bench {
     const k = e.key.toLowerCase();
     if (e.ctrlKey || e.metaKey) {
       if (k !== 'z' && k !== 'y') return;
+    this.go(this.body.querySelector('.reroll .swing'), { frames: [1, .7, .15, -.15, -.7, -1, -.7, -.15, .15, .7, 1].map(x => ({ scale: `${x} 1`, easing: 'steps(1)' })), ms: 420 }); // the sign turns once round its strings
       e.preventDefault();
       return k === 'y' || e.shiftKey ? this.undo(this.next, this.past) : this.undo(this.past, this.next);
     }

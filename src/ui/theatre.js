@@ -154,12 +154,12 @@ export class Puppet {
     this.props.put(`left:${x + (way > 0 ? 0 : FRAME * k)}px;top:${top}px;transform:scale(${way * k}, ${k})`);
   }
   /** Gets the pictures for the dance, once the curtain is open. */
-  async warmUp() {
+  async warmUp(moods = ['blink', 'cheer0', 'cheer1']) {
     this.todo = ['idle0 -1', 'idle1 -1', 'idle2 -1', 'idle3 -1', 'wind', 'strike', 'follow'];
     const pic = Object.assign(new Image(), { src: `assets/pilots/${this.id}-bench.webp` });
     await pic.decode();
     this.view.moods = pic;
-    this.todo.push('blink', 'cheer0', 'cheer1');
+    this.todo.push(...moods, ...moods.includes('cheer1') ? [] : ['blink', 'cheer0', 'cheer1']);
   }
   /** Prepares one more picture. Spread over the beats, nobody sees that work is done. */
   study() {
@@ -167,7 +167,7 @@ export class Puppet {
     if (!job) return;
     const [pose, left] = job.split(' ');
     if (HIT.includes(pose)) this.props.learn(pose, () => pixels(this.view, pose), 30);
-    else if (pose.startsWith('cheer')) this.props.learn(pose, () => pixels(this.view, pose), 24);
+    else if (!pose.startsWith('idle') && pose !== 'blink') this.props.learn(pose, () => pixels(this.view, pose), 24);
     cutout(this.view, pose, !!left);
     if (pose === 'idle3') this.turns = true;
     if (pose === 'cheer1') this.ready = true;
@@ -194,6 +194,14 @@ export class Puppet {
     this.heat = Math.max(move.heat, this.heat - .06);
     this.props.step(n, pose === 'blink' ? 'idle0' : pose, this.heat);
     this.stick.style.transform = hit ? '' : `translate(${move.x.toFixed(1)}px, ${move.y.toFixed(1)}px) rotate(${move.turn.toFixed(1)}deg) scale(${FLIP[this.flip]}, ${move.tall.toFixed(3)})`;
+  }
+  /** In the shop: takes a pose, faces that way, and stands there. A pose that is not prepared yet is shown as idle. */
+  stand(n, pose, way, { heat = 0, y = 0, turn = 0 } = {}) {
+    if (this.flip) { if (--this.flip === 2) this.face(-this.way); } else if (this.turns && way !== this.way) this.flip = FLIP.length - 1;
+    const left = this.way < 0, known = pose.startsWith('idle') || cuts.has(`${this.view.skin}|${pose}|${left}`), now = known && !(left && !pose.startsWith('idle')) ? pose : `idle${(n >> 1) % 4}`;
+    this.show(now, left);
+    this.props.step(n, now === 'blink' ? 'idle0' : now, heat);
+    this.stick.style.transform = `translateY(${y.toFixed(1)}px) rotate(${turn.toFixed(1)}deg) scaleX(${FLIP[this.flip]})`;
   }
   /** "Reduce motion": one picture that says it all. */
   pause() { if (this.way < 0) this.face(1); this.flip = 0; this.show('idle0'); this.props.step(64 - this.props.start, 'idle0', 0); this.stick.style.transform = ''; }

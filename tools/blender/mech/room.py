@@ -161,10 +161,7 @@ def decor():
     dial(*P(684, 392, .3), .3, .17)  # its needle is drawn by the page, src/ui/room.js
     line([(684, 440), (740, 450), (812, 454), (912, 440)], .12, .05, 'copper')
     line([(720, 252), (904, 252)], .5, .045, 'steel', smooth=False)  # meat rail
-    rect(692, 470, 926, 604, .62, .1, 'gun', .04)  # notice for the advice line
-    rect(702, 480, 916, 594, .65, .05, 'pCream', .01)
-    for x in (704, 914):
-        ball(*P(x, 482, .7), .68, .06, 'red')
+    rect(692, 470, 926, 604, .62, .1, 'gun', .04)  # the paper note with the advice is stuck on this plate
 
 
 def dial(x, y, z, r):
@@ -175,38 +172,6 @@ def dial(x, y, z, r):
     for i in range(7):
         t = math.radians(-30 + i * 40)
         box(x + r * .66 * math.cos(t), y + r * .66 * math.sin(t), z + .064, r * .2, r * .08, .012, 'ink', rot=-30 + i * 40, bevel=0)
-
-
-# What hangs from the meat rail. Rendered on its own, in its place in the room, so that the page can swing it.
-def hook(x):
-    line([(x, 252), (x + 5, 262), (x, 272)], .5, .02, 'chrome')
-    return P(x, 330, .4)
-
-
-def ham(x=752):
-    X, Y = hook(x)
-    fuse('meat', (X, Y - .1, .4, (.25, .34, .2)), ([(X, Y + .2, .4), (X, Y + .46, .42)], .09, .05), voxel=.02, amp=.04, freq=5)
-    femur(X, Y + .42, X, Y + .58, .04, .42)
-    tube([(X - .14, Y + .02, .58), (X, Y - .12, .61), (X + .12, Y - .3, .55)], .026, 'fat')
-
-
-def garlic(x=806):
-    X, Y = hook(x)
-    tube([(X, Y + .56, .45), (X + .02, Y + .2, .45), (X - .02, Y - .5, .45)], .03, 'cloth')
-    for i in range(7):
-        s = -1 if i % 2 else 1
-        fuse('cream', (X + s * .1, Y + .4 - i * .14, .5, (.1, .095, .09)), ([(X + s * .1, Y + .46 - i * .14, .5), (X + s * .05, Y + .54 - i * .14, .48)], .03, .012), voxel=.014)
-
-
-def chilli(x=862):
-    X, Y = hook(x)
-    for i in range(9):
-        s = -1 if i % 2 else 1
-        y = Y + .5 - i * .1
-        tube([(X, y, .46), (X + s * .1, y - .05, .5), (X + s * .15, y - .22, .48), (X + s * .11, y - .32, .46)], .042, 'pepper', r_end=.01)
-
-
-HANGING = {'ham': (ham, 752), 'garlic': (garlic, 806), 'chilli': (chilli, 862)}  # each picture is 100 x 160, from 50 left of its hook and 8 above it
 
 
 def crate(x0=612, y0=652, x1=1044, y1=842):
@@ -271,20 +236,15 @@ def mill(step=0, x0=1086, y0=640, x1=1322, y1=858):
 
 
 def papers():
-    """Clipboard for the pilot's numbers, and the note board."""
+    """Clipboard and note board. The paper on them is the page's own, from tools/blender/paper_title.py."""
     x0, y0, x1, y1 = 20, 546, 346, 878
     rect(x0, y0, x1, y1, 1.5, .14, 'woodD', .05)
-    rect(x0 + 10, y0 + 14, x1 - 10, y1 - 10, 1.54, .05, 'pCream', .012)
     x, y = P((x0 + x1) / 2, y0 + 6, 1.66)
     box(x, y, 1.62, 1.2, .24, .16, 'steel', bevel=.05)
     cyl(x, y + .02, 1.72, .07, .06, 'brass')
     screws([(x - .42, y), (x + .42, y)], 1.71, .05, 'brass')
     x0, y0, x1, y1 = 1352, 640, 1582, 814
     rect(x0, y0, x1, y1, .5, .3, 'wood', .04)
-    rect(x0 + 10, y0 + 10, x1 - 10, y1 - 10, .53, .05, 'pButter', .012)
-    for x in (x0 + 20, x1 - 20):
-        px, py = P(x, y0 + 20, .62)
-        ball(px, py, .6, .07, 'red')
 
 
 def pad(px=474, py=868):
@@ -310,46 +270,6 @@ def lights():
     area(340, 280, 5, 5, 4, 60, (.86, .92, 1))
     area(828, 740, 4, 4, 2, 36, warm)
     area(1204, 700, 1.0, 1.6, .5, 14, (1, .25, .08), 180)
-
-
-# ------------------------------------------------------------------ loose pieces: name, size in pixels, model
-def sign():
-    """Hanging enamel plate for the Fight button."""
-    for x in (-.74, .74):
-        for i in range(5):
-            tor(x, .62 + i * .13, 0, .055, .02, 'steel', squash=.62 if i % 2 else 1.25)
-    poly(rr(2.2, 1.22, .24), -.06, .16, 'gun', y=-.08, bevel=.05)
-    poly(rr(2.06, 1.08, .2), .04, .1, 'red', y=-.08, bevel=.03)
-    tube([(p[0], p[1] - .08, .1) for p in rr(1.9, .92, .15)], .018, 'cream', closed=True, smooth=False)
-    bolts([(sx * .9, -.08 + sy * .42) for sx in (-1, 1) for sy in (-1, 1)], .11, .05, 'brass')
-
-
-def cord():
-    """Pull chain that calls for new stock."""
-    for i in range(8):
-        tor(0, .96 - i * .125, .1, .055, .02, 'brass', squash=.62 if i % 2 else 1.25)
-    poly(rr(2.3, .98, .16), 0, .12, 'gun', y=-.5, bevel=.04)
-    poly(rr(2.18, .86, .13), .06, .08, 'teal', y=-.5, bevel=.03)
-    bolts([(sx * .98, -.5 + sy * .32) for sx in (-1, 1) for sy in (-1, 1)], .12, .04, 'brass')
-    cyl(0, .1, .14, .1, .1, 'brass', axis='y', bevel=.02)
-
-
-def tag():
-    """Folded price card."""
-    poly([(-.36, -.24), (.36, -.24), (.31, .2), (-.31, .2)], .02, .05, 'brass', bevel=.012)
-    poly([(-.32, -.2), (.32, -.2), (.275, .165), (-.275, .165)], .05, .03, 'pCream', bevel=.008)
-    for s in (-1, 1):
-        box(s * .28, -.26, .02, .1, .04, .14, 'brass', bevel=.01)
-
-
-def flag():
-    """Red pennant for a half-price offer."""
-    poly([(-.3, .34), (.3, .34), (.3, -.26), (0, -.4), (-.3, -.26)], .04, .05, 'pRed', bevel=.012)
-    stitches([(-.25, .29), (.25, .29), (.25, -.22), (0, -.34), (-.25, -.22), (-.25, .29)], .07, 'cream', .06, .009)
-    cyl(0, .32, .06, .04, .05, 'brass', bevel=.01)
-
-
-PIECES = {'sign': (sign, 236, 196), 'cord': (cord, 244, 204), 'tag': (tag, 80, 56), 'flag': (flag, 68, 82)}
 
 
 def room():

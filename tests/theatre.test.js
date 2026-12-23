@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { Troupe } from '../src/ui/dance.js';
+import { ITEMS, CLASSES } from '../src/data/items.js';
 import { TUNE, CHORDS, LOOP, bars, record } from '../src/ui/band.js';
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
@@ -19,9 +20,17 @@ test('every sheet of the paper theatre has its picture', () => {
   const code = ['src/ui/title.js', 'src/ui/finale.js', 'src/ui/theatre.js'].map(read).join('\n');
   const named = [...code.matchAll(/\blayer\('([a-z0-9-]+)'/g)].map(m => m[1]);
   const listed = [...code.matchAll(/const (?:LAYERS|PAPER) = \[(.+)\]/g)].flatMap(m => [...m[1].matchAll(/'([^']+)'/g)].map(x => x[1]));
-  const styled = [...read('theatre.css').matchAll(/assets\/title\/([a-z0-9-]+)\.webp/g)].map(m => m[1]);
+  const styled = [...`${read('theatre.css')}${read('shop.css')}`.matchAll(/assets\/title\/([a-z0-9-]+)\.webp/g)].map(m => m[1]);
   assert.ok(named.length > 4 && listed.length > 20 && styled.length > 5);
   assert.deepEqual(missing([...named, ...listed, ...styled, 'ration', 'pack', 'rose', 'carrots', 'posy']), []);
+});
+
+test('the shop can write every name on its shelves in cut letters', () => {
+  const cut = new Set(read('tools/cutfont.py').match(/^CUTS = \{[\s\S]+?^\}/m)[0].matchAll(/^ {4}['"](.)['"]: /gm).map(m => m[1]));
+  for (const m of read('tools/cutfont.py').matchAll(/^CUTS\['(.)'\]/gm)) cut.add(m[1]);
+  assert.ok(cut.size > 45, `only ${cut.size} letters found`); // small letters are the capitals, smaller
+  const names = [...Object.values(ITEMS), ...Object.values(CLASSES)].map(d => d.name).join('').replaceAll('\'', '’') + '0123456789/%×Held'; // both apostrophes share one shape
+  assert.deepEqual([...new Set(names)].filter(c => c !== ' ' && !cut.has(c) && !cut.has(c.toUpperCase())), []);
 });
 
 test('the pilots dance each in their own time', () => {

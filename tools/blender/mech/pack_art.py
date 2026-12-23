@@ -342,7 +342,7 @@ def room():
     OUT = OUT or tempfile.mkdtemp()  # the raw renders
     parts = {}
     mill = [f'mill{i}' for i in range(rm.TURNS)]
-    for name, fn in [('room', rm.room)] + [(k, v[0]) for k, v in (*rm.PIECES.items(), *rm.HANGING.items())] + [(k, lambda i=i: rm.mill(i / rm.TURNS)) for i, k in enumerate(mill)]:
+    for name, fn in [('room', rm.room)] + [(k, lambda i=i: rm.mill(i / rm.TURNS)) for i, k in enumerate(mill)]:
         parts[name] = kit.begin(name)
         fn()
     cam = pixel.stage()
@@ -365,15 +365,7 @@ def room():
         x, y = ((x0 + x1) / 2 - 800) / 100, (450 - (y0 + y1) / 2) / 100
         cam.location = (x, 40 * math.sin(a) + y * math.cos(a), 40 * math.cos(a) - y * math.sin(a))
 
-    def snap(name, w, h, samples, *also, glow=1.25):
-        save(name, take(name, w, h, samples, *also), name != 'room', glow)
-
-    def save(name, im, loose, glow=1):
-        if loose:  # a soft shadow, so it hangs in front of the wall
-            c, al = im[..., :3] * glow, im[..., 3]
-            sh = np.pad(blur(al, round(4 * k)), ((round(5 * k), 0), (round(3 * k), 0)))[:al.shape[0], :al.shape[1]] * .6
-            out = al + sh * (1 - al)
-            im = np.dstack((np.clip(c, 0, 1) * (al / np.maximum(out, 1e-4))[..., None], out)).astype(np.float32)
+    def save(name, im):
         pic = bpy.data.images.new(name, im.shape[1], im.shape[0], alpha=True)
         pic.alpha_mode = 'STRAIGHT'
         pic.pixels.foreach_set(im[::-1].ravel())
@@ -381,18 +373,13 @@ def room():
         pic.save(quality=84)
         print('SHOT', name, os.path.getsize(pic.filepath_raw) // 1024, 'KB', flush=True)
 
-    for name, (fn, w, h) in rm.PIECES.items():
-        snap(name, w, h, 64)
     cam.location, cam.rotation_euler = (0, 40 * math.sin(a), 40 * math.cos(a)), (-a, 0, 0)
     rm.lights()
     n = int(opt('--samples', 96))
-    snap('room', 1600, 900, n, 'mill0')
-    for name, (fn, x) in rm.HANGING.items():
-        aim(x - 50, 244, x + 50, 404)
-        snap(name, 100, 160, n, glow=1)
+    save('room', take('room', 1600, 900, n, 'mill0'))
     x0, y0, x1, y1 = rm.MILL
     aim(*rm.MILL)
-    save('mill', np.hstack([take('room', x1 - x0, y1 - y0, n, m) for m in mill]), False)
+    save('mill', np.hstack([take('room', x1 - x0, y1 - y0, n, m) for m in mill]))
 
 
 def rat():

@@ -1,0 +1,102 @@
+/* Paper in the shop room. What the shop shows is cut card, like the title screen; what goes on the mech is real: racks, the gear
+   on them, hoses, storage and grinder keep the look from styles.css. The sheets come from tools/blender/paper_title.py. */
+
+/* ---- what is stuck to the room */
+.awning { position: absolute; left: 908px; top: -10px; width: 704px; height: 82px; background: url(assets/title/awning.webp) 0 0 / 100% 100%; }
+.awning::after { content: ""; position: absolute; left: 0; top: 0; width: 704px; height: 24px; background: radial-gradient(circle at 22px 11px, #fff6c9 5.5px, #ffd35f80 6px 9px, #ffd35f2e 9.5px 14px, #0000 14.5px) 0 0 / 84px 24px; animation: chase 1.8s steps(1) infinite; }
+@keyframes chase { 0% { background-position-x: 0; } 33.3% { background-position-x: 28px; } 66.6% { background-position-x: 56px; } }
+.still .awning::after { animation: none; }
+.sheet-paper { position: absolute; left: 16px; top: 548px; width: 340px; height: 340px; background: url(assets/title/sheet.webp) 0 0 / 100% 100%; clip-path: polygon(0 0, 102px 0, 102px 19px, 233px 19px, 233px 0, 100% 0, 100% 100%, 0 100%); } /* its top is under the clamp */
+.memo-paper { position: absolute; left: 685px; top: 462px; width: 248px; height: 160px; background: url(assets/title/memo.webp) 0 0 / 100% 100%; }
+.hung-ham { background-image: url(assets/title/ham.webp); }
+.hung-garlic { background-image: url(assets/title/garlic.webp); }
+.hung-chilli { background-image: url(assets/title/chilli.webp); }
+
+/* ---- signs on two threads */
+.fight .swing, .reroll .swing { position: relative; text-shadow: none; font-family: "Scissor"; background-repeat: no-repeat; }
+.fight .swing { padding: 80px 0 36px; gap: 1px; align-content: center; background: url(assets/title/sign.webp) -2px 62px / 240px 120px no-repeat; color: #fff3d6; }
+.reroll .swing { padding: 112px 14px 26px; gap: 0; background: url(assets/title/restock.webp) -2px 98px / 248px 106px no-repeat; color: #1f1510; }
+.fight .swing::before, .fight .swing::after, .reroll .swing::before, .reroll .swing::after { content: ""; position: absolute; top: 0; left: 56px; width: 2.5px; height: 80px; background: linear-gradient(90deg, #e8d8a6, #a58d58); box-shadow: 3px 1px 1px #0007; }
+.fight .swing::after { left: 178px; }
+.reroll .swing::before, .reroll .swing::after { height: 116px; }
+.reroll .swing::after { left: 186px; }
+.fight b { font: 44px/1 "Scissor"; }
+.fight small { font: 18px/1.1 "Scissor"; }
+.reroll b { font: 27px/1 "Scissor"; }
+.reroll b .ic { width: 26px; height: 26px; }
+.reroll small { max-width: 176px; font-size: 15px; line-height: .95; text-wrap: balance; }
+
+/* ---- shelves */
+.odds { left: 950px; top: 55px; width: 300px; height: 60px; padding: 0 5px; gap: 0; background: url(assets/title/pennants.webp) 0 0 / 100% 100%; }
+.odds span { place-content: start center; padding: 15px 0 0; background: none; box-shadow: none; color: #1f1510; font: 17px/1 "Scissor"; }
+.odds .no { opacity: .45; }
+.offer .pic img { filter: url(#cut-card); }
+.offer .name { left: 8px; font: 18px/22px "Scissor"; text-shadow: 0 1px 2px #0009; }
+.offer .tag { left: 0; bottom: 22px; width: 104px; height: 60px; padding: 1px 2px 0 0; background-image: url(assets/title/tag.webp); font: 28px/1 "Scissor"; }
+.offer .tag s { font-size: 22px; }
+.offer .flag { left: -4px; bottom: 72px; width: 114px; height: 61px; padding: 0 12px 8px 10px; grid-auto-flow: column; place-content: center; align-items: baseline; gap: 6px; rotate: -6deg; background-image: url(assets/title/half.webp); font: 17px/1 "Scissor"; color: #fff3d6; }
+.offer .flag b { font: 23px/1 "Scissor"; }
+.dear .flag b { color: #ffd9c4; }
+.offer .flag.salvage { padding-top: 0; filter: none; background-image: url(assets/title/salvage.webp); color: #2b1d16; font-size: 15px; }
+.dear .flag.salvage b { color: #96291a; }
+.offer .pin { padding: 4px 10px 5px; background: #f6ecd0; color: #2b1d16; font: 15px/1 "Scissor"; box-shadow: 1px 3px 3px #0009; clip-path: none; rotate: 2deg; }
+.offer .pin:hover { background: #fffaea; }
+.held .pin { background: #ffd35f; }
+.bench button.swap { z-index: 19; background: url(assets/title/slip-on.webp) center / 100% 100%; clip-path: none; } /* in front of the rat's pipe */
+.bench button.swap:hover { filter: brightness(1.06); }
+.bench button.swap b { font: 23px/1 "Scissor"; }
+.bench button.swap div { width: 58px; height: 52px; margin: 0 auto; background: #264a4c; border: 4px solid #f8f0d8; box-shadow: 1px 2px 3px #2b1d1680; }
+
+/* ---- the pilot, cut out */
+.stand { filter: none; }
+.standee { position: relative; width: 330px; height: 330px; }
+.standee .foot { position: absolute; left: 40px; top: 272px; width: 250px; height: 48px; background: url(assets/title/foot.webp) 0 0 / 100% 100%; }
+.standee .stick { transform-origin: 50% 292px; }
+.standee canvas { position: absolute; display: block; pointer-events: auto; cursor: pointer; }
+
+/* ---- papers */
+.clipboard { top: 573px; }
+.clipboard h2 { font: 26px/1 "Scissor"; }
+.clipboard .row { border-bottom: 1.5px dashed #b9a676; }
+.clipboard .row b { font: 18px/1 "Scissor"; }
+.clipboard .row.cash { background: #ffd35f; }
+.clipboard .row.cash b { font-size: 29px; }
+.clipboard footer { gap: 12px; border-top: 2.5px solid #b7342a; }
+.clipboard footer b { font: 20px/1 "Scissor"; }
+.advice { left: 700px; top: 487px; width: 216px; height: 112px; }
+.slips { left: 1354px; top: 646px; width: 228px; gap: 0; }
+.slips button { height: 82px; padding: 0 0 10px; background: url(assets/title/stub.webp) 0 0 / 100% 100%; font: 21px/1 "Scissor"; rotate: -1.2deg; transition: translate .1s, filter .1s; }
+.slips button + button { border: 0; rotate: .9deg; }
+.slips button:hover { background: url(assets/title/stub.webp) 0 0 / 100% 100%; translate: 0 -3px; filter: brightness(1.1); }
+.slips button:active { translate: 0 1px; filter: none; }
+.moves button { height: 29px; padding: 0 12px 1px; background: #f6ecd0; color: #2b1d16; border-radius: 0; box-shadow: 1px 3px 3px #0009; font: 15px/1 "Scissor"; }
+.moves button:hover:enabled { background: #ffd35f; }
+.moves button:disabled { background: #a99d7e; color: #6a5f47; box-shadow: none; }
+
+/* ---- cards that tell about gear: a sheet with a photo glued in. In battle they stay as they are */
+:is(.bench, .theatre) ~ .tip .card { --c: #5d6b62; --r: #14727f; --e: #75459f; --l: #a8610a; --g: #b83d17; --u: #8b6f00; --mist: #6b573c;
+  width: 362px; padding: 24px 36px 28px 28px; background: none; box-shadow: none; clip-path: none; color: #2b1d16; border: 0 solid; border-image: url(assets/title/leaf.webp) 76 96 64 44 fill / 38px 48px 32px 22px; }
+.bench ~ .tip .card.plain, .theatre ~ .tip .card.plain { --rc: #a3301f; }
+:is(.bench, .theatre) ~ .tip .card h3 { padding-right: 14px; font: 25px/1.05 "Scissor"; }
+:is(.bench, .theatre) ~ .tip .kinds span { background: #dccb9d; color: #2b1d16; }
+:is(.bench, .theatre) ~ .tip .stat b { font: 19px/1 "Scissor"; color: #2b1d16; }
+:is(.bench, .theatre) ~ .tip .fx em { color: #75459f; }
+:is(.bench, .theatre) ~ .tip .kw { color: #96291a; }
+:is(.bench, .theatre) ~ .tip .card .shot { position: relative; margin: 14px 4px 16px; background: #264a4c; border: 6px solid #fffaea; border-bottom-width: 10px; box-shadow: 1px 3px 5px #2b1d168c; rotate: -.8deg; }
+:is(.bench, .theatre) ~ .tip .card .shot::before { content: ""; position: absolute; z-index: 1; left: 50%; top: -17px; width: 78px; height: 21px; margin-left: -39px; background: #ffd35fd9; box-shadow: 0 1px 2px #2b1d1666; rotate: 2deg; clip-path: polygon(0 0, 4% 25%, 0 50%, 4% 75%, 0 100%, 100% 100%, 96% 75%, 100% 50%, 96% 25%, 100% 0); }
+:is(.bench, .theatre) ~ .tip .card dl { border-top: 2px dashed #b9a676; color: #4d3d2b; }
+:is(.bench, .theatre) ~ .tip :is(.uses, .uses li) { color: #4d3d2b; }
+:is(.bench, .theatre) ~ .tip .uses li b { color: #7a5f00; }
+:is(.bench, .theatre) ~ .tip .note { color: #a3301f; }
+:is(.bench, .theatre) ~ .tip .ties { border-top: 2px dashed #b9a676; }
+:is(.bench, .theatre) ~ .tip .ties h4 { font: 18px/1 "Scissor"; color: #96600a; }
+:is(.bench, .theatre) ~ .tip .ties .feeder h4 { color: #4a7a1e; }
+:is(.bench, .theatre) ~ .tip .ties section > div { color: #4d3d2b; }
+:is(.bench, .theatre) ~ .tip .ties p > b { color: #2b1d16; }
+:is(.bench, .theatre) ~ .tip .ties .more { color: #6b573c; }
+:is(.bench, .theatre) ~ .tip .sock.empty i { border-color: #a08f69; }
+:is(.bench, .theatre) ~ .tip .versus { padding: 0; gap: 0; background: none; clip-path: none; }
+:is(.bench, .theatre) ~ .tip .versus > div > p { position: relative; z-index: 1; width: fit-content; margin: 0 0 -8px 24px; padding: 5px 13px 6px; background: #b94c2c; color: #fff3d6; font: 19px/1 "Scissor"; box-shadow: 1px 3px 3px #0009; rotate: -2deg; }
+:is(.bench, .theatre) ~ .toasts .toast { padding: 10px 26px 11px; background: #f6ecd0; font: 20px/1.1 "Scissor"; clip-path: polygon(0 0, 100% 3%, calc(100% - 5px) 26%, 100% 50%, calc(100% - 5px) 76%, 100% 100%, 0 97%, 5px 74%, 0 50%, 5px 24%); }
+:is(.bench, .theatre) ~ .toasts .toast.gold { background: #ffd35f; }
+:is(.bench, .theatre) ~ .toasts .toast.bad { background: #b94c2c; color: #fff3d6; }
