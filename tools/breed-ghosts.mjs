@@ -10,7 +10,7 @@ import { Fight, rng } from '../src/core/fight.js';
 import { ROUNDS, CORE_ROUND } from '../src/core/run.js';
 import { Bot } from './bot.mjs';
 
-const CLS = ['toast', 'berry', 'sushi'];
+const CLS = Object.keys(CLASSES), FIRST = { toast: 'fork', berry: 'peashooter', sushi: 'cryo', gecko: 'knife' }; // the weapon of each pilot's first sparring partner
 const starter = (cls, weapon) => ({ cls, items: [
   { uid: 1, id: 'crate', x: 3, y: 2, r: 0, gl: [] }, { uid: 2, id: 'crate', x: 5, y: 2, r: 0, gl: [] },
   { uid: 3, id: weapon, x: 3, y: 2, r: 0, gl: [] }, { uid: 4, id: 'hardtack', x: 5, y: 2, r: 0, gl: [] }, { uid: 5, id: 'sprig', x: 6, y: 3, r: 0, gl: [] },
@@ -20,10 +20,10 @@ if (!isMainThread) {
   const { k, bots, seed, last } = workerData;
   if (workerData.job === 'draft') {
     const rand = rng(seed + k);
-    const pop = Array.from({ length: bots }, (_, i) => new Bot(CLS[(i + k) % 3], seed + k * 1000 + i));
+    const pop = Array.from({ length: bots }, (_, i) => new Bot(CLS[(i + k) % CLS.length], seed + k * 1000 + i));
     const rounds = [];
     for (let r = 0; r < last; r++) {
-      const prev = r ? rounds[r - 1] : [starter('toast', 'fork'), starter('berry', 'peashooter'), starter('sushi', 'cryo')];
+      const prev = r ? rounds[r - 1] : CLS.map(c => starter(c, FIRST[c] || 'fork'));
       const panel = [...prev].sort(() => rand() - .5).slice(0, 6);
       for (const b of pop) { if (r) b.advance(); b.shop(panel); }
       rounds.push(pop.map(b => b.snapshot()));

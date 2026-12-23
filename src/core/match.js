@@ -3,13 +3,13 @@ import { GHOSTS } from '../data/ghosts.js';
 import { HEALTH, LIVES } from './run.js';
 import { rng } from './fight.js';
 
-const SKINS = { toast: ['butterback', 'cinder', 'toast'], berry: ['bramble', 'hare', 'berry'], sushi: ['maki', 'sushi'] };
+const SKINS = { toast: ['butterback', 'cinder', 'toast'], berry: ['bramble', 'hare', 'berry'], sushi: ['maki', 'sushi'], gecko: ['gecko'] };
 const NAMES = {
   toast: ['Toast Tortoise'], butterback: ['Butterback'], cinder: ['Cinder Rat'], berry: ['Berry Bat'],
-  bramble: ['Bramble Bat'], hare: ['Ration Hare'], sushi: ['Sushi Seal'], maki: ['Maki Pup'],
+  bramble: ['Bramble Bat'], hare: ['Ration Hare'], sushi: ['Sushi Seal'], maki: ['Maki Pup'], gecko: ['Chili Gecko'],
 };
 const CALL = ['Ladle', 'Rustbite', 'Old Yeast', 'Gristle', 'Second Helping', 'Coldcut', 'Brine', 'Scorch', 'Tin Lid', 'Leftovers',
-  'Marrow', 'Skim', 'Pilot Light', 'Burnt Edge', 'Slop Six', 'Peppercorn', 'Dregs', 'Sour Mash', 'Hollow Can', 'Last Call', 'Kettle', 'Crumbs', 'Offal', 'Blue Plate'];
+  'Marrow', 'Skim', 'Low Simmer', 'Burnt Edge', 'Slop Six', 'Peppercorn', 'Dregs', 'Sour Mash', 'Hollow Can', 'Last Call', 'Kettle', 'Crumbs', 'Offal', 'Blue Plate'];
 
 /** 0 = weakest recorded build this round, 1 = strongest. */
 export function challenge(run) {

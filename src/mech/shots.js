@@ -5,6 +5,7 @@ import * as THREE from 'three';
 const V = (...a) => new THREE.Vector3(...a);
 const RGB = (r, g, b) => new THREE.Color(r, g, b);
 export const HOT = RGB(7, 3, .7), WHITE = RGB(7, 6, 4.4), SICK = RGB(1.2, 2.2, .3), ARC = RGB(3, 4.5, 7), JUICE = RGB(7, .5, 1.5), CORN = [RGB(.9, .74, .38), RGB(.95, .85, .6)];
+const SLAG = [RGB(5, 1.5, .2), RGB(7, 3, .7), RGB(.12, .09, .08)], SKINS = [RGB(.6, .03, .02), RGB(.75, .1, .03), RGB(.9, .78, .5)];
 const DRIP = [RGB(.5, .02, .1), RGB(.25, .005, .06)], FROST = RGB(.5, 4.6, 5.6), SHARDS = [RGB(.6, .85, .92), RGB(.35, .7, .8)], PEA = RGB(1.5, 4.2, .4), PEAS = [RGB(.2, .42, .06), RGB(.32, .55, .1)];
 const BONE = [RGB(.72, .62, .44), RGB(.5, .4, .26)], CRUST = [RGB(.42, .2, .06), RGB(.62, .38, .14)], CAPS = [RGB(.3, .09, .04), RGB(.6, .5, .36)], SPIT = RGB(5.5, .8, 3.4);
 const VIOLET = RGB(3, 1.1, 6), GOLD = RGB(6, 3.2, .6), THORNS = [RGB(.5, .4, .26), RGB(.16, .05, .24)], LEAVES = [RGB(.14, .36, .06), RGB(.24, .5, .1)], INK = [RGB(.05, .06, .24), RGB(.12, .22, .04)], SHELL = [RGB(.5, .08, .04), RGB(.72, .62, .44)];
@@ -95,6 +96,16 @@ export const SHOTS = {
     a.fx.bits(from, V(0, 1, 0), 5, BONE, { speed: 7, size: .2, life: 1, spread: .8 });
     a.shake = Math.max(a.shake, .45);
   },
+  moltenmortar(a, m, g, slot, from, to) { // a gout of iron that has not set, with what comes loose from it
+    m.fire(slot, .8);
+    a.hangar.shot(from, V(0, .5, .87).transformDirection(g.holder.matrixWorld), false); a.hangar.flash.intensity *= .6;
+    a.fx.lob(from, to, g.W.flight, SLAG, { size: 1.15, high: 4.5 });
+    for (let i = 0; i < 3; i++) a.fx.lob(from, to.clone().add(V(0, some(1.6), some(1.8))), g.W.flight, SLAG, { size: .4, high: 3.8 + i * .7, late: i * .03 });
+    trail(a, from, to, 4.5, 0x5a3c30);
+    a.fx.sparks(from, V(0, 1, 0), 16, HOT, { speed: 13, spread: .8, life: .5 });
+    a.light(from, 90);
+    a.shake = Math.max(a.shake, .45);
+  },
   sporelob(a, m, g, slot, from, to, dir) {
     m.fire(slot, .25);
     for (let i = 0; i < 2; i++) a.fx.lob(from, to.clone().add(V(0, some(1.2), some(1.4))), g.W.flight, CAPS, { size: .62, high: 2.2 + i, late: i * .04 });
@@ -146,6 +157,7 @@ const soup = [RGB(.5, .26, .05), RGB(.7, .45, .12)], suds = [RGB(.75, .85, .9), 
 const cloud = (a, p, color, n = 5) => { for (let i = 0; i < n; i++) a.hangar.puff(p.clone().add(V(some(2), some(2), some(2))), { color, size: 1, grow: 3, life: 1, alpha: .26 }); };
 const both = (...fns) => (...args) => fns.forEach(f => f(...args));
 const wave = color => (a, p, out, k) => a.fx.ring(p, out.clone().normalize(), color, 1.2 + 2.2 * k, .22);
+const blast = both(splash(HOT, SLAG), embers, wave(HOT));
 /** What a weapon adds to the blow where it lands: juice, frost, sparks from a saw. */
 export const LANDS = {
   thunder: shock, shockrail: shock, brand: embers, flambe: embers, skillet: embers, toaster: splash(HOT, CRUST),
@@ -157,6 +169,8 @@ export const LANDS = {
   ladle: splash(GOLD, soup), brothdrinker: splash(GOLD, soup), venomladle: both(splash(SICK, INK), (a, p) => a.fx.motes(p, 8, SICK, 1.6)), lighter: embers, everflame: embers, layersaber: splash(HOT, cake), mutineer: splash(WHITE),
   ghostshiv: both(wave(VIOLET), (a, p) => a.fx.motes(p, 12, VIOLET, 1.6)), arccutter: shock, blackout: both(shock, (a, p) => cloud(a, p, 0x2a2624, 3)), oyster: splash(WHITE, gems), cathedral: both(splash(GOLD, gems), wave(GOLD)),
   breadhammer: both(splash(HOT, CRUST), wave(HOT)), splitter: both(splash(HOT, CRUST), embers), halberd: splash(HOT, CRUST), sausagechain: both(splash(HOT, meat), embers),
+  moltenshiv: both(splash(HOT, SLAG), embers), flamesaber: embers, infernosaber: both(embers, wave(HOT)), firelash: both(splash(HOT, SKINS), embers), fireladle: both(splash(HOT, SLAG), embers),
+  moltendrill: splash(HOT, SLAG), blazingdrill: blast, moltenmortar: both(blast, (a, p) => cloud(a, p, 0x4a3a34, 3)),
   spikedladle: both(splash(HOT, soup), embers), brambleladle: splash(JUICE, INK), mochiladle: both(splash(FROST, dough), splash(GOLD)), nullknife: both(wave(FROST), splash(WHITE)),
   longbow: splash(JUICE, THORNS), urchinbow: splash(VIOLET, THORNS), fourleafbow: splash(GOLD, LEAVES), nightshadebow: both(splash(SICK, INK), (a, p) => a.fx.motes(p, 6, SICK, 1.4)),
   artichoke: splash(PEA, LEAVES), carvingstation: splash(HOT, BONE), gourd: both(splash(HOT, pulp), wave(HOT)), liondance: both(splash(GOLD, SHELL), splash(HOT)),

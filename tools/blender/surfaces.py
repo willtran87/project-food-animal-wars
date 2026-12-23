@@ -25,9 +25,11 @@ MATS = {
     'feltT':  ('cloth', '2a5a56', {}),   'feltR': ('cloth', '6e2420', {}),   'feltN': ('cloth', '2a3f70', {}),   'feltD': ('cloth', '33444a', {}),
     'rubber': ('rubber', '2a3335', {}),
     # food
-    'cookie': ('crust', 'd79a4e', {}),
+    'cookie': ('crust', 'd79a4e', {}),   'clay': ('bone', 'b9683c', {}), 'smoke': ('gloss', '6f6a68', dict(sss=.5, rough=.85, speck=0)),
+    'roast': ('gloss', 'b85a1c', dict(sss=.3, rough=.12, speck=.3, core='f2a23c')),
     'crust':  ('crust', '8f5226', {}),   'crustD': ('crust', '5c3119', {}), 'bread': ('bread', 'e2ab5c', {}), 'crumb': ('bread', 'f5d692', {}),
     'skinG':  ('leather', '78a94a', dict(crease='3a6a2e', worn='b9d878')), 'skinGL': ('leather', 'b3cd6e', dict(crease='78994a', worn='dcebA0')),
+    'skinO':  ('leather', 'e8862c', dict(crease='a8481a', worn='ffc468')), 'skinOL': ('leather', 'f7d28e', dict(crease='d08a4a', worn='fff0c4')),
     'furBrown': ('fur', '9a6232', dict(root='54301a')), 'furAsh': ('fur', 'a59a8a', dict(root='5c5450')), 'furCream': ('fur', 'f0e2c4', dict(root='b79c78')),
     'furWhite': ('fur', 'f6f1e2', dict(root='b4b3aa')), 'furPlum': ('fur', '6b4a8c', dict(root='352148')), 'furBerry': ('fur', '4d5bb4', dict(root='272c66')), 'furRice': ('fur', 'ece7da', dict(root='a9a597')),
     'pCream': ('paper', 'efe3c2', {}), 'pAmber': ('paper', 'f2ab38', {}), 'pRed': ('paper', 'c23a2c', {}), 'pRedD': ('paper', '7a2320', {}), 'pButter': ('paper', 'ffd76a', {}),
@@ -48,6 +50,7 @@ MATS = {
     'glass':  ('glass', 'a9dedb', {}),   'glassD': ('gloss', '2f5a5e', dict(sss=0, rough=.12, speck=0)),   'ice':   ('ice', 'b4ecf0', {}),
     # lights
     'gCyan':  ('glow', '4fd2e4', dict(hot='e6ffff')), 'gAmber': ('glow', 'ffa92e', dict(hot='fff3b0')), 'gRed':   ('glow', 'ff4b2b', dict(hot='ffc06a')),
+    'gFlame': ('glow', 'ff8410', dict(hot='ffb838')), 'gEmber': ('glow', 'ee2c06', dict(hot='ff7418')), 'gHeart': ('glow', 'ffc040', dict(hot='ffe68c')),  # fire that stays orange in a brightened picture
     'gGreen': ('glow', '93ec48', dict(hot='f2ffb8')), 'gViolet': ('glow', 'ad76f0', dict(hot='f1ddff')), 'gWhite': ('glow', 'fff1c4', dict(hot='ffffff')),
     # liquids
     'soup':   ('gloss', 'd9862a', dict(sss=.2, rough=.05, speck=.5, core='ffc65a')), 'oil': ('gloss', '3a2a18', dict(sss=0, rough=.04, speck=0)),

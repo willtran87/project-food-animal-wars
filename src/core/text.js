@@ -36,9 +36,9 @@ const NOUNS = {
   any: ['item', 'items'], weapon: ['weapon', 'weapons'], food: ['food', 'food'], flask: ['flask', 'flasks'], critter: ['critter', 'critters'], melee: ['melee weapon', 'melee weapons'], ranged: ['ranged weapon', 'ranged weapons'],
   shield: ['shield', 'shields'], armor: ['piece of armor', 'armor'], can: ['can', 'cans'], dumpling: ['dumpling', 'dumplings'], basic: ['Common melee weapon', 'Common melee weapons'], forged: ['fused weapon', 'fused weapons'],
   plate: ['plate', 'plates'], common: ['Common item', 'Common items'], made: ['fused item', 'fused items'], page: ['cookbook or sachet', 'cookbooks and sachets'],
-  opener: ['item with a battle start effect', 'items with a battle start effect'],
+  opener: ['item with a battle start effect', 'items with a battle start effect'], cockatrice: ['cockatrice', 'cockatrices'], sachet: ['sachet', 'sachets'], thorny: ['item that gives {barbs}', 'items that give {barbs}'],
 };
-const who = (of = 'any', n = 2) => NOUNS[of]?.[n > 1 ? 1 : 0] || `${TAGS[of]} item${n > 1 ? 's' : ''}`;
+const who = (of = 'any', n = 2) => NOUNS[of]?.[n > 1 ? 1 : 0] || (TAGS[of] ? `${TAGS[of]} item${n > 1 ? 's' : ''}` : `${ITEMS[of].name}${n > 1 ? 's' : ''}`);
 /** What an effect calls the slots it looks at. */
 const slot = f => ([f.at, f.aura, f.per].includes('+') ? '{dia}' : '{star}');
 /** The name of a stack, an opponent's stack or a count of them, as in "+1 damage per ...". */
@@ -56,6 +56,8 @@ function amount(v) {
 /** An amount and its unit, for amounts that count something. */
 function each(v, unit) {
   if (v?.per === 'own') return `${v.x} ${unit} for each ${who(v.of, 1)} you have`;
+  if (v?.per === 'held') return `${v.x} ${unit} for each ${who(v.of, 1)} inside${v.max ? ` (max ${v.max})` : ''}`;
+  if (v?.per === 'grown') return `${amount(v.base)} ${unit}, and as much more as this has gained`;
   if (v?.per === 'acts') return `${v.base} ${unit} (+${v.x} each time)`;
   if (v?.per === 'first') return `${v.base + v.x} ${unit} the first time, ${v.base} after that`;
   if (v?.per === 'missing') return `${unit} worth ${pct(v.x)} of the {hull} you have lost`;
@@ -81,6 +83,12 @@ function action([k, x, y, z]) {
     case 'oneOf': return `${y === 2 ? 'two of these, by chance' : 'one of these'}: ${either(x.map(a => list(a.map(action))))}`;
     case 'now': return `${y ? 'ignore {armor} and ' : ''}deal +${x} damage with this attack`;
     case 'next': return `deal +${x} damage with the next hit`;
+    case 'sure': return 'hit after all';
+    case 'thrifty': return `this uses ${pct(x)} less {charge}`;
+    case 'ace': return `your next ${x} hits crit`;
+    case 'aceStars': return `the next hit of every {star} weapon crits`;
+    case 'revive': return `come back with ${typeof x === 'number' ? `${pct(x)} of your {hull}` : `${x.x} {hull} for each {${x.per}}`}`;
+    case 'burnAll': return `spend all your {${x}}`;
     case 'melt': return 'your opponent takes the next Meltdown damage early';
     case 'reflect': return `reflect the next ${x} debuffs`;
     case 'protect': return `protect ${x} ${BUFF(x)} from being stripped`;
@@ -162,6 +170,7 @@ function mods(f) {
   if (f.block) out.push(`+${pct(f.block)} chance to block`);
   if (f.plate) out.push(`${pct(f.plate)} of their damage becomes {armor}`);
   if (f.reuse) out.push('can be thrown again and again');
+  if (f.extra) out.push(`+${f.extra} use${f.extra > 1 ? 's' : ''}`);
   if (f.twinHex) out.push(`${pct(f.twinHex)} chance to double a debuff`);
   if (f.thrift) out.push(`you get back ${pct(f.thrift)} of the buffs they spend`);
   if (f.savePer) out.push(`${pct(f.savePer.rage)} less {charge} used`);
@@ -183,6 +192,7 @@ const SELF = {
   chill: v => `Your items deal ${pct(v)} more damage at ${CHILLED} {frost} on your opponent. Weapon hits do not count`,
   barbsRanged: () => 'Your {barbs} also hurt ranged attackers', weaponSlow: v => `All weapons on both sides are ${pct(v)} slower`,
   rageLong: v => `Cornered lasts ${v}s longer`, rageTough: v => `While Cornered, take ${pct(v)} less damage`, secondWind: () => 'Half a second after Cornered ends, it starts once more',
+  wounded: v => `You start the battle with only ${pct(1 - v)} of your {hull}`,
   beltLoop: () => 'When one plate is left on a Kaiten Belt, all the others come back', beltFirst: () => 'The first plate it serves counts twice',
   tough: v => `Take ${pct(v)} less damage`, plated: v => `While you have {armor}, take ${pct(v)} less damage`, soon: v => `Meltdown starts ${v}s sooner`,
 };
@@ -201,6 +211,8 @@ function when(f, def) {
     case 'below': return `Hull drops below ${pct(f.pct)}`;
     case 'rage': return 'When Cornered';
     case 'fall': return 'Before a hit would take you down';
+    case 'down': return 'When you go down';
+    case 'slip': return 'When this would miss';
     case 'both': return `Both mechs are below ${pct(f.pct)} {hull}`;
     case 'starHit': return 'A {star} weapon hits';
     case 'starCrit': return 'A {star} weapon crits';
@@ -208,6 +220,7 @@ function when(f, def) {
     case 'starBlock': return 'A {star} item blocks damage';
     case 'starUsed': return `A {star} ${who(f.of, 1)} is used`;
     case 'star': return nth === 1 ? `A ${slot(f)} ${who(f.of, 1)} triggers` : f.of === 'weapon' ? `Every ${nth} {star} weapon attacks` : `{star} items trigger ${nth} times`;
+    case 'starGained': return `Every ${nth} {${f.what}} from {star} items`;
     case 'starArmor': return `Every ${nth} {armor} from {star} items`;
     case 'empty': return 'You run out of {charge}';
     case 'at': return Array.isArray(f.t) ? `Some time between ${f.t.join('s and ')}s` : `After ${f.t}s`;
@@ -215,6 +228,7 @@ function when(f, def) {
     case 'armored': return `Every ${nth} {armor} gained`;
     case 'dealt': return `Every ${nth} damage from items`;
     case 'gained': return nth === 1 ? `Each {${f.of}} gained` : `Every ${nth} {${f.of}} gained`;
+    case 'inflicted': return `Every ${nth} {${f.of}} inflicted`;
     case 'spent': return nth === 1 ? `You spend {${f.of}}` : `After ${nth} {${f.of}} spent`;
     case 'reach': return f.all ? `At ${list(Object.entries(f.all).map(([b, n]) => `${n} {${b}}`))}` : f.of === 'debuffs' ? `You carry ${f.min} debuffs` : `At ${f.min} ${pile(f.of)}`;
     case 'ready': return 'As soon as you can';
@@ -229,6 +243,8 @@ const OPENS = {
   melt: v => `melt ${v === 'all' ? 'this and the' : 'the'} {star} items into different gear of the same total value`,
   pack: v => `get gear worth ${pct(v - 1)} more, instead of scrap`,
   prize: n => `grow a budding gland if ${n} Godly or Unique items stand on this`, fee: n => `pay ${n} scrap`, age: n => `it sells for ${n} scrap more`,
+  make: (id, f) => `${f.chance ? `${pct(f.chance)} chance to ` : ''}pay ${f.price} scrap for a ${ITEMS[id].name}`,
+  burn: n => `everything that stands wholly on this burns into one item worth up to ${n} scrap more. Weapons, shields and gear with fusing off stay`,
   smash: v => `each Tip Jar has a ${pct(v)} chance to break and leave gear behind`,
 };
 const BUY = {
@@ -242,8 +258,9 @@ const HATCH = {
   saleOf: v => list(Object.entries(v).map(([of, n]) => `+${pct(n)} chance that ${`a ${who(of, 1)}`} is half price`)),
   dig: n => `Scrap Magnets find gear worth up to ${n} scrap more`, forged: () => 'fused gear is offered too', refill: () => 'when you buy food, another food takes its place',
   donor: v => `when you buy a gadget, ${pct(v)} chance that a fortune takes its place`, swapUp: n => `swaps give up to ${n} scrap more`, dumplets: v => `${pct(v)} of offers become Dumplets`,
+  eggs: v => `${pct(v)} of offers become eggs`, sooner: () => 'eggs hatch a round sooner',
 };
-const STOCK = { gland: 'Glands are', all: 'Every pilot’s gear is', plate: 'Plates are', none: 'Your own pilot’s gear is no longer', critters: 'Every pilot’s critters are' };
+const STOCK = { gland: 'Glands are', egg: 'All eggs are', all: 'Every pilot’s gear is', plate: 'Plates are', none: 'Your own pilot’s gear is no longer', critters: 'Every pilot’s critters are' };
 const cap = t => t.replace(/^[a-z]/, c => c.toUpperCase());
 
 export function line(f, def) {
@@ -252,10 +269,11 @@ export function line(f, def) {
   if (f.award) return 'Your reward for starting a run after ten wins.';
   if (f.hatches) return `Hatches after ${f.hatches.after} rounds on your racks into a ${ITEMS[f.hatches.into].name}.`;
   if (f.buy) return `When bought: ${Object.entries(f.buy).filter(([k]) => BUY[k]).map(([k, v]) => BUY[k](v, f.buy)).join(', ')}.`;
+  if (f.also) return `{star} ${who(f.of)} also count as ${TAGS[f.also]}.`;
   if (f.retag) return `{star} ${who(f.of)} become ${TAGS[f.retag]}.`;
   if (f.lend) return `${f.star ? '{star} ' : 'Your '}${ITEMS[f.lend].name}${f.star ? '' : 's'}: ${line(f.add, ITEMS[f.lend]).replace(/^Items inside: /, 'items inside are ')}`;
   if (f.blind) return 'Holds a random tuning. You see which one after you buy it.';
-  if (f.shop) return `When the hatch opens: ${list(Object.entries(f.shop).map(([k, v]) => OPENS[k](v)))}.`;
+  if (f.shop) return `When the hatch opens: ${list(Object.entries(f.shop).filter(([k]) => OPENS[k]).map(([k, v]) => OPENS[k](v, f.shop)))}.`;
   if (f.hatch) return Object.entries(f.hatch).map(([k, v]) => `${cap(HATCH[k](v))}.`).join(' ');
   if (f.stock) return `${STOCK[f.stock] || `${CLASSES[f.stock].name} gear is`} offered in the hatch.`;
   if (f.self) {

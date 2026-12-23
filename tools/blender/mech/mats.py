@@ -412,15 +412,24 @@ def clay(g):
     g.finish(g.mix(g.mul(g.cavity(.14), .85), col, srgb('2a0c04')), .82, 0, g.add(n, g.mul(f, .7)), .03)
 
 
-def glow(g, lo, hi, k, edge='8a2f00'):
+def glow(g, lo, hi, k, edge='8a2f00', soft=(.42, .62)):
     n = g.noise(3.4, 5, .65, 1.4)
     rim = g.node('LayerWeight', {'Blend': .35}).outputs['Facing']
-    col = g.mix(g.step(n, .42, .62), srgb(lo), srgb(hi))
+    col = g.mix(g.step(n, *soft), srgb(lo), srgb(hi))
     col = g.mix(g.step(rim, .15, .8), col, g.mix(.8, col, srgb(edge)))
     p = g.finish(srgb(lo), .12)
     g.put(p.inputs['Emission Color'], col)
     p.inputs['Emission Strength'].default_value = k
     p.inputs['Coat Weight'].default_value = 1
+
+
+def flame(g):
+    """A tongue of fire: pale at its root and deep red at its tip, `crust` being how far along it is."""
+    k = g.add(g.attr('crust'), g.mul(g.math('SUBTRACT', g.noise(2.6, 3, .5), .5), .22))
+    col = g.ramp(k, (.0, 'ffcf5a'), (.24, 'ff9a1e'), (.52, 'ff5a08'), (.86, 'd81e02'))
+    p = g.finish(srgb('200400'), .5)
+    g.put(p.inputs['Emission Color'], col)
+    p.inputs['Emission Strength'].default_value = 2.4
 
 
 CREAM, TEAL = 'dcbd90', '4c6a60'
@@ -466,7 +475,7 @@ DEF = {
     'soot': lambda g: painted(g, '2b2826', '8a7d72', .4, .52, '3c2a20', .045, '080605', .9, .8, rust='6a2c10', pits=.695),
     'ember': lambda g: painted(g, '6a150f', '8a7466', .42, .62, '3a0f0a', .045, '100505', .6, rust='8a340e', pits=.675),
     'scorch': lambda g: painted(g, '6a150f', '8a7466', .42, .84, '3a0f0a', .045, '100505', .6, rust='8a340e', coat='2b2826', pits=.67),
-    'heat': lambda g: glow(g, 'ff4a00', 'ffa030', 4.2, 'b02000'),
+    'heat': lambda g: glow(g, 'ff4a00', 'ff9a28', 4.2, 'b02000', (.3, .85)), 'flame': flame,
     'chilioil': lambda g: glow(g, 'ff2e00', 'ff7a18', 2.4, '8a0a00'),
     # Longhaul: olive drab and sand over bare steel, foil, signal orange
     'olive': lambda g: painted(g, '4d5230', '3a332a', .5, .9, '43402a', .05, '12110b', .6, rust='8f4a1c', pits=.645),
@@ -489,7 +498,7 @@ DEF = {
     'stem': lambda g: green(g, '1e3a0c', '40691a', '7d9c3c', .42),
     'berry': berry, 'blue': blueberry, 'vine': vine, 'thorn': thorn, 'leaf': leaf, 'tendon': tendon, 'skin': skin,
 }
-GLOW = ('butter', 'lamp', 'juice', 'coolant', 'roe', 'siren', 'spore', 'heat', 'chilioil', 'beam', 'volt')
+GLOW = ('butter', 'lamp', 'juice', 'coolant', 'roe', 'siren', 'spore', 'heat', 'flame', 'chilioil', 'beam', 'volt')
 FOOD = ('bread', 'berry', 'blue', 'vine', 'thorn', 'leaf', 'tendon', 'skin', 'salmon', 'rice', 'nori', 'ice', 'bone', 'cap', 'nut', 'pea', 'pod',
         'chili', 'membrane', 'seed', 'stem', 'jerky', 'oat', 'leather', 'foil', 'rope', 'truffle', 'rind', 'gill', 'moss', 'ivory', 'zest', 'pith', 'pulp', 'clay')  # share one atlas
 

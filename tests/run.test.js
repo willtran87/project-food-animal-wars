@@ -30,7 +30,7 @@ test('a run starts with a rack, a weapon, 13 scrap and five offers', () => {
       assert.ok(cells > 8 && cells < 24, `${cells} slots`); assert.ok(!R.find(run, null, 'mysterydrop'));
       const worth = [...run.items, ...run.stash].reduce((n, i) => n + (isMain(i) ? 0 : ITEMS[i.id].cost), 0);
       assert.ok(worth >= 13 && worth <= 24, `worth ${worth}`);
-    } else { assert.equal(run.items.length, pack.length); assert.equal(run.stash.length, 0); assert.ok([12, 14].includes(cells)); }
+    } else { assert.equal(run.items.length, pack.length); assert.equal(run.stash.length, 0); assert.ok(cells >= 12 && cells <= 14, `${cells} slots`); }
     assert.ok(worn(run.items).some(i => ITEMS[i.id].weapon));
     assert.equal(run.scrap, 13 + run.items.filter(i => i.id === 'tipjar').length); assert.equal(run.shop.length, 5);
     assert.ok(run.shop.every(o => (!ITEMS[o.id].tier || run.items.some(i => i.id === 'cooler')) && (!ITEMS[o.id].cls || ITEMS[o.id].cls === cls)));
@@ -150,7 +150,7 @@ test('moving a rack carries its contents; straddling gear drops to storage', () 
 test('random handling never breaks the board or loses an item', () => {
   let seed = 7; const rnd = n => (seed = (seed * 48271) % 2147483647) % n;
   for (let k = 0; k < 30; k++) {
-    const run = R.newRun(['toast', 'berry', 'sushi'][k % 3], k + 1), ids = Object.keys(ITEMS).filter(id => !ITEMS[id].core);
+    const run = R.newRun(Object.keys(CLASSES)[k % 4], k + 1), ids = Object.keys(ITEMS).filter(id => !ITEMS[id].core);
     for (let i = 0; i < 25; i++) run.stash.push(R.make(run, ids[rnd(ids.length)]));
     const total = run.items.length + run.stash.length;
     for (let i = 0; i < 150; i++) {
@@ -248,7 +248,7 @@ test('patches change whose gear is sold', () => {
   const a = rack(run, 'patchberry', 1, 2); assert.deepEqual(kinds(run), ['berry', 'toast']);
   const b = rack(run, 'straytag', 2, 2); assert.deepEqual(kinds(run), ['berry']);
   R.stow(run, a.uid); assert.deepEqual(kinds(run), []);
-  R.stow(run, b.uid); rack(run, 'fleetpass', 1, 2); assert.deepEqual(kinds(run), ['berry', 'sushi', 'toast']);
+  R.stow(run, b.uid); rack(run, 'fleetpass', 1, 2); assert.deepEqual(kinds(run), Object.keys(CLASSES).sort());
 });
 
 test('a tip jar pays, a magnet finds gear, sealed rations replace the pay', () => {
@@ -447,4 +447,35 @@ test('jubakos are racks from the hatch, never the starting rack', () => {
 test('Quiet Focus is for two pilots', () => {
   const offered = cls => { for (let seed = 1; seed < 60; seed++) { const run = until(bare(cls, seed), 3); if (R.tunings(run).some(d => (d.id || d) === 'quietfocus')) return true; } return false; };
   assert.ok(offered('berry')); assert.ok(offered('toast')); assert.ok(!offered('sushi'));
+});
+
+test('the Barbecue Pit sells a spark each round, and an Emberline Patch now and then', () => {
+  const run = bare('gecko'); run.round = 2; run.scrap = 0; R.enterShop(run);
+  assert.deepEqual([run.stash.map(i => i.id), run.scrap], [['spark'], R.GOLD[1] - 1]);
+  const other = bare('toast'); other.round = 2; rack(other, 'patchgecko', 1, 2); let got = 0;
+  for (let i = 0; i < 100; i++) { other.stash = []; other.scrap = 0; R.enterShop(other); got += other.stash.length; assert.equal(other.scrap, R.GOLD[1] - other.stash.length); }
+  assert.ok(got > 45 && got < 85, `${got} of 100`);
+});
+
+test('the Burnt Offering Tray burns what stands on it into something better', () => {
+  let burnt = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const run = R.newRun('gecko', seed, 1); run.items = run.items.filter(isBag); run.stash = []; run.round = 2;
+    rack(run, 'spark', 4, 2); rack(run, 'pepper', 5, 2); const safe = rack(run, 'fork', 2, 2); // the fork stands on the crate beside it
+    const paid = ITEMS.spark.cost + ITEMS.pepper.cost; R.enterShop(run);
+    const it = run.stash.at(-1); assert.ok(R.find(run, safe.uid));
+    if (!it) continue;
+    burnt++; assert.ok(ITEMS[it.id].cost > paid && ITEMS[it.id].cost <= paid + 3, it.id); assert.ok(!run.items.some(i => i.id === 'spark' || i.id === 'pepper'));
+  }
+  assert.ok(burnt > 25, `${burnt} of 30`);
+  const run = R.newRun('gecko', 3, 1); run.items = run.items.filter(isBag); run.round = 2;
+  const keep = rack(run, 'spark', 4, 2), arm = rack(run, 'knife', 5, 2); keep.hold = true; R.enterShop(run);
+  assert.ok(R.find(run, keep.uid) && R.find(run, arm.uid), 'what is held back or worn does not burn');
+});
+
+test('eggs come with the nest, and hatch a round sooner in it', () => {
+  const seen = nest => { const ids = new Set(); for (let seed = 1; seed < 40; seed++) { const run = bare('gecko', seed); run.round = 9; if (nest) rack(run, 'cocknest', 3, 2); for (let k = 0; k < 20; k++) { run.shop = []; R.rollShop(run); run.shop.forEach(o => ids.add(o.id)); } } return ['centuryegg', 'teaegg', 'brineegg'].filter(id => ids.has(id)); };
+  assert.deepEqual(seen(false), []); assert.equal(seen(true).length, 3);
+  const rounds = nest => { const run = bare('gecko'); run.items.push({ uid: 900, id: 'crate', x: 1, y: 0, r: 0, gl: [] }, { uid: 901, id: 'crate', x: 3, y: 0, r: 0, gl: [] }, { uid: 902, id: 'crate', x: 5, y: 0, r: 0, gl: [] }); const egg = rack(run, 'teaegg', 1, 2); if (nest) rack(run, 'cocknest', 4, 1); let n = 0; while (egg.id === 'teaegg' && n < 9) { run.round++; R.enterShop(run); n++; } assert.equal(egg.id, 'teacock'); return n; };
+  assert.deepEqual([rounds(false), rounds(true)], [2, 1]);
 });

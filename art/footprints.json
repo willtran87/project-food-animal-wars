@@ -83,6 +83,18 @@
   "name": "Ice Locker",
   "bag": true
  },
+ "bbqpit": {
+  "w": 3,
+  "h": 3,
+  "name": "Barbecue Pit",
+  "bag": true
+ },
+ "offertray": {
+  "w": 2,
+  "h": 2,
+  "name": "Burnt Offering Tray",
+  "bag": true
+ },
  "fork": {
   "w": 1,
   "h": 2,
@@ -1103,6 +1115,12 @@
   "w": 1,
   "h": 1,
   "name": "Tidewalker Patch",
+  "bag": false
+ },
+ "patchgecko": {
+  "w": 1,
+  "h": 1,
+  "name": "Emberline Patch",
   "bag": false
  },
  "fleetpass": {
@@ -2513,6 +2531,162 @@
   "name": "Maguro Plate",
   "bag": false
  },
+ "spark": {
+  "w": 1,
+  "h": 1,
+  "name": "Pilot Spark",
+  "bag": false
+ },
+ "moltenshiv": {
+  "w": 1,
+  "h": 2,
+  "name": "Molten Shiv",
+  "bag": false
+ },
+ "moltendrill": {
+  "w": 1,
+  "h": 4,
+  "name": "Molten Drill",
+  "bag": false
+ },
+ "blazingdrill": {
+  "w": 1,
+  "h": 4,
+  "name": "Blazing Drill",
+  "bag": false
+ },
+ "flamesaber": {
+  "w": 1,
+  "h": 3,
+  "name": "Flame Saber",
+  "bag": false
+ },
+ "infernosaber": {
+  "w": 1,
+  "h": 3,
+  "name": "Inferno Saber",
+  "bag": false
+ },
+ "firelash": {
+  "w": 1,
+  "h": 4,
+  "name": "Fire Lash",
+  "bag": false
+ },
+ "fireladle": {
+  "w": 1,
+  "h": 4,
+  "name": "Fire Ladle",
+  "bag": false
+ },
+ "moltenmortar": {
+  "w": 2,
+  "h": 3,
+  "name": "Molten Mortar",
+  "bag": false
+ },
+ "sunbulkhead": {
+  "w": 2,
+  "h": 3,
+  "name": "Sunbaked Bulkhead",
+  "bag": false
+ },
+ "suncarapace": {
+  "w": 2,
+  "h": 3,
+  "name": "Sunbaked Carapace",
+  "bag": false
+ },
+ "centuryegg": {
+  "w": 2,
+  "h": 2,
+  "name": "Century Egg",
+  "bag": false
+ },
+ "teaegg": {
+  "w": 2,
+  "h": 2,
+  "name": "Tea Egg",
+  "bag": false
+ },
+ "brineegg": {
+  "w": 2,
+  "h": 2,
+  "name": "Brine Egg",
+  "bag": false
+ },
+ "centurycock": {
+  "w": 2,
+  "h": 2,
+  "name": "Century Cockatrice",
+  "bag": false
+ },
+ "teacock": {
+  "w": 2,
+  "h": 2,
+  "name": "Tea Cockatrice",
+  "bag": false
+ },
+ "brinecock": {
+  "w": 2,
+  "h": 2,
+  "name": "Brine Cockatrice",
+  "bag": false
+ },
+ "charcoalcock": {
+  "w": 3,
+  "h": 2,
+  "name": "Charcoal Cockatrice",
+  "bag": false
+ },
+ "rotisserie": {
+  "w": 3,
+  "h": 2,
+  "name": "Rotisserie Phoenix",
+  "bag": false
+ },
+ "ragingrotisserie": {
+  "w": 3,
+  "h": 2,
+  "name": "Raging Rotisserie",
+  "bag": false
+ },
+ "rocketcrab": {
+  "w": 2,
+  "h": 1,
+  "name": "Rocket Crab",
+  "bag": false
+ },
+ "chililing": {
+  "w": 2,
+  "h": 2,
+  "name": "Chili Dumpling",
+  "bag": false
+ },
+ "firecracker": {
+  "w": 2,
+  "h": 2,
+  "name": "Firecracker Dim Sum",
+  "bag": false
+ },
+ "embereye": {
+  "w": 1,
+  "h": 1,
+  "name": "Ember Eye",
+  "bag": false
+ },
+ "bookcold": {
+  "w": 1,
+  "h": 2,
+  "name": "Cookbook: Cold Cuts",
+  "bag": false
+ },
+ "sachetchips": {
+  "w": 1,
+  "h": 2,
+  "name": "Sachet: Ice Chips",
+  "bag": false
+ },
  "siege": {
   "w": 4,
   "h": 2,
@@ -2651,6 +2825,36 @@
   "w": 2,
   "h": 2,
   "name": "Riptide Engine",
+  "bag": false
+ },
+ "smokebanner": {
+  "w": 2,
+  "h": 1,
+  "name": "Smoke Banner",
+  "bag": false
+ },
+ "pilotlight": {
+  "w": 1,
+  "h": 2,
+  "name": "Pilot Light",
+  "bag": false
+ },
+ "cocknest": {
+  "w": 2,
+  "h": 2,
+  "name": "Cockatrice Nest",
+  "bag": false
+ },
+ "backdraft": {
+  "w": 2,
+  "h": 1,
+  "name": "Backdraft",
+  "bag": false
+ },
+ "freezerburn": {
+  "w": 1,
+  "h": 2,
+  "name": "Freezer Burn",
   "bag": false
  },
  "frame3": {
@@ -2921,6 +3125,24 @@
   "w": 1,
   "h": 1,
   "name": "Omakase",
+  "bag": false
+ },
+ "keepburning": {
+  "w": 1,
+  "h": 1,
+  "name": "Keep It Burning",
+  "bag": false
+ },
+ "highnoon": {
+  "w": 1,
+  "h": 1,
+  "name": "High Noon",
+  "bag": false
+ },
+ "hotcrust": {
+  "w": 1,
+  "h": 1,
+  "name": "Hot Crust",
   "bag": false
  }
 }

@@ -55,7 +55,7 @@ The shop is laid out like theirs too: your racks hang on the left, five offers s
 - Rounds 3 and 10 open with five tunings, round 8 with five frame cores. Buy one or skip, and the usual offers follow.
 - Each run starts with a choice of three packs. The third is left to chance.
 - Most glands are only offered while an Organ Cooler is racked. A gland has five sizes, and two of one size fuse into the next.
-- Some gear changes over time: a Fortune Cookie opens when you buy it, and an egg hatches after two battles in your racks.
+- Some gear changes over time: a Fortune Cookie opens when you buy it, and an egg hatches after two battles in your racks. Three of the eggs are only offered while a Cockatrice Nest is racked.
 - Ten wins earn a Service Star, which waits for you in the next run.
 - Gear that works for the shop does so when the hatch opens, and only while it is racked.
 - Some recipes need a helper next to the parts. It is not used up.
@@ -107,7 +107,7 @@ Tooltips are written from the same data the fight runs, so they cannot disagree 
 
 ## Art
 
-Battles are live 3D (see [3D battles](#3d-battles)). The items and status icons are smooth renders of Blender models in the same style. The 8 pilots on the title, bench and end screens are still pixel art, 288 pixels to a frame, rendered from Blender models with Cycles. Everything is lit separately for each rotation, so the light always comes from the top left. The title and battle backdrops are paintings from the old game, reduced to the pixel art's palette. The shop room is a Blender model.
+Battles are live 3D (see [3D battles](#3d-battles)). The items and status icons are smooth renders of Blender models in the same style. The 9 pilots on the title, bench and end screens are still pixel art, 288 pixels to a frame, rendered from Blender models with Cycles. Everything is lit separately for each rotation, so the light always comes from the top left. The title and battle backdrops are paintings from the old game, reduced to the pixel art's palette. The shop room is a Blender model.
 
 `export_items.py` still writes pixel-art versions of the items to `assets/items.png` and `assets/icons.png`, but the game no longer loads those two files. The newer weapons have no pixel-art version: `build_items.py` skips a weapon that only exists as a 3D model in `assets/mechs/gear/`.
 
@@ -116,7 +116,7 @@ Battles are live 3D (see [3D battles](#3d-battles)). The items and status icons 
 | `surfaces.py` | Materials: worn metal, paint, crust, meat, fur, glass and so on |
 | `kit.py`, `parts.py` | Modelling helpers, from bolts and hoses to barrels, jars and lenses |
 | `models_*.py` | The items, grouped by kind |
-| `pilots.py` | The pilots, their three frames and their poses |
+| `pilots.py` | The pilots, their four frames and their poses |
 | `pixel.py` | Lighting, palette, outlines and the reduction to pixels |
 
 `blender` below means Blender 5.1.
@@ -127,7 +127,8 @@ Battles are live 3D (see [3D battles](#3d-battles)). The items and status icons 
 | Preview a few items | add `-- --only fork,skillet` to the line above |
 | Rebuild `items.blend` from the scripts | `blender -b --factory-startup -P tools/blender/build_items.py` |
 | Rebuild and export the pilots | `blender -b --factory-startup -P tools/blender/pilots.py` |
-| Check that every pilot pose fits its frame | add `-- --check` to the line above |
+| Rebuild one pilot and leave the others alone | add `-- --only gecko` to the line above |
+| Check that every pilot pose fits its frame | add `-- --check` instead |
 | Update shapes after changing an item's footprint | `npm run footprints`, then rebuild and export |
 
 A full item export takes about 5 minutes and the pilots about 3 on an RTX 3090.
@@ -138,20 +139,20 @@ Fonts are Jersey 10 and Barlow Semi Condensed, both under the SIL Open Font Lice
 
 ## 3D battles
 
-Every battle is fought by two of three mechs: Toast, Berry and Sushi. The next opponent's mech and weapons load while you pack. If the computer can't show 3D, or a model fails to load, that battle is played with the pixel-art pilots instead.
+Every battle is fought by two of four mechs: Toast, Berry, Sushi and Chili Gecko. The next opponent's mech and weapons load while you pack. If the computer can't show 3D, or a model fails to load, that battle is played with the pixel-art pilots instead.
 
-Four more mechs are modelled and move, but nobody pilots them yet: Chili Gecko, Ration Hare, Truffle Boar and Citrus Eel. Their items and packs are steps 4 to 7 of `docs/item-parity.md`. Until then they are only in the mech viewer.
+Three more mechs are modelled and move, but nobody pilots them yet: Ration Hare, Truffle Boar and Citrus Eel. Their items and packs are steps 5 to 7 of `docs/item-parity.md`. Until then they are only in the mech viewer.
 
 Two test pages show the mechs without playing a run. Run `npm start`, then open:
 
 | Page | What it shows |
 | --- | --- |
 | http://localhost:8174/mech.html | The Toast mech up close; `mech.html?mech=` with `berry`, `sushi`, `gecko`, `hare`, `boar` or `eel` shows the others. Add `&light` for the lighter model that battles use |
-| http://localhost:8174/mech-battle.html | A test battle: Toast, Berry or Sushi on each side, with four ready-made packs for each mech |
+| http://localhost:8174/mech-battle.html | A test battle: Toast, Berry, Sushi or Chili Gecko on each side, with four ready-made packs for each mech |
 
-Each mech carries the weapons and shields that touch its starting rack: up to two guns on the shoulders and two weapons, or a weapon and a shield, in the hands. All 66 weapons have a model. Cans are thrown: the mech lifts one, lets go, and the hand stays empty. A worn shield always looks like the mech's own, whichever shield is packed. Sushi also has rocket pods on its shoulders. They fire when an item that isn't a weapon does damage, such as wasabi, and a shoulder gun takes a pod's place.
+Each mech carries the weapons and shields that touch its starting rack: up to two guns on the shoulders and two weapons, or a weapon and a shield, in the hands. All 86 weapons have a model. Cans are thrown: the mech lifts one, lets go, and the hand stays empty. A worn shield always looks like the mech's own, whichever shield is packed. Sushi also has rocket pods on its shoulders. They fire when an item that isn't a weapon does damage, such as wasabi, and a shoulder gun takes a pod's place.
 
-A shield's own block works against every weapon, guns included. In the picture, a worn shield is raised for every blow it helps to stop: damage taken off by its own block, and damage taken off by armor. Whatever gets past still hits the body. Toast holds its shield by a bar in the fist; Berry's shield grows out of its forearm; Sushi grips a slice of maki roll in a steel hoop. The four new mechs hold theirs by a bar in the fist, like Toast. The arm poses are in `frames.js`, under `guard`.
+A shield's own block works against every weapon, guns included. In the picture, a worn shield is raised for every blow it helps to stop: damage taken off by its own block, and damage taken off by armor. Whatever gets past still hits the body. Toast holds its shield by a bar in the fist; Berry's shield grows out of its forearm; Sushi grips a slice of maki roll in a steel hoop. The other four mechs hold theirs by a bar in the fist, like Toast. The arm poses are in `frames.js`, under `guard`.
 
 | File in `src/mech/` | Contents |
 | --- | --- |
@@ -175,7 +176,7 @@ The first visit after a shader changes is slower, because the computer has to bu
 | `toast.py` | The Toast mech: joints and every part |
 | `berry.py` | The Berry mech, with its rifle, thorn blade and shield |
 | `sushi.py` | The Sushi mech: four legs, rocket pods, cryo cannon, swordfish saber and shield |
-| `gecko.py`, `hare.py`, `boar.py`, `eel.py` | The four mechs without a pilot yet, each with its shield. Camera views and stance are at the top of each file |
+| `gecko.py`, `hare.py`, `boar.py`, `eel.py` | The Chili Gecko, and the three mechs without a pilot yet, each with its shield. Camera views and stance are at the top of each file |
 | `chassis.py` | Mechanical parts those four share: springs, louvres, weapon sockets, shield handles |
 | `tissue.py` | Their food: chili, dried meat and pressed grain, truffle and gills, citrus |
 | `organic.py` | Berries, brambles, leaves, wing skin, salmon, rice and roe |
@@ -185,6 +186,7 @@ The first visit after a shader changes is slower, because the computer has to bu
 | `fused.py` | Weapons that come from fusing others, each with a recognisable piece of its parts |
 | `galley.py` | Mops, ladles, lashes, fangs and light cutters, and what they become |
 | `banquet.py` | The grand weapons, the odd ones, and the cans |
+| `ember.py` | What the Chili Gecko sets alight: blades, drills, a lash, a ladle and a mortar |
 | `export.py` | Bakes the materials to textures and writes the model |
 | `build.py` | Runs all of it |
 | `pack_art.py` | Item pictures, icons and the shop room, in the same style as the mechs |

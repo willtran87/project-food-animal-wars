@@ -6,10 +6,10 @@ import { Fight, rng } from '../src/core/fight.js';
 import * as R from '../src/core/run.js';
 
 /** What shop gear is worth to a bot in round 1, on top of what it does in a fight. It fades to nothing by round 12. */
-const EARNS = { tipjar: .12, magnet: .12, punchcard: .08, mealpass: .08, cooler: .12, coupons: .1, overtime: .12, rackdeal: .06, tasting: .05, patchtoast: .05, patchberry: .05, patchsushi: .05, fleetpass: .05,
+const EARNS = { tipjar: .12, magnet: .12, punchcard: .08, mealpass: .08, cooler: .12, coupons: .1, overtime: .12, rackdeal: .06, tasting: .05, patchtoast: .05, patchberry: .05, patchsushi: .05, patchgecko: .05, fleetpass: .05,
   straytag: .05, contract: .02, freshdaily: .03, deepscrounge: .08, dumplingweek: .06, organdonor: .06, haggler: .04, smashjar: .03, whisperer: .02, kaiten: .16, luckyjar: .1, booksoup: .02 }; // a belt is nothing without the plates it brings to the hatch
 /** What opens into something else, or grows up later. A fight can't show that. */
-const OPENS = { cookie: .1, snowcone: .13, devilegg: .08 };
+const OPENS = { cookie: .1, snowcone: .13, devilegg: .08, centuryegg: .1, teaegg: .1, brineegg: .1 };
 /** Pots and sealed rations need a plan. The bots have none. */
 const NEVER = new Set(['slop', 'stew', 'sealed']);
 

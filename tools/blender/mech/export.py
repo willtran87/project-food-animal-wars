@@ -377,21 +377,30 @@ def run(name, root, hs, size, out_name=None, bare=False):
              gltf_material('coolant', emission=(.01, .62, .66), strength=2.2, rough=.12, metal=0.),
              gltf_material('hose', tiles[0], None, tiles[2], vertex=True, rough=.45, metal=0.),
              gltf_material('spore', emission=(.28, .62, .02), strength=2.2, rough=.12, metal=0.),
-             gltf_material('heat', emission=(1., .2, .02), strength=4., rough=.2, metal=0.),
+             gltf_material('heat', emission=(1., .2, .02), strength=1.7 if (out_name or '').startswith('gear') else 4., rough=.2, metal=0.),
              gltf_material('chilioil', emission=(1., .16, .01), strength=2.2, rough=.12, metal=0.),
              gltf_material('volt', emission=(.1, .4, 1.), strength=4., rough=.2, metal=0.)]
-    slot = np.array([0 if m.name in ARMOUR else 1 if m.name in FOOD else 7 if m.name in HOSE else 2 if m.name in METAL else {'butter': 3, 'roe': 3, 'lamp': 4, 'siren': 4, 'juice': 5, 'coolant': 6, 'spore': 8, 'heat': 9, 'chilioil': 10, 'volt': 11, 'beam': 4}[m.name] for m in mats])
+    slot = np.array([0 if m.name in ARMOUR else 1 if m.name in FOOD else 7 if m.name in HOSE else 2 if m.name in METAL else {'butter': 3, 'roe': 3, 'lamp': 4, 'siren': 4, 'juice': 5, 'coolant': 6, 'spore': 8, 'heat': 9, 'flame': 9, 'chilioil': 10, 'volt': 11, 'beam': 4}[m.name] for m in mats])
     v = V.astype(np.float32)
     fpos = lpos = 0
+    fire = idx.get('flame', -1)
     for k in names:
         d = bpy.data.objects[k + '.mesh'].data
         nf, n_, (v0, v1) = len(d.polygons), len(d.loops), spans[k]
         d.uv_layers.new(name='UVMap').data.foreach_set('uv', v[lpos:lpos + n_].ravel())
-        d.polygons.foreach_set('material_index', slot[mi[fpos:fpos + nf]].astype(np.int32))
+        s_ = slot[mi[fpos:fpos + nf]].astype(np.int32)
+        if (mi[fpos:fpos + nf] == fire).any():  # tongues of fire: butter yellow at the root, chili red at the tip
+            far, at_ = np.empty(len(d.vertices), np.float32), np.empty(n_, np.int32)
+            d.attributes['crust'].data.foreach_get('value', far)
+            d.loops.foreach_get('vertex_index', at_)
+            start = np.empty(nf, np.int32)
+            d.polygons.foreach_get('loop_start', start)
+            u, f_ = far[at_[start]], mi[fpos:fpos + nf] == fire
+            s_[f_ & (u < .3)], s_[f_ & (u > .68)] = 3, 10
         d.materials.clear()
         for m in final:
             d.materials.append(m)
-        d.polygons.foreach_set('material_index', slot[mi[fpos:fpos + nf]].astype(np.int32))
+        d.polygons.foreach_set('material_index', s_)
         ca = d.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
         ca.data.foreach_set('color', col[v0:v1].ravel())
         d.color_attributes.active_color = ca

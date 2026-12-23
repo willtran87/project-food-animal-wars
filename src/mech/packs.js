@@ -63,6 +63,26 @@ export const PACKS = {
     ['bandolier', 5, 1, 0], ['cannon', 4, 0, 3], ['swordfish', 3, 0, 0], ['urchin', 7, 5, 1], ['colander', 1, 2, 0], ['peaches', 2, 4, 0], ['wishbone', 1, 4, 0],
     ['roe', 6, 5, 3], ['kiln', 1, 3, 1], ['mitts', 4, 5, 2], ['whetstone', 4, 3, 1], ['hotsauce', 3, 4, 2], ['sprig', 4, 4, 0],
   ] },
+  ember: { frame: 'gecko', name: 'Drill and shiv', gear: [
+    ['bbqpit', 3, 2, 0], ['offertray', 6, 2, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 3, 0, 0], ['crate', 6, 4, 0],
+    ['bandolier', 5, 1, 0], ['moltendrill', 4, 2, 1], ['moltenshiv', 2, 3, 1], ['kiln', 3, 0, 0], ['colander', 5, 4, 0], ['coil', 1, 4, 0], ['peaches', 7, 3, 0], ['sprig', 1, 3, 0],
+    ['pepper', 6, 3, 3], ['kiln', 4, 0, 0], ['battery', 3, 4, 1],
+  ] },
+  scorch: { frame: 'gecko', name: 'Saber and shield', gear: [
+    ['bbqpit', 3, 2, 0], ['offertray', 6, 2, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 3, 0, 0], ['crate', 6, 4, 0],
+    ['bandolier', 5, 1, 0], ['flamesaber', 5, 2, 3], ['sunbulkhead', 3, 0, 0], ['pepper', 1, 4, 0], ['spark', 2, 2, 2], ['pepper', 7, 4, 3], ['spark', 5, 4, 2], ['whetstone', 2, 3, 2],
+    ['kiln', 5, 1, 1], ['spark', 3, 4, 3],
+  ] },
+  foundry: { frame: 'gecko', name: 'Mortar and lash', gear: [
+    ['bbqpit', 3, 2, 0], ['offertray', 6, 2, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 3, 0, 0], ['crate', 6, 4, 0],
+    ['bandolier', 5, 1, 0], ['moltenmortar', 3, 0, 2], ['firelash', 1, 4, 3], ['urchin', 7, 2, 1], ['coolant', 6, 3, 2], ['kiln', 5, 3, 2], ['colander', 1, 5, 0], ['colander', 7, 3, 1],
+    ['coil', 5, 1, 0], ['wishbone', 1, 2, 0],
+  ] },
+  kitchen: { frame: 'gecko', name: 'Ladle and mortar', gear: [
+    ['bbqpit', 3, 2, 0], ['offertray', 6, 2, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 3, 0, 0], ['crate', 6, 4, 0],
+    ['bandolier', 5, 1, 0], ['fireladle', 4, 3, 3], ['moltenmortar', 1, 2, 1], ['sprig', 2, 5, 1], ['colander', 3, 1, 0], ['wishbone', 4, 4, 1], ['coil', 6, 4, 1], ['kiln', 5, 1, 0],
+    ['chip', 3, 0, 2], ['embereye', 1, 4, 2], ['pepper', 2, 4, 2], ['spark', 4, 0, 1],
+  ] },
 };
 
 export const build = (key, call) => ({

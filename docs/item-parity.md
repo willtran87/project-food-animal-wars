@@ -1,8 +1,8 @@
 # Items for parity with Backpack Battles
 
-Backpack Battles has 492 items on its wiki. 128 of them had a counterpart in our game when this list was made. This list has the 364 new items that give every other one a counterpart too, with our own names and theme. Four new pilots are part of it, because they have seven classes and we have three.
+Backpack Battles has 492 items on its wiki. 128 of them had a counterpart in our game when this list was made. This list has the 364 new items that give every other one a counterpart too, with our own names and theme. Four new pilots are part of it, because they have seven classes and we had three.
 
-Steps 1 to 3 are done: their 211 items are in the game, marked "In the game" below, with the numbers they really have. The other 153 items are a plan. Their numbers are first guesses, close to the original's prices and strength, and still need balancing with bot matches.
+Steps 1 to 4 are done: their 248 items are in the game, marked "In the game" below, with the numbers they really have. The other 116 items are a plan. Their numbers are first guesses, close to the original's prices and strength, and still need balancing with bot matches.
 
 | Group | Theirs | We have a match | New in this list |
 | --- | ---: | ---: | ---: |
@@ -17,7 +17,7 @@ Steps 1 to 3 are done: their 211 items are in the game, marked "In the game" bel
 | Shared by two pilots | 9 | 0 | 9 |
 | **Total** | **492** | **128** | **364** |
 
-Another 46 of our items have no counterpart there, such as most of our guns, the charge cells and the bigger meals. They stay. Items that can be made by fusing went from 37 to 116 with steps 1 to 3 and will reach 195; they have 196.
+Another 46 of our items have no counterpart there, such as most of our guns, the charge cells and the bigger meals. They stay. Items that can be made by fusing went from 37 to 131 with steps 1 to 4 and will reach 195; they have 196.
 
 ## Suggested order
 
@@ -26,16 +26,16 @@ Another 46 of our items have no counterpart there, such as most of our guns, the
 | 1, done | New fusions from gear we already have | 21 | More to fuse toward from the first round, with no new parts. |
 | 2, done | The rest of the gear for every pilot | 109 | Dumplings, fortunes, cans, ladles and lashes. Many later recipes build on these. |
 | 3, done | More for Toast, Berry and Sushi | 81 | Hounds and Cornered, longbows, and the Kaiten Belt. |
-| 4 | Chili Gecko | 37 | First new pilot. Needs no rule that the steps before have not added. |
+| 4, done | Chili Gecko | 37 | First new pilot: Pilot Sparks, hatching eggs, and gear that brings a mech back up. |
 | 5 | Ration Hare | 31 | Needs no new rule either. |
 | 6 | Truffle Boar | 42 | Needs the ticket rule. |
 | 7 | Citrus Eel | 43 | Needs the arc rule, the largest one. |
 
 ## What the work involves
 
-- **Pictures:** the 153 items that are left need a Blender model and a picture for each of the four rotations.
-- **Mech weapons:** 21 of them are weapons and 3 are shields, which also need a 3D model that the mech can hold or carry.
-- **Pilots:** each new pilot needs a mech, a portrait, two starting packs and five frame cores. Their looks need a concept you approve first.
+- **Pictures:** the 116 items that are left need a Blender model and a picture for each of the four rotations.
+- **Mech weapons:** 13 of them are weapons and 2 are shields, which also need a 3D model that the mech can hold or carry.
+- **Pilots:** the mechs of the last three (Ration Hare, Truffle Boar and Citrus Eel) are modelled. Each still needs a portrait, two starting packs, five frame cores and packs for the test battle.
 - **Opponents and balance:** the opponents have to be drafted again after every step.
 - **Changes to gear we have:** done with step 2. The Slime Dumpling is a fusion of two Dumplets, glands have five sizes instead of three, and our items have the new tags.
 
@@ -58,6 +58,8 @@ Another 46 of our items have no counterpart there, such as most of our guns, the
 | Arc | Eel. A charge walks from cell to cell and affects the item it is on. | 19 |
 | Revive | Do something at the moment your mech would go down. | 4 |
 | Pilots | Only needs the new pilot to exist. | 4 |
+
+Everything but Tickets (step 6) and Arc (step 7) is in the game since step 4.
 
 ## How to read the lists
 
@@ -210,7 +212,7 @@ Another 46 of our items have no counterpart there, such as most of our guns, the
 | **Supply Contract** | Unique, 5 | 1x1 | When the hatch opens: pay 2 scrap. +10% chance that an offer is half price. Fused gear is offered too. |  | In the game | Shop | Furcifer Prime Subscription |
 | **Service Star** | Unique, 1 | 1x1 | +5% chance of salvage when the hatch opens. All your weapons: 5% less charge used. Your reward for starting a run after ten wins. |  | In the game | Shop | Star of Courage |
 | **Rootbreaker Patch** | Unique, 5 | 1x1 | Truffle Boar gear is offered in the shop. Every 1.5s: 1 random debuff. |  | 6 | Pilots | Skull Badge |
-| **Emberline Patch** | Unique, 5 | 1x1 | Chili Gecko gear is offered in the shop. When it opens: 65% to pay 1 scrap for a Pilot Spark. |  | 4 | Pilots | Flame Badge |
+| **Emberline Patch** | Unique, 5 | 1x1 | Chili Gecko gear is offered in the hatch. When the hatch opens: 65% chance to pay 1 scrap for a Pilot Spark. |  | In the game | Pilots | Flame Badge |
 | **Longhaul Patch** | Unique, 5 | 1x1 | Ration Hare gear is offered in the shop. Buying a Trussing Cord: 40% that another takes its place. |  | 5 | Pilots | Twine Badge |
 | **Livewire Patch** | Unique, 5 | 1x1 | Citrus Eel gear is offered in the shop. When it opens: find a Clock Gear or a Lemon Cell. |  | 7 | Pilots | Cog Badge |
 
@@ -487,81 +489,81 @@ Another 46 of our items have no counterpart there, such as most of our guns, the
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Barbecue Pit** | Unique, 20 | 3x3 | Starting rack, 9 slots. When the shop opens: pay 1 scrap for a Pilot Spark. Battle start: 1 Sizzle for each Hot item inside (max 5). |  | 4 | Shop | Fire Pit |
-| **Burnt Offering Tray** | Unique, 8 | 2x2 | Starting rack, 4 slots. Battle start: 1 Spice. When the shop opens: burns the items inside and makes one better item from them. |  | 4 | Shop | Offering Bowl |
+| **Barbecue Pit** | Unique, 6 | 3x3 | Adds 9 rack slots. A starting rack. When the hatch opens: pay 1 scrap for a Pilot Spark. Battle start: gain 1 Sizzle for each Hot item inside (max 5). |  | In the game | Shop | Fire Pit |
+| **Burnt Offering Tray** | Unique, 6 | 2x2 | Adds 4 rack slots. A starting rack. When the hatch opens: everything that stands wholly on this burns into one item worth up to 3 scrap more. Weapons, shields and gear with fusing off stay. Battle start: gain 1 Spice. |  | In the game | Shop | Offering Bowl |
 
 ### Frame cores (round 8)
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Smoke Banner** | Unique, 10 | 2x1 | 25% to keep a buff that would be stripped, and 25% that your opponent fails to cleanse. Every 3s: 1 Sizzle and 1 Ashblind. |  | 4 | Keep | Burning Banner |
-| **Pilot Light** | Unique, 10 | 1x2 | You start at half hull. When you would go down: come back with 50% hull, untouchable for 1.5s. Once. |  | 4 | Revive | Dark Lantern |
-| **Cockatrice Nest** | Unique, 10 | 2x2 | Eggs are offered in the shop and hatch a round sooner. ★ cockatrices attack 40% faster. Battle start: 4 Lock-On, 4 Regrowth, 8 Broth and 4 Sizzle. |  | 4 | Hatch | Dragon Nest |
-| **Backdraft** | Unique, 10 | 2x1 | Every 2.9s: spend 1 Broth for 2 Sizzle. 10% faster for each ★ Hot item. At 20 Sizzle: 4 damage each time. |  | 4 | Count | Friendly Fire |
-| **Freezer Burn** | Unique, 10 | 1x2 | Battle start: 8 armor for each ★ Cold item. Every 6 Sizzle gained: 2 Frost. Every 6 Frost inflicted: 1 Sizzle. |  | 4 | Count | Frozen Flame |
+| **Smoke Banner** | Unique, 10 | 2x1 | 30% chance to keep a buff that would be stripped. 30% chance that your opponent fails to cleanse a debuff. Every 2.2s: gain 1 Sizzle and inflict 1 Ashblind. |  | In the game | Keep | Burning Banner |
+| **Pilot Light** | Unique, 10 | 1x2 | You start the battle with only 50% of your hull. When you go down: come back with 50% of your hull and become untouchable for 1.5s. Once per battle. |  | In the game | Revive | Dark Lantern |
+| **Cockatrice Nest** | Unique, 10 | 2x2 | 12% of offers become eggs. Eggs hatch a round sooner. All eggs are offered in the hatch. ★ cockatrices: 40% faster. Battle start: gain 4 Lock-On, gain 4 Regrowth, gain 8 Broth and gain 4 Sizzle. |  | In the game | Hatch | Dragon Nest |
+| **Backdraft** | Unique, 10 | 2x1 | Every 2.9s: spend 1 Broth to gain 2 Sizzle. Every 2.9s, with at least 20 Sizzle: deal 4 damage. 10% faster for each ★ Hot item. Battle start: gain 4 Broth. |  | In the game | Count | Friendly Fire |
+| **Freezer Burn** | Unique, 10 | 1x2 | Battle start: gain 12 armor for each ★ Cold item and gain 2 Sizzle. Every 4 Sizzle gained: inflict 2 Frost. Every 6 Frost inflicted: gain 1 Sizzle. |  | In the game | Count | Frozen Flame |
 
 ### Melee weapons
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Molten Shiv** | Epic, 6 | 1x2 | 3–6 / 1.3s. On hit: spend 1 Sizzle for +2 damage. Every 4 ★ weapon attacks: attack for free. | Paring Shiv + 2 x Pilot Spark | 4 |  | Molten Dagger |
-| **Molten Drill** | Epic, 11 | 1x4 | 6–10 / 1.6s. Would miss: spend 1 Sizzle to hit for +5. On hit: destroy 5 armor for each free ★ slot. | Drill Lance + 2 x Pilot Spark | 4 | Count | Molten Spear |
-| **Blazing Drill** | Legendary, 15 | 1x4 | 8–12 / 1.5s. Would miss: spend 2 Sizzle to hit and keep +3 damage. On hit: 1 Ashblind and destroy 8 armor. | Molten Drill + 4 x Pilot Spark | 4 | Count | Blazing Spear |
-| **Flame Saber** | Epic, 9 | 1x3 | 4–7 / 1.4s. On hit: 60% for 1 Sizzle. Every 7 Sizzle gained: this and ★ weapons +1 damage. | Quartermaster Saber + 2 x Pilot Spark | 4 | Count | Burning Sword |
-| **Inferno Saber** | Legendary, 17 | 1x3 | 6–10 / 1.3s. On hit: 1 Sizzle. Every 6 Sizzle gained: this and ★ weapons +1 damage. | Flame Saber + 2 x Whetstone | 4 | Count | Burning Blade |
-| **Fire Lash** | Legendary, 10 | 1x4 | 4–8 / 1.7s. On hit: spend 1 Barbs for 4 Sizzle and +8 damage. | Barbed Lash + 2 x Pilot Spark | 4 |  | Flame Whip |
-| **Fire Ladle** | Legendary, 18 | 1x4 | 6–8 / 1.5s. On attack: spend 2 Broth and 2 Sizzle for +6 damage for the battle. | Soup Ladle + Ember Eye | 4 |  | Staff of Fire |
+| **Molten Shiv** | Epic, 6 | 1x2 | 3–6 / 3s. On hit: spend 1 Sizzle to add 2 damage to this. Every 4 ★ weapon attacks: attack for free. | Paring Shiv + 2 x Pilot Spark | In the game |  | Molten Dagger |
+| **Molten Drill** | Epic, 11 | 1x4 | 7–11 / 1.5s. Ignores 50% of armor. When this would miss: spend 1 Sizzle to hit after all and deal +5 damage with this attack. On hit: destroy 5 armor for each empty ★ rack slot. | Drill Lance + 2 x Pilot Spark | In the game | Count | Molten Spear |
+| **Blazing Drill** | Legendary, 15 | 1x4 | 8–12 / 1.4s. Ignores 50% of armor. When this would miss: spend 2 Sizzle to hit after all and add 3 damage to this. On hit: inflict 1 Ashblind and destroy 8 armor. | Molten Drill + 4 x Pilot Spark | In the game | Count | Blazing Spear |
+| **Flame Saber** | Epic, 9 | 1x3 | 4–7 / 1.4s. On hit: 60% chance to gain 1 Sizzle. Every 7 Sizzle gained: add 1 damage to this and add 1 damage to ★ weapons. | Quartermaster Saber + 2 x Pilot Spark | In the game | Count | Burning Sword |
+| **Inferno Saber** | Legendary, 17 | 1x3 | 6–10 / 1.3s. On hit: gain 1 Sizzle. Every 6 Sizzle gained: add 1 damage to this and add 1 damage to ★ weapons. | Flame Saber + 2 x Whetstone | In the game | Count | Burning Blade |
+| **Fire Lash** | Legendary, 10 | 1x4 | 4–8 / 1.7s. Battle start: gain 2 Barbs. On hit: spend 1 Barbs to gain 4 Sizzle and deal +8 damage with the next hit. | Barbed Lash + 2 x Pilot Spark | In the game |  | Flame Whip |
+| **Fire Ladle** | Legendary, 18 | 1x4 | 6–8 / 1.5s. On attack: spend 2 Broth and 2 Sizzle to add 6 damage to this. | Soup Ladle + Ember Eye | In the game |  | Staff of Fire |
 
 ### Ranged weapons
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Molten Mortar** | Godly, 16 | 2x3 | 22–30 / 3.4s. On hit: spend 2 Sizzle for 4 Spice. At 5 Spice: 2.2s and half the charge. | Bone Mortar + 4 x Pilot Spark | 4 | Count | Molten Greatsword |
+| **Molten Mortar** | Godly, 16 | 2x3 | 22–30 / 3.4s. On hit: spend 2 Sizzle to gain 4 Spice. At 5 Spice: make this 55% faster and this uses 50% less charge. Once per battle. | Bone Mortar + 4 x Pilot Spark | In the game | Count | Molten Greatsword |
 
 ### Shields
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Sunbaked Bulkhead** | Godly, 13 | 2x3 | Every 12 armor from ★ items: 4 damage. When hit: 30% to prevent 14 damage and gain 1 Sizzle. | Bulkhead Door + 2 x Pilot Spark | 4 |  | Sun Shield |
+| **Sunbaked Bulkhead** | Godly, 13 | 2x3 | Battle start: gain 60 armor. Every 12 armor from ★ items: deal 4 damage. When hit by a weapon: 30% chance to prevent 18 damage and gain 1 Sizzle. | Bulkhead Door + 2 x Pilot Spark | In the game |  | Sun Shield |
 
 ### Armor
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Sunbaked Carapace** | Godly, 14 | 2x3 | ★ Hot items also count as Fresh. Battle start: 80 armor, and 1 Sizzle for each ★ Fresh item. Every 2.3s: cleanse 1 debuff. | Crab Carapace + 2 x Pilot Spark | 4 | Tags | Sun Armor |
+| **Sunbaked Carapace** | Godly, 14 | 2x3 | ★ Hot items also count as Fresh. Battle start: gain 80 armor and gain 1 Sizzle for each ★ Fresh item. Every 2.3s: cleanse 1 debuff. | Crab Carapace + 2 x Pilot Spark | In the game | Tags | Sun Armor |
 
 ### Critters
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Century Egg** | Legendary, 10 | 2x2 | Battle start: 4 random debuffs. Hatches after 2 rounds in your racks. |  | 4 | Hatch | Amethyst Egg |
-| **Tea Egg** | Legendary, 10 | 2x2 | Battle start: 3 Lock-On. Hatches after 2 rounds in your racks. |  | 4 | Hatch | Emerald Egg |
-| **Brine Egg** | Legendary, 10 | 2x2 | Battle start: 6 Broth. Hatches after 2 rounds in your racks. |  | 4 | Hatch | Sapphire Egg |
-| **Century Cockatrice** | Godly, 10 | 2x2 | Attacks for 8–12 every 2s. Battle start: 4 random debuffs. On hit: strip 1 random buff. | Century Egg (hatches) | 4 | Hatch | Amethyst Whelp |
-| **Tea Cockatrice** | Godly, 10 | 2x2 | Attacks for 7–11 every 1.8s. Battle start: 3 Lock-On. On hit: 3 Rot. | Tea Egg (hatches) | 4 | Hatch | Emerald Whelp |
-| **Brine Cockatrice** | Godly, 10 | 2x2 | Attacks for 8–12 every 2s. Battle start: 6 Broth. On hit: spend 1 Broth for 10 armor and 1 random buff. | Brine Egg (hatches) | 4 | Hatch | Sapphire Whelp |
-| **Charcoal Cockatrice** | Godly, 18 | 3x2 | Attacks for 10–14 every 2s. Every 8 Sizzle gained: +2 damage, and the next ★ weapon hit crits. | Devil Cockatrice + Ember Eye | 4 | Hatch | Obsidian Dragon |
-| **Rotisserie Phoenix** | Legendary, 10 | 3x2 | Attacks for 9–13 every 2s and loses 10 hull. When you would go down: spend all Sizzle and come back with 6 hull for each. Once. |  | 4 | Revive | Phoenix |
-| **Raging Rotisserie** | Godly, 14 | 3x2 | Attacks for 14–19 every 1.8s and loses 10 hull. Same comeback, and 5 Spice when it happens. | Rotisserie Phoenix + 4 x Pilot Spark | 4 | Revive | Enraged Phoenix |
-| **Rocket Crab** | Epic, 12 | 2x1 | Every 12s: 2 Sizzle, cleanse 6 debuffs and heal 10. Each time: 25% faster. | Hermit Crab + 2 x Pilot Spark | 4 | Tempo | Turbo-Shelly |
-| **Chili Dumpling** | Epic, 10 | 2x2 | ★ items trigger 6 times: heal 16 and gain 2 Sizzle. | Slime Dumpling + Ghost Pepper | 4 |  | Chili Goobert |
-| **Firecracker Dim Sum** | Godly, 55 | 2x2 | ★ items trigger 9 times: heal 40, 20 armor, 2 Siphon, 4 Sizzle, 3 Ashblind, and ★ weapons +2 damage. | Blood Dumpling + Steam Dumpling + Cast-Iron Dumpling + Chili Dumpling | 4 |  | Rainbow Goobert Epicglob Uberviscous |
+| **Century Egg** | Legendary, 10 | 2x2 | Battle start: inflict 4 random debuffs. Hatches after 2 rounds on your racks into a Century Cockatrice. |  | In the game | Hatch | Amethyst Egg |
+| **Tea Egg** | Legendary, 10 | 2x2 | Battle start: gain 3 Lock-On. Hatches after 2 rounds on your racks into a Tea Cockatrice. |  | In the game | Hatch | Emerald Egg |
+| **Brine Egg** | Legendary, 10 | 2x2 | Battle start: gain 6 Broth. Hatches after 2 rounds on your racks into a Brine Cockatrice. |  | In the game | Hatch | Sapphire Egg |
+| **Century Cockatrice** | Godly, 10 | 2x2 | Every 2.2s: deal 6–9 damage and strip 1 random buff. Battle start: inflict 4 random debuffs. | Century Egg (hatches) | In the game | Hatch | Amethyst Whelp |
+| **Tea Cockatrice** | Godly, 10 | 2x2 | Every 1.8s: deal 6–9 damage and inflict 1 Rot. Battle start: gain 3 Lock-On. | Tea Egg (hatches) | In the game | Hatch | Emerald Whelp |
+| **Brine Cockatrice** | Godly, 10 | 2x2 | Every 2s: deal 7–10 damage. Every 2s: spend 1 Broth to gain 10 armor and gain 1 random buff. Battle start: gain 6 Broth. | Brine Egg (hatches) | In the game | Hatch | Sapphire Whelp |
+| **Charcoal Cockatrice** | Godly, 18 | 3x2 | Every 2s: deal 9–13 damage, and as much more as this has gained. Battle start: gain 5 Sizzle. Every 8 Sizzle gained: add 2 damage to this and the next hit of every ★ weapon crits. | Devil Cockatrice + Ember Eye | In the game | Hatch | Obsidian Dragon |
+| **Rotisserie Phoenix** | Legendary, 10 | 3x2 | Every 2s: deal 9–13 damage and lose 5 hull. When you go down, with at least 1 Sizzle: come back with 6 hull for each Sizzle and spend all your Sizzle. Once per battle. |  | In the game | Revive | Phoenix |
+| **Raging Rotisserie** | Godly, 14 | 3x2 | Every 1.8s: deal 14–19 damage and lose 5 hull. When you go down, with at least 1 Sizzle: come back with 6 hull for each Sizzle, spend all your Sizzle and gain 5 Spice. Once per battle. | Rotisserie Phoenix + 4 x Pilot Spark | In the game | Revive | Enraged Phoenix |
+| **Rocket Crab** | Epic, 12 | 2x1 | Every 7.5s: gain 2 Sizzle, cleanse 6 debuffs, heal 14 hull and make this 25% faster. Your cleansing has a 25% chance to remove one more. | Hermit Crab + 2 x Pilot Spark | In the game | Tempo | Turbo-Shelly |
+| **Chili Dumpling** | Epic, 10 | 2x2 | ★ items trigger 6 times: heal 16 hull and gain 2 Sizzle. | Slime Dumpling + Ghost Pepper | In the game |  | Chili Goobert |
+| **Firecracker Dim Sum** | Godly, 55 | 2x2 | ★ items trigger 7 times: heal 40 hull, gain 4 Sizzle, gain 25 armor, gain 2 Siphon, inflict 3 Ashblind and add 3 damage to ★ weapons. | Blood Dumpling + Steam Dumpling + Cast-Iron Dumpling + Chili Dumpling | In the game |  | Rainbow Goobert Epicglob Uberviscous |
 
 ### Gadgets
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Pilot Spark** | Common, 1 | 1x1 | Battle start: 1 Sizzle. Goes into most of this pilot's recipes. |  | 4 |  | Flame |
-| **Ember Eye** | Epic, 8 | 1x1 | At 15 Sizzle: your next 3 hits crit. Every 3.8s: strip 1 Barbs, and gain 1 Sizzle. |  | 4 | Count | Draconic Orb |
-| **Cookbook: Cold Cuts** | Rare, 10 | 1x2 | Every 3.2s: spend 2 Broth to inflict 3 Frost. 10% to use a ★ sachet as well. |  | 4 |  | Book of Ice |
-| **Sachet: Ice Chips** | Rare, 4 | 1x2 | Every 3s: 5 damage and 4 Frost for 3s. 3 uses, and 1 more for each ★ Cold item. |  | 4 | Once | Spell Scroll: Frostbolt |
+| **Pilot Spark** | Common, 1 | 1x1 | Battle start: gain 1 Sizzle. |  | In the game |  | Flame |
+| **Ember Eye** | Epic, 8 | 1x1 | At 15 Sizzle: your next 3 hits crit. Once per battle. Every 3.8s: strip 1 Barbs and gain 1 Sizzle. |  | In the game | Count | Draconic Orb |
+| **Cookbook: Cold Cuts** | Rare, 6 | 1x2 | Every 3.2s: spend 2 Broth to inflict 3 Frost. Every 3.2s: 10% chance to trigger a random ★ sachet. |  | In the game |  | Book of Ice |
+| **Sachet: Ice Chips** | Rare, 4 | 1x2 | Every 3s: deal 5 damage and inflict 4 Frost for 3s. +1 use for each ★ Cold item. 3 uses per battle. |  | In the game | Once | Spell Scroll: Frostbolt |
 
 ### Tunings
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Keep It Burning** | Unique, 5 | 1x1 | Flame Saber and Inferno Saber use 40% less charge. After 7s: 1 Sizzle for each Pilot Spark. |  | 4 |  | Everburning |
-| **High Noon** | Unique, 5 | 1x1 | After 10s: cleanse 20 debuffs. ★ Sunbaked Bulkhead blocks: 30% for 1 Sizzle. ★ Sunbaked Carapace: 30% faster. |  | 4 |  | Solaris |
+| **Keep It Burning** | Unique, 5 | 1x1 | Your Flame Sabers: 40% less charge used. Your Inferno Sabers: 40% less charge used. After 7s: gain 1 Sizzle for each Pilot Spark you have. |  | In the game |  | Everburning |
+| **High Noon** | Unique, 5 | 1x1 | After 10s: cleanse 20 debuffs. A ★ item blocks damage: 30% chance to gain 1 Sizzle. ★ Sunbaked Carapaces: 30% faster. |  | In the game |  | Solaris |
 
 ## Ration Hare (new pilot, Longhaul frame)
 
@@ -850,7 +852,7 @@ Another 46 of our items have no counterpart there, such as most of our guns, the
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
 | **Quiet Focus** | Unique, 5 | 1x1 | Battle start: gain 2 Lock-On and gain 1 Spice. ★ items: 2% faster per Spice (max 100%). ★ items: +2% healing per Lock-On (max 100%). |  | In the game |  | Inner Power |
-| **Hot Crust** | Unique, 5 | 1x1 | Toast and Gecko. Battle start: 5 Barbs and 3 Sizzle. Every 5 Barbs from ★ items: 2 Sizzle. |  | 4 | Count | Thermal Thorns |
+| **Hot Crust** | Unique, 5 | 1x1 | Toast and Gecko. Battle start: gain 4 Barbs and gain 2 Sizzle. Every 5 Barbs from ★ items: gain 2 Sizzle. |  | In the game | Count | Thermal Thorns |
 | **Toxic Precision** | Unique, 5 | 1x1 | Berry and Boar. Rot can crit: 5% per Lock-On. ★ weapon deals 5 damage: 25% for 1 Rot. |  | 6 | Keep | Critical Poison |
 | **Bad Broth** | Unique, 5 | 1x1 | Sushi and Boar. Every 2.5s: spend 1 Broth for 4 of the debuff your opponent has least of. |  | 6 |  | Bewitchment |
 | **Sleight of Hand** | Unique, 5 | 1x1 | Sushi and Hare. After 3s: spend up to 6 charge for 3 random buffs each. After 6s: take 6 buffs. |  | 5 |  | Hogus Bogus |

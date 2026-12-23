@@ -444,3 +444,48 @@ test('jubakos work for what is packed inside', () => {
   assert.equal(u(21).thrift, 0); assert.equal(u(23).healPct, 0); // each box only helps what lies in it
   assert.equal(s.maxHp, 105);
 });
+
+test('a mech can come back: once by the pilot light, or on its last Sizzle', () => {
+  const f = calm(packed([['pilotlight', 0, 0]])), [s] = f.sides; assert.equal(s.hp, 250); s.armor = 0;
+  f.hurt(s, 900, 'effect', null); assert.equal(s.hp, 250); assert.ok(s.invuln > 1); s.invuln = 0;
+  f.hurt(s, 900, 'effect', null); assert.ok(s.hp <= 0, 'only once');
+  const g = calm(packed([['ragingrotisserie', 0, 0]])), [q] = g.sides; q.armor = 0; q.st.sizzle = 12;
+  g.hurt(q, 900, 'effect', null); assert.deepEqual([q.hp, q.st.sizzle, q.st.spice], [72, 0, 5]);
+  const c = calm(packed([['rotisserie', 0, 0]])), [p] = c.sides; p.armor = 0; p.st.sizzle = 0; c.hurt(p, 900, 'effect', null); assert.ok(p.hp <= 0, 'no Sizzle, no way back');
+  const two = calm(packed([['pilotlight', 0, 0], ['rotisserie', 2, 0]])), [t] = two.sides; t.armor = 0; t.st.sizzle = 10;
+  two.hurt(t, 900, 'effect', null); assert.ok(t.hp === 250 || t.hp === 60); const left = t.hp; t.invuln = 0; two.hurt(t, 900, 'effect', null); assert.equal(t.hp, 310 - left, 'the second one waits its turn');
+});
+
+test('a hot drill turns a miss into a hit for Sizzle', () => {
+  const f = calm(packed([['moltendrill', 0, 0]])), [s, foe] = f.sides, u = f.of(0, 'moltendrill'); u.acc = -9; foe.armor = 0;
+  s.st.sizzle = 1; f.attack(u, 1); assert.equal(s.st.sizzle, 0); assert.ok(foe.hp <= 500 - 11);
+  const was = foe.hp; f.attack(u, 1); assert.equal(foe.hp, was, 'nothing left to burn');
+});
+
+test('hits that are sure to crit are counted down', () => {
+  const f = calm(packed([['embereye', 0, 0], ['fork', 2, 0], ['charcoalcock', 3, 0], ['knife', 5, 0]])), [s] = f.sides, fork = f.of(0, 'fork'), cock = f.of(0, 'charcoalcock');
+  fork.acc = 9; fork.crit = -9; s.st.lock = 0; f.act(f.of(0, 'embereye'), ['ace', 3], null, 0); f.events.length = 0;
+  for (let i = 0; i < 5; i++) f.attack(fork, 1);
+  assert.equal(f.events.filter(e => e.k === 'hurt' && e.crit).length, 3);
+  const was = cock.grown; f.gain(s, 'sizzle', 8, null); assert.equal(cock.grown, was + 2); assert.ok(cock.stars.filter(o => o.def.weapon).every(o => o.ace === 1));
+});
+
+test('hot gear counts as fresh beside a sunbaked carapace, and stays hot', () => {
+  const f = packed([['suncarapace', 2, 0], ['pepper', 1, 1], ['sprig', 1, 2]]), hot = f.of(0, 'pepper'), shell = f.of(0, 'suncarapace');
+  assert.ok(shell.stars.includes(hot)); assert.ok(hot.as.tags.includes('fresh') && hot.as.tags.includes('hot'));
+  assert.equal(f.val({ per: 'stars', of: 'fresh', x: 1 }, f.sides[0], shell), 2);
+});
+
+test('gear counts the frost it inflicts, and the barbs of its neighbours', () => {
+  const f = calm(packed([['freezerburn', 0, 0], ['hotcrust', 3, 2], ['urchin', 3, 1]])), [s, foe] = f.sides, core = f.of(0, 'freezerburn'), thorn = f.of(0, 'urchin');
+  s.st.sizzle = 0; f.debuff(foe, 'frost', 12, thorn); assert.equal(s.st.sizzle, 2); f.debuff(foe, 'rot', 12, thorn); assert.equal(s.st.sizzle, 2);
+  assert.ok(f.of(0, 'hotcrust').stars.includes(thorn));
+  const g = calm(packed([['hotcrust', 3, 2], ['urchin', 3, 1]])), [q] = g.sides, own = g.of(0, 'urchin'); q.st.sizzle = 0; const done = g.of(0, 'hotcrust').fx.find(x => x.on === 'starGained'); done.n = 0;
+  g.gain(q, 'barbs', 5, own); assert.equal(q.st.sizzle, 2); g.gain(q, 'lock', 5, own); g.gain(q, 'barbs', 5, null); assert.equal(q.st.sizzle, 2); assert.equal(core.used, false);
+});
+
+test('ice chips last longer beside cold gear', () => {
+  const uses = more => { const f = calm(packed([['sachetchips', 2, 2], ...more])), bag = f.of(0, 'sachetchips'); let n = 0; while (!bag.gone && n < 20) { f.activate(bag); n++; } return n; };
+  const alone = uses([]), cold = uses([['coolant', 2, 1], ['coolant', 3, 1], ['coolant', 2, 4], ['coolant', 3, 4]]);
+  assert.equal(alone, 3); assert.ok(cold > alone && cold <= 7, `${cold}`);
+});

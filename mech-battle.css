@@ -66,8 +66,8 @@
 .pickers { display: grid; align-items: start; grid-template-columns: 1fr 1fr; gap: 24px; width: 100%; }
 .pickers fieldset { border: 0; margin: 0; padding: 0; }
 .frames, .packs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.frames { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
-.deck .frames button { font-size: 23px; }
+.frames { grid-template-columns: repeat(3, 1fr) 1.6fr; margin-bottom: 12px; }
+.deck .frames button { font-size: 21px; padding-inline: 6px; white-space: nowrap; }
 .pickers legend { text-shadow: 0 0 4px #0b1014, 0 0 10px #0b1014, 0 1px 2px #0b1014; padding: 0 0 7px; font-size: 19px; font-weight: 600; text-align: left; }
 .fighting .modal h2 { font-weight: 600; font-size: 34px; margin-bottom: 14px; }
 .fighting .modal h3 { font-weight: 600; font-size: 22px; margin-bottom: 6px; }

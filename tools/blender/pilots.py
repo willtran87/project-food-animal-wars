@@ -1,7 +1,7 @@
-"""Pilots fused into their frames: three playable, five rivals. Builds art/pilots.blend and exports
+"""Pilots fused into their frames: four playable, five rivals. Builds art/pilots.blend and exports
 assets/pilots/<id>.png sprite sheets.
 
-    blender -b --factory-startup -P tools/blender/pilots.py
+    blender -b --factory-startup -P tools/blender/pilots.py [-- --only gecko]
 
 Sheet layout: one column per pose (POSES), row 0 faces right, row 1 faces left. 288 x 288 px per frame.
 """
@@ -256,6 +256,82 @@ def tidewalker(shell, trim, glow, tip='brass'):
         with under(gun):
             with at(s=.86):
                 arm(trim, tip, glow, .19, .95)
+    return body, gun
+
+
+def emberline(shell, trim, glow, tip='brass'):
+    """Crouched sprinter on two sprung legs, with a jet at the end of its tail."""
+    for sx, z, far in ((-.74, -.3, 1), (.6, .3, 0)):
+        d1, d2, food = ('dark', 'gun', 'redD') if far else ('gun', 'steel', 'pepper')
+        hip, knee, hock, toe = (sx, -.72), (sx + .5, -1.3), (sx - .3, -1.72), (sx + .06, -2.2)
+        with at(0, 0, z):
+            fuse(food, ([(*hip, 0), ((hip[0] + knee[0]) / 2 + .1, (hip[1] + knee[1]) / 2 + .12, .06), (*knee, 0)], .3, .15), voxel=.03)  # thigh: one fat pepper
+            tube([(*knee, .02), ((knee[0] + hock[0]) / 2 + .02, (knee[1] + hock[1]) / 2 - .06, .02), (*hock, .02)], .13, d1, r_end=.1)
+            tube([(knee[0] - .02, knee[1] - .1, .16), (hock[0] + .1, hock[1] - .06, .16)], .06, food, r_end=.04)
+            cyl((knee[0] + hock[0]) / 2 + .02, (knee[1] + hock[1]) / 2 + .13, .06, .045, .56, 'chrome', axis='y', rot=-62)
+            tube([(*hock, .02), (*toe, .04)], .12, d2, r_end=.09)
+            poly([(-.3, .2), (.2, .26), (.34, .0), (.16, -.2), (-.18, -.12)], .28, .1, shell, x=hip[0] + .16, y=hip[1] - .1, rot=-42, bevel=.03)
+            seam([(-.2, .13), (.14, .17), (.23, .01), (.11, -.12), (-.12, -.06)], .335, x=hip[0] + .16, y=hip[1] - .1, rot=-42)
+            poly([(-.12, .2), (.14, .14), (.12, -.16), (-.1, -.24)], .2, .1, shell, x=(hock[0] + toe[0]) / 2 + .02, y=(hock[1] + toe[1]) / 2, rot=30, bevel=.025)
+            for x, y, r in ((*knee, .17), (*hock, .13)):
+                cyl(x, y, .16, r, .2, d2, bevel=.035)
+                cyl(x, y, .27, r * .62, .05, trim, bevel=.012)
+                bolts([(x, y)], .31, r * .36, 'brass')
+            for dx, dy, dz in ((-.36, -.02, .12), (.16, -.07, .3), (.44, -.03, .14), (.6, .02, -.1)):  # splayed toes on sticky pads
+                tube([(*toe, .06), (toe[0] + dx * .6, toe[1] + .04, .08 + dz * .6), (toe[0] + dx, toe[1] + dy, .08 + dz)], .07, food if dz > .2 else d2)
+                lathe([(.17, 0), (.19, .05), (.14, .12), (.05, .15)], shell, x=toe[0] + dx, y=-2.33, z=.08 + dz)
+                tor(toe[0] + dx, -2.31, .08 + dz, .175, .03, 'rubber', axis='y')
+            for k in range(4):  # stem that grips the pepper at the hip
+                a = math.radians(-100 + k * 38)
+                tube([(*hip, .24), (hip[0] + .2 * math.cos(a), hip[1] + .2 * math.sin(a), .3), (hip[0] + .36 * math.cos(a), hip[1] + .36 * math.sin(a), .22)], .06, 'leafD' if far else 'leaf', r_end=.015)
+    with at(0, -.35):
+        body = pivot('body')
+    with under(body):
+        with at(-.75, -.12, -.12):  # tail: peppers on a steel spine, bound with iron, and the jet
+            tail = [(0, 0, 0), (-.5, -.2, 0), (-1.0, -.12, 0), (-1.36, .24, 0), (-1.5, .72, 0), (-1.36, 1.16, 0)]
+            q = path(tail, 6)
+            n = len(q) - 1
+            fuse('pepper', *[(p.x, p.y, 0, .27 - .13 * i / n + .028 * math.sin(i * 1.25)) for i, p in enumerate(q)], voxel=.03)
+            for i in range(3, n - 1, 5):
+                t, r = q[i + 1] - q[i - 1], .28 - .13 * i / n
+                a = math.degrees(math.atan2(t.y, t.x))
+                with at(q[i].x, q[i].y, 0, rot=a):
+                    tube([(0, -r * 1.06, .02), (0, -r * .6, r * .9), (0, r * .6, r * .9), (0, r * 1.06, .02)], .055, 'gun')
+                    rivets([(0, r * .4), (0, -r * .4)], r * 1.02 + .02, .024, 'brass')
+            with at(-1.33, 1.22, 0, rot=-18):
+                lathe([(.13, -.14), (.2, -.06), (.2, .14), (.26, .22), (.26, .36), (.18, .42)], 'gun')
+                tor(0, .04, 0, .215, .03, 'brass', axis='y')
+                for s in (-1, 1):
+                    poly([(s * .16, -.02), (s * .46, .2), (s * .42, .46), (s * .2, .3)], .0, .08, shell, bevel=.02)
+                cyl(0, .4, 0, .15, .05, glow, axis='y', bevel=.01)
+                flame(0, .5, .8, .06, 0)
+        hull = [(-.98, .3), (-.3, .62), (.7, .58), (1.12, .18), (.98, -.26), (.3, -.52), (-.62, -.46), (-1.04, -.1)]
+        poly(hull, 0, .86, 'dark', bevel=.16)
+        poly([(px * .97, py * .96) for px, py in hull], .42, .14, trim, bevel=.05)
+        poly([(-.94, .24), (-.28, .56), (.66, .52), (1.02, .18), (.72, .04), (-.6, .02), (-.96, -.02)], .53, .14, shell, bevel=.05)  # back plate
+        seam([(-.84, .2), (-.26, .47), (.6, .43), (.86, .18), (.66, .11), (-.56, .1), (-.86, .06)], .605)
+        fuse('pepper', ([(-.8, -.16, .5), (-.2, -.26, .6), (.5, -.2, .56)], .17, .1), ([(-.62, -.36, .44), (.0, -.44, .52), (.56, -.36, .46)], .13, .07), voxel=.026)  # belly
+        for x in (-.44, .16):
+            tube([(x + .05, -.06, .56), (x, -.26, .74), (x + .04, -.5, .5)], .05, 'gun', flat=.6)
+            rivets([(x + .01, -.26)], .77, .028, 'brass')
+        cyl(.76, -.12, .52, .2, .14, 'dark', bevel=.03)  # firebox
+        lens(.76, -.12, .6, .14, glow, 'brass', 6)
+        box(-.5, .22, .62, .3, .1, .03, glow, rot=14, bevel=.012)
+        with merged():
+            for k in range(3):
+                box(-.6 + k * .1, .195 + k * .025, .64, .035, .14, .04, 'ink', rot=14, bevel=.006)
+        chevrons(.24, .27, .615, .3, .13, 3, 'gun')
+        bolts([(-.78, .14), (.72, .24), (.42, .44), (-.24, .44)], .62, .04, 'chrome')
+        for k, (x, h) in enumerate(((-.86, .5), (-.62, .62), (-.38, .56))):  # chimneys, with their pilot lights on
+            with at(x, .36 + k * .1, -.16 - .02 * k, rot=16 - k * 3):
+                exhaust(0, 0, 0, h, 0, 'gun', glow, .1)
+                flame(0, h + .04, .4, .04, 0, core=False)
+        hose([(.5, -.42, .5), (.86, -.52, .5), (1.04, -.2, .5)], .05, 'copper', 'brass')
+        with at(.98, .12, .72):
+            gun = pivot('weapon')
+        with under(gun):
+            with at(s=.86):
+                arm(shell, tip, glow, .19, .95)
     return body, gun
 
 
@@ -573,6 +649,36 @@ def _():
                 ball(s * .2, 1.06, .1, .075, 'gGreen')
 
 
+@pilot('gecko')
+def _():
+    body, gun = emberline('redD', 'dark', 'gAmber')
+    with under(body):
+        with at(.42, .78, .28):
+            head = pivot('head')
+        with under(head):
+            fuse('skinO', ([(-.66, -.34, -.24), (-.34, -.16, -.1), (0, .02, 0)], .34, .34), (.02, .12, .02, (.62, .5, .48)), voxel=.036)
+            fuse('skinO', (.4, .0, .1, (.46, .32, .4)), (.62, -.04, .14, (.28, .24, .3)), voxel=.034)
+            fuse('skinOL', (.42, -.2, .14, (.42, .16, .34)), (.06, -.22, .1, (.4, .2, .34)), voxel=.03)
+            for x, y, r in ((-.3, .38, .09), (-.12, .52, .08), (-.46, .14, .08), (-.4, -.1, .07), (-.24, .14, .06), (.1, .58, .06), (.42, .27, .05), (.56, .2, .04), (-.6, -.16, .06)):  # leopard spots
+                ball(x, y, .43 - abs(x + .1) * .34, (r, r * .8, .03), 'roast')
+            for k, (x, y, L, a) in enumerate(((-.06, .5, .5, 14), (-.28, .46, .6, 30), (-.48, .28, .52, 50), (-.62, .04, .4, 68))):  # crest: a row of small peppers
+                with at(x, y, .08 - k * .02, rot=a):
+                    fuse('pepper', ([(0, 0, 0), (.02, L * .5, .02), (.1, L, 0)], .13, .03), voxel=.022)
+                    for s in (-1, 0, 1):
+                        tube([(s * .05, .02, .08), (s * .1, .12, .12), (s * .12, .2, .08)], .035, 'leaf', r_end=.01)
+                    shine(-.05, L * .45, .13, .02, .07, -8)
+            eye(.02, .2, .5, .24, 'gAmber', 'skinO', 'peach')
+            poly([(-.018, .13), (.018, .13), (.026, 0), (.018, -.13), (-.018, -.13), (-.026, 0)], .7, .03, 'ink', x=.09, y=.19, bevel=.006)  # slit pupil
+            monocle(.44, .27, .42, .15, 'gRed')
+            tube([(-.5, .24, .26), (-.16, .5, .4), (.24, .46, .48), (.36, .36, .5)], .045, 'leather', flat=.6)
+            ball(.82, .02, .3, .02, 'ink', sub=3)
+            ball(.78, .06, .34, .018, 'ink', sub=3)
+            mouth([(.1, -.12, .52), (.32, -.2, .54), (.56, -.17, .5), (.76, -.13, .4), (.88, -.06, .26)])
+            tube([(.74, -.14, .42), (.9, -.2, .46), (1.0, -.12, .46)], .035, 'fleshL', r_end=.02)  # tongue
+            tube([(-.5, -.36, .3), (-.08, -.44, .46), (.34, -.4, .44)], .09, 'feltT', flat=.7)  # neckerchief
+            poly(soft([(-.14, .1), (.12, .08), (.06, -.3), (-.04, -.4), (-.12, -.24)], 3), .46, .05, 'feltT', x=-.22, y=-.5, rot=-14, bevel=.015)
+
+
 # ------------------------------------------------------------------ poses
 def P(body=(0, 0, 0), head=(0, 0, 0), weapon=(0, 0, 0), wing=0, whole=(0, 0, 0)):
     return dict(body=body, head=head, weapon=weapon, wing=wing, whole=whole)
@@ -588,7 +694,11 @@ POSES = {
 
 OFFSET = {'toast': -.3, 'butterback': -.3, 'cinder': -.3}  # the siege frames carry their gun out front, so sit them further back
 roots, base = {}, {}
+ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+ONLY = ARGS[ARGS.index('--only') + 1].split(',') if '--only' in ARGS else list(PILOTS)
 for name, fn in PILOTS.items():
+    if name not in ONLY:
+        continue
     roots[name] = begin(name, 'pilot.')
     fn()
     for o in roots[name].children_recursive:
@@ -612,11 +722,10 @@ def pose(root, p):
 for i, r in enumerate(roots.values()):
     r.location = (i % 4 * 6, -(i // 4) * 6, 0)
 PX, SS, CELL = 48, 4, 6
-ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 part = ARGS[ARGS.index('--part') + 1:][:3] if '--part' in ARGS else None
-if not part and '--look' not in ARGS:
+if not part and '--look' not in ARGS and '--only' not in ARGS:
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, 'art', 'pilots.blend'), compress=True)
-F = PX * CELL
+F, ROWS = PX * CELL, (len(roots) + 3) // 4
 
 
 def render(names, faces=(0, 1)):
@@ -630,12 +739,12 @@ def render(names, faces=(0, 1)):
     for face in faces:
         for i, r in enumerate(roots.values()):
             r.scale.x = -1 if face else 1
-            r.location = (-CELL * 1.5 + i % 4 * CELL + OFFSET.get(list(roots)[i], 0) * r.scale.x, CELL / 2 - i // 4 * CELL, 0)
+            r.location = (-CELL * 1.5 + i % 4 * CELL + OFFSET.get(list(roots)[i], 0) * r.scale.x, (ROWS - 1) / 2 * CELL - i // 4 * CELL, 0)
         for pn in names:
             for r in roots.values():
                 pose(r, POSES[pn])
-            b = pixel.shoot(os.path.join(tmp, 'b.png'), F * 4 * SS, F * 2 * SS, 'beauty')
-            d = pixel.shoot(os.path.join(tmp, 'i.png'), F * 4, F * 2, 'guide')
+            b = pixel.shoot(os.path.join(tmp, 'b.png'), F * 4 * SS, F * ROWS * SS, 'beauty')
+            d = pixel.shoot(os.path.join(tmp, 'i.png'), F * 4, F * ROWS, 'guide')
             for i, n in enumerate(roots):
                 x, y = i % 4 * F, i // 4 * F
                 cut = b[y * SS:(y + F) * SS, x * SS:(x + F) * SS]
@@ -666,7 +775,8 @@ if '--check' in ARGS:
 if '--look' in ARGS:  # quick check sheet of one pose
     im = render([ARGS[ARGS.index('--look') + 1]], (0,))
     names = list(roots)
-    pixel.save(np.vstack([np.hstack([im['%s|%s|0' % (n, ARGS[ARGS.index('--look') + 1])] for n in names[k:k + 4]]) for k in (0, 4)]), ARGS[ARGS.index('--look') + 2])
+    blank = np.zeros((F, F, 4))
+    pixel.save(np.vstack([np.hstack([im['%s|%s|0' % (n, ARGS[ARGS.index('--look') + 1])] for n in names[k:k + 4]] + [blank] * (4 - len(names[k:k + 4]))) for k in range(0, len(names), 4)]), ARGS[ARGS.index('--look') + 2])
     sys.exit(0)
 if part:
     pixel.bank(part[2], render(order[int(part[0])::int(part[1])]))
@@ -694,7 +804,7 @@ def drop_specks(img, limit=14):
     return img
 
 
-shots = pixel.fan_out(os.path.abspath(__file__), None, 3)
+shots = pixel.fan_out(os.path.abspath(__file__), None, 3, ('--only', ','.join(roots)))
 for n in roots:
     sheet = np.zeros((F * 2, F * len(order), 4))
     for p, pn in enumerate(order):

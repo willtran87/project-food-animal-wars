@@ -30,7 +30,7 @@ ARGS = sys.argv[sys.argv.index('--') + 1:]
 opt = lambda k, d=None: ARGS[ARGS.index(k) + 1] if k in ARGS else d
 OUT, PX, IPX, TURNS = opt('--out'), int(opt('--px', 128)), 64, int(opt('--turns', 4))
 ONLY = opt('--only')  # a few names, to add pictures to a folder that already has the others
-RACKS = ['shellrack', 'quiver', 'bento', 'crate', 'bandolier', 'sling', 'ribcage', 'flaskrack', 'tin', 'pantry', 'belfry', 'icebox', 'jubakocare', 'jubakoplenty', 'jubakospoil', 'jubakothrift', 'jubakopatience']
+RACKS = ['bbqpit', 'offertray', 'shellrack', 'quiver', 'bento', 'crate', 'bandolier', 'sling', 'ribcage', 'flaskrack', 'tin', 'pantry', 'belfry', 'icebox', 'jubakocare', 'jubakoplenty', 'jubakospoil', 'jubakothrift', 'jubakopatience']
 GEAR = """hardtack colander coil kiln wishbone spore whetstone chip butter peaches mitts battery pepper jam urchin coolant marrow crouton optic sprig hotsauce goggles elder roe wasabi
     kelp phase miso urchinshield plating ossuary gauntlets boots censer tipjar coral aegis capacitor pump stitcher echo bell heart blackbox leechpod messrat scrambler dumpling paste
     kimchi mystery honey thermos stock ironbroth marinade blood1 blood2 blood3 rime1 rime2 rime3 adrenal1 adrenal2 adrenal3 venom1 venom2 venom3 mirror veil bulkhead lattice kingham
@@ -48,7 +48,9 @@ GEAR = """hardtack colander coil kiln wishbone spore whetstone chip butter peach
     scorchplate scorchmitts scorchboots ryehound pretzelhound briochehound platedrye platedpretzel platedbrioche goldencrust armoredcock honedstone masteredge
     oxbrand rambrand kestrelbrand sharkbrand hedgehog roasthog beet moth beetling wildberry firefly orchardcock luckyjar blueberrysight
     itamae otter koi heron deepsea mochicock booksoup bookseaweed bookink chopsticks crossedsticks mastersticks sachetstock sachetgarlic sachetice mirrorice pearl lotus lanternfish
-    kaiten tamago ebi hotate ikura uni otoro kappa saba tako unagi fugu maguro secondwind scorchedearth quietfocus beltmaster omakase""".split()
+    kaiten tamago ebi hotate ikura uni otoro kappa saba tako unagi fugu maguro secondwind scorchedearth quietfocus beltmaster omakase
+    spark centuryegg teaegg brineegg centurycock teacock brinecock charcoalcock rotisserie ragingrotisserie rocketcrab chililing firecracker embereye bookcold sachetchips
+    smokebanner pilotlight cocknest backdraft freezerburn patchgecko keepburning highnoon hotcrust sunbulkhead suncarapace""".split()
 # weapon: cells, camera direction, how far it is turned: 0 points right, 90 points up
 SIDE, FLAT = (-1, -.12, .28), (-1, 0, .10)
 WEAPONS = {
@@ -68,6 +70,8 @@ WEAPONS = {
     'gourd': ((2, 2), (-1, -.3, .2), 45), 'liondance': ((2, 3), FLAT, 80), **{k: ((1, 1), (-1, -.45, .3), 45) for k in ('can', 'peabomb', 'expired', 'flashfry')},
     'breadhammer': ((1, 2), FLAT, 90), 'nullknife': ((1, 3), FLAT, 90), 'splitter': ((3, 3), FLAT, 90), **{k: ((1, 4), FLAT, 90) for k in ('sausagechain', 'halberd', 'spikedladle', 'brambleladle', 'mochiladle')},
     **{k: ((2, 3), FLAT, 180) for k in fitting.BOWS},
+    'moltenshiv': ((1, 2), FLAT, 90), 'flamesaber': ((1, 3), FLAT, 90), 'infernosaber': ((1, 3), FLAT, 90), 'firelash': ((1, 4), FLAT, 90), 'fireladle': ((1, 4), FLAT, 90),
+    'moltendrill': ((1, 4), (-.5, 0, 1), 90), 'blazingdrill': ((1, 4), (-.5, 0, 1), 90), 'moltenmortar': ((2, 3), (-1, -.62, .3), 42),
     'buckler': ((2, 2), None, 40),
 }
 if ONLY:
@@ -247,6 +251,12 @@ def weapons():
         for g in mats.GLOW:  # as bright as on the mech, these would bleach to white
             if g in bpy.data.materials:
                 next(n for n in bpy.data.materials[g].node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Emission Strength'].default_value = .42
+        for g in ('heat', 'chilioil'):  # and these have to stay orange, whatever light falls on them
+            if g in bpy.data.materials:
+                b = next(n for n in bpy.data.materials[g].node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+                b.inputs['Base Color'].default_value, b.inputs['Coat Weight'].default_value, b.inputs['Emission Strength'].default_value = (.12, .012, .002, 1), .15, .85
+        if 'flame' in bpy.data.materials:
+            next(n for n in bpy.data.materials['flame'].node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Emission Strength'].default_value = .95
         bpy.context.view_layer.update()
         deps = bpy.context.evaluated_depsgraph_get()
         keep = [o for o in root.children_recursive if o.type == 'MESH' and not (k in fitting.BOWS and o.parent.name == 'barrel')]
