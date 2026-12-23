@@ -180,6 +180,7 @@ The first visit after a shader changes is slower, because the computer has to bu
 | `export.py` | Bakes the materials to textures and writes the model |
 | `build.py` | Runs all of it |
 | `pack_art.py` | Item pictures, icons and the shop room, in the same style as the mechs |
+| `fitting.py` | Shapes every item picture to the slots the item takes: weapons are stretched and thickened slot by slot, small gear is scaled to the edges |
 | `room.py` | The shop room, its signs and price cards. It is modelled by screen pixel, so if you move a shelf, also change the numbers at the top of `src/ui/bench.js` |
 
 | To do this | Run this from the project folder |
@@ -198,6 +199,8 @@ blender -b art/items.blend -P tools/blender/mech/pack_art.py -- items --out outp
 blender -b --factory-startup -P tools/blender/mech/pack_art.py -- weapons --out output/pack
 blender -b --factory-startup -P tools/blender/mech/pack_art.py -- finish --out output/pack
 ```
+
+An item picture has to reach the edges of its slots and stay inside them. The last step lists the ones that do not as `LOOSE`. To correct one, change its entry in `fitting.py`: `BANDS` says how wide a weapon is along its length, `SIZES` and `TILT` do the same for small gear.
 
 To redo the shop room (about a minute; add `--scale 1 --samples 24` for a quick look):
 

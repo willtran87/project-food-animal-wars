@@ -96,8 +96,8 @@
   "bag": false
  },
  "skillet": {
-  "w": 2,
-  "h": 2,
+  "w": 1,
+  "h": 3,
   "name": "Slag Skillet",
   "bag": false
  },
@@ -123,13 +123,53 @@
   "w": 2,
   "h": 3,
   "name": "Bone Cleaver",
-  "bag": false
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    0,
+    2
+   ]
+  ]
  },
  "cannon": {
   "w": 3,
   "h": 2,
   "name": "Pulse Cannon",
-  "bag": false
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    2,
+    0
+   ],
+   [
+    1,
+    1
+   ]
+  ]
  },
  "drill": {
   "w": 1,
@@ -153,7 +193,37 @@
   "w": 3,
   "h": 3,
   "name": "Carrion Engine",
-  "bag": false
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    2,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    1,
+    2
+   ]
+  ]
  },
  "saber": {
   "w": 1,
@@ -171,7 +241,21 @@
   "w": 2,
   "h": 2,
   "name": "Spore Lobber",
-  "bag": false
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    0,
+    1
+   ]
+  ]
  },
  "shockrail": {
   "w": 4,
@@ -180,8 +264,8 @@
   "bag": false
  },
  "flambe": {
-  "w": 2,
-  "h": 2,
+  "w": 1,
+  "h": 3,
   "name": "Flambé Skillet",
   "bag": false
  },
@@ -195,13 +279,53 @@
   "w": 2,
   "h": 3,
   "name": "Thunder Cleaver",
-  "bag": false
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    0,
+    2
+   ]
+  ]
  },
  "cryocannon": {
   "w": 3,
   "h": 2,
   "name": "Cryo Cannon",
-  "bag": false
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    2,
+    0
+   ],
+   [
+    1,
+    1
+   ]
+  ]
  },
  "crackers": {
   "w": 2,
@@ -339,13 +463,57 @@
   "w": 2,
   "h": 3,
   "name": "Artichoke Flail",
-  "bag": false
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    1,
+    2
+   ]
+  ]
  },
  "carvingstation": {
   "w": 3,
   "h": 3,
   "name": "Carving Station",
-  "bag": false
+  "bag": false,
+  "cells": [
+   [
+    1,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    1,
+    2
+   ]
+  ]
  },
  "mutineer": {
   "w": 1,
@@ -603,7 +771,21 @@
   "w": 2,
   "h": 2,
   "name": "Coral Graft",
-  "bag": false
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    1
+   ]
+  ]
  },
  "coil": {
   "w": 2,
@@ -1107,7 +1289,21 @@
   "w": 2,
   "h": 2,
   "name": "Mystery Meat",
-  "bag": false
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    0,
+    1
+   ]
+  ]
  },
  "marrow": {
   "w": 1,
@@ -1449,7 +1645,29 @@
   "w": 3,
   "h": 3,
   "name": "Crust Maul",
-  "bag": false
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    2,
+    0
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    1,
+    2
+   ]
+  ]
  },
  "crunch": {
   "w": 2,
@@ -1491,7 +1709,21 @@
   "w": 2,
   "h": 2,
   "name": "Razor Talons",
-  "bag": false
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    1,
+    1
+   ]
+  ]
  },
  "veil": {
   "w": 1,
@@ -1539,7 +1771,21 @@
   "w": 2,
   "h": 2,
   "name": "Scrambler Gunner",
-  "bag": false
+  "bag": false,
+  "cells": [
+   [
+    1,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    1
+   ]
+  ]
  },
  "roe": {
   "w": 1,
@@ -1551,7 +1797,21 @@
   "w": 2,
   "h": 2,
   "name": "Cryo Nozzle",
-  "bag": false
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    0,
+    1
+   ]
+  ]
  },
  "wasabi": {
   "w": 2,
@@ -1593,7 +1853,33 @@
   "w": 4,
   "h": 2,
   "name": "Siege Breaker",
-  "bag": false
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    2,
+    0
+   ],
+   [
+    3,
+    0
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    2,
+    1
+   ]
+  ]
  },
  "bulkhead": {
   "w": 2,

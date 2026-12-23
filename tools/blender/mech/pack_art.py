@@ -7,9 +7,12 @@
 items: the small gear, from the models in art/items.blend, with grime and hangar light and no pixel reduction.
 weapons: what a mech can carry, from the mech's own models, so the picture in the rack is the thing on its arm.
 room: the shop room and its signs, straight to assets/backdrops/. Needs only the first line's -P part, on --factory-startup.
-finish: writes assets/mechs/pack/<item>-<quarter turns>.webp and icon-<name>.webp.
+finish: writes assets/mechs/pack/<item>-<quarter turns>.webp and icon-<name>.webp. LOOSE lists pictures that leave a slot nearly empty,
+stay short of the edges, or stick out into a slot that is not theirs.
 Every picture is lit again for each quarter turn, so the light always comes from the top left.
+fitting.py stretches every item to the slots it takes. Racks keep their size.
 """
+import json
 import math
 import os
 import sys
@@ -21,6 +24,7 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 import pixel  # noqa: E402
+import fitting  # noqa: E402
 
 ARGS = sys.argv[sys.argv.index('--') + 1:]
 opt = lambda k, d=None: ARGS[ARGS.index(k) + 1] if k in ARGS else d
@@ -50,7 +54,7 @@ WEAPONS = {
     'drill': ((1, 4), (-.5, 0, 1), 90), 'baguette': ((1, 3), (.75, 0, 1), 90), 'bramble': ((1, 3), (1, 0, .12), 90), 'swordfish': ((1, 4), FLAT, 90),
     'fork': ((1, 2), FLAT, 90), 'knife': ((1, 2), FLAT, 90), 'siphon': ((1, 2), FLAT, 90), 'saber': ((1, 3), FLAT, 90), 'brand': ((1, 3), (-1, -.2, .10), 90), 'skewer': ((1, 4), FLAT, 90),
     'cleaver': ((2, 3), FLAT, 76), 'thunder': ((2, 3), FLAT, 76), 'crustmaul': ((3, 3), FLAT, 90), 'carrion': ((3, 3), FLAT, 90), 'breacher': ((2, 3), (-1, 0, .5), 90),
-    'skillet': ((2, 2), FLAT, 45), 'flambe': ((2, 2), FLAT, 45), 'saw': ((2, 2), FLAT, 45), 'splicer': ((2, 2), (-1, 0, .35), 45), 'talons': ((2, 2), (-1, 0, .35), 135),
+    'skillet': ((1, 3), FLAT, 90), 'flambe': ((1, 3), FLAT, 90), 'saw': ((2, 2), FLAT, 45), 'splicer': ((2, 2), (-1, 0, .35), 45), 'talons': ((2, 2), (-1, 0, .35), 135),
     'glaive': ((1, 3), FLAT, 90), 'carvers': ((1, 3), FLAT, 90), 'filleter': ((1, 4), FLAT, 90), 'crackers': ((2, 1), (-1, -.1, .3), 0), 'rotbore': ((1, 4), (-.5, 0, 1), 90),
     'spiker': ((2, 1), (-1, -.10, .28), 0), 'fourleaf': ((2, 1), (-1, -.10, .28), 0), 'nightshade': ((2, 1), (-1, -.10, .28), 0),
     'mop': ((1, 4), FLAT, 90), 'lighter': ((1, 2), FLAT, 90), 'conch': ((1, 2), FLAT, 90), 'lash': ((1, 4), FLAT, 90), 'bloodletter': ((1, 3), FLAT, 90), 'freezerfang': ((1, 3), FLAT, 90),
@@ -170,6 +174,13 @@ def items():
     for n in seen:
         weather(bpy.data.materials[n])
 
+    bpy.context.view_layer.update()
+    for k in gear:
+        fitting.straighten(roots[k], k[5:])
+    bpy.context.view_layer.update()
+    deps = bpy.context.evaluated_depsgraph_get()
+    fits = {k: fitting.scale_for(roots[k], k[5:], *[int(v) for v in roots[k].get('cells', (1, 1))], deps) for k in gear if k[5:] not in RACKS}
+
     def sheet(names, q, px, width, gap, samples):
         x = y = rowh = 0
         spots = []
@@ -183,8 +194,11 @@ def items():
             rowh = max(rowh, H)
         rows = math.ceil(y + rowh + gap)
         for k, x, y, W, H in spots:
-            roots[k].location = (-width / 2 + x + W / 2, rows / 2 - y - H / 2, 0)
+            (sx, sy), mid = fits.get(k, ((1, 1), (0, 0)))
+            turn = Matrix.Rotation(-math.pi / 2 * q, 3, 'Z')
+            roots[k].location = Vector((-width / 2 + x + W / 2, rows / 2 - y - H / 2, 0)) - turn @ Vector((mid[0] * sx, mid[1] * sy, 0))
             roots[k].rotation_euler = (0, 0, -math.pi / 2 * q)
+            roots[k].scale = sx, sy, math.sqrt(sx * sy)
         for k, r in roots.items():
             for o in r.children_recursive:
                 if o.type == 'MESH' and not o.get('cut'):
@@ -242,15 +256,14 @@ def weapons():
             right = up.cross(eye)
         z = Vector(eye).normalized()
         x = (Vector(right) - z * z.dot(Vector(right))).normalized()
-        flat = Matrix((x, z.cross(x), z)).transposed()
-        P = np.array([o.matrix_world @ v.co for o in keep for v in o.evaluated_get(deps).data.vertices])
+        flat = Matrix((x, z.cross(x), z)).transposed() @ Matrix.Rotation(-math.radians(fitting.TURN.get(k, roll)), 3, 'Z')
+        fitted, unit = fitting.refit(k, keep, flat, w, h, deps)
+        for o in keep:
+            o.hide_render = True
         for q in range(TURNS):
-            m = flat @ Matrix.Rotation(math.radians(90 * q - roll), 3, 'Z')
+            m = flat @ Matrix.Rotation(math.radians(90 * q), 3, 'Z')
             W, H = (h, w) if q % 2 else (w, h)
-            u = P @ np.array(m)
-            lo, hi = u.min(0), u.max(0)
-            unit = max((hi[0] - lo[0]) / (W - .10), (hi[1] - lo[1]) / (H - .10))  # metres per cell
-            cam.matrix_world = Matrix.Translation(m @ Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, hi[2] + 20))) @ m.to_4x4()
+            cam.matrix_world = Matrix.Translation(flat @ Vector((w / 2 * unit, h / 2 * unit, 20))) @ m.to_4x4()
             for o, r in suns:
                 o.matrix_world = (m @ r).to_4x4()
             bpy.context.scene['samples'] = 64
@@ -273,9 +286,12 @@ def finish():
     """Every picture becomes a small file of its own. Gear is brightened and gets a soft shadow, so it lifts off the rack."""
     to = os.path.join(ROOT, 'assets', 'mechs', 'pack')
     os.makedirs(to, exist_ok=True)
-    names, size = sorted(f[:-4] for f in os.listdir(OUT) if f.endswith('.png') and '-' in f), 0
+    names, size, loose = sorted(f[:-4] for f in os.listdir(OUT) if f.endswith('.png') and '-' in f), 0, []
+    foot = json.load(open(os.path.join(ROOT, 'art', 'footprints.json'), encoding='utf8'))
     for n in names:
         im = pixel.load(os.path.join(OUT, n + '.png'))
+        if n.endswith('-0') and foot.get(n[:-2], {'bag': True})['bag'] is False:
+            loose += fitting.check(n[:-2], im[..., 3], foot[n[:-2]])
         if not n.startswith('icon.') and n.split('-')[0] not in RACKS:
             c = im[..., :3] * 1.45
             grey = (c @ np.array((.2126, .7152, .0722), np.float32))[..., None]
@@ -293,6 +309,7 @@ def finish():
         size += os.path.getsize(pic.filepath_raw)
         bpy.data.images.remove(pic)
     print('PICTURES', len(names), size // 1024, 'KB')
+    print('LOOSE', ', '.join(loose) or 'none')
 
 
 def room():

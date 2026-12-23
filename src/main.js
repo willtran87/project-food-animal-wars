@@ -4,7 +4,7 @@ import { opponent } from './core/match.js';
 import { isBag, shape } from './core/grid.js';
 import { describe, list } from './core/text.js';
 import { h, icon, rich, stage, fit, modal, hideTip, toast } from './ui/dom.js';
-import { loadArt, itemImg, PilotView } from './ui/art.js';
+import { loadArt, itemImg, tiled, PilotView } from './ui/art.js';
 import { Bench, rationCard } from './ui/bench.js';
 import { Battle } from './ui/battle.js';
 import { openManual, openSettings } from './ui/panels.js';
@@ -91,7 +91,8 @@ class Muster {
 function spread(pack, C = 47) {
   const at = pack.map(([id, x, y, r]) => ({ id, x, y, r, ...pick(shape(id, r)) })), x0 = Math.min(...at.map(p => p.x)), y0 = Math.min(...at.map(p => p.y));
   const w = Math.max(...at.map(p => p.x + p.w)) - x0, ht = Math.max(...at.map(p => p.y + p.h)) - y0;
-  return h('div.spread', h('div', { style: `width:${w * C}px;height:${ht * C}px` }, ...at.map((p, i) => h(`div${i ? '' : '.main-rack'}`, { style: `left:${(p.x - x0) * C}px;top:${(p.y - y0) * C}px;width:${p.w * C}px;height:${p.h * C}px` }, itemImg(p.id, p.r, C)))));
+  return h('div.spread', h('div', { style: `width:${w * C}px;height:${ht * C}px` }, ...at.map((p, i) => h(`div${i ? '' : '.main-rack'}`, { style: `left:${(p.x - x0) * C}px;top:${(p.y - y0) * C}px;width:${p.w * C}px;height:${p.h * C}px` },
+    ...pack.length < 2 ? [itemImg(p.id, p.r, C)] : tiled(p.id, p.r, C)))));
 }
 const pick = ({ w, h: ht }) => ({ w, h: ht });
 
@@ -142,7 +143,7 @@ class Finale {
     const title = run.phase === 'done' ? 'Last pilot standing' : won ? 'Ten wins. The ration card is full.' : 'Out of cores';
     const text = run.phase === 'done' ? `You reached round ${R.ROUNDS} with ${run.wins} wins.` : won ? 'You can retire here, or keep fighting stronger builds until round 18. If you go on, one spare core comes back.' : `You held out for ${run.round} rounds and won ${run.wins}.`;
     const items = run.items.map(it => {
-      const s = shape(it.id, it.r), el = h('div.it', { style: `left:${it.x * 48}px;top:${it.y * 48}px;width:${s.w * 48}px;height:${s.h * 48}px` }, itemImg(it.id, it.r, 48));
+      const s = shape(it.id, it.r), el = h('div.it', { style: `left:${it.x * 48}px;top:${it.y * 48}px;width:${s.w * 48}px;height:${s.h * 48}px` }, ...tiled(it.id, it.r, 48));
       if (isBag(it)) el.style.zIndex = 0; else el.style.zIndex = 1;
       return el;
     });

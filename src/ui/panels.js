@@ -23,7 +23,7 @@ export function openManual(cls) {
   const tabs = {
     'How to play': () => h('div.rules',
       ...[
-        ['Racks and gear', 'Racks give you space. Gear only works while it stands on a rack. Move racks around the 9 by 7 bench to make room.'],
+        ['Racks and gear', 'Racks give you space. Gear only works while it stands on a rack. An item covers its slots with a tile of exactly its own shape; dark holes are still free, and light up while you hold something. Move racks around the 9 by 7 bench to make room.'],
         ['The hatch', 'Each round you get scrap and five offers. Restocking costs 1 scrap four times, then 2. Hold an offer to keep it. Gear sells for half its price. The numbers above the shelves are the chances of each rarity.'],
         ['Tunings and frame cores', 'Rounds 3 and 10 open with tunings and round 8 with frame cores. Buy one, or skip. The usual offers come after that. They need a place on your racks like other gear.'],
         ['Salvage', 'Now and then the hatch opens with a piece of salvage: rare gear that often changes the hatch itself. You can own one piece at a time. A patch from another crew adds their gear to your offers.'],

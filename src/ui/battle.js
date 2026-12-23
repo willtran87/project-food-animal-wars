@@ -4,7 +4,7 @@ import { Fight, DT, BUFFS, DEBUFFS } from '../core/fight.js';
 import { shape, isBag } from '../core/grid.js';
 import { STATUS } from '../core/text.js';
 import { h, icon, stage, card, note, showTip, hideTip, hint, boxOf } from './dom.js';
-import { itemImg, itemUrl, PilotView } from './art.js';
+import { itemImg, itemUrl, tiled, socketSpot, PilotView } from './art.js';
 import { sfx } from './sound.js';
 
 const SPOT = [{ x: 568, y: 590 }, { x: 1032, y: 590 }], SIZE = 460; // pilot centres and drawn size
@@ -84,10 +84,10 @@ export class Battle {
     u.board = h('div.mini', h('div.cells'));
     for (const bags of [true, false]) for (const unit of s.units) if (isBag(unit.it) === bags) {
       const it = unit.it, sh = shape(it.id, it.r);
-      const el = h(`div.it${bags ? '' : '.gear'}`, { style: `left:${it.x * C}px;top:${it.y * C}px;width:${sh.w * C}px;height:${sh.h * C}px` }, itemImg(it.id, it.r, C));
+      const el = h(`div.it${bags ? '' : '.gear'}`, { style: `left:${it.x * C}px;top:${it.y * C}px;width:${sh.w * C}px;height:${sh.h * C}px` }, ...tiled(it.id, it.r, C));
       const cool = unit.cd ? h('i.cool', { style: `-webkit-mask-image:url(${itemUrl(it.id, it.r)});mask-image:url(${itemUrl(it.id, it.r)})` }, h('u')) : null;
       if (cool) el.append(cool);
-      if (it.gl?.length) el.append(h('div.gems', ...it.gl.map(g => h('i', itemImg(g, 0, C * .3)))));
+      if (it.gl?.length) el.append(h('div.gems', { style: socketSpot(it.id, it.r, C) }, ...it.gl.map(g => h('i', itemImg(g, 0, C * .3)))));
       el.addEventListener('pointerenter', () => showTip(card(it, { brief: true }), boxOf(el)));
       el.addEventListener('pointerleave', hideTip);
       u.units.set(unit.uid, { unit, el, bar: cool?.firstChild, x: BX[i] + (it.x + sh.w / 2) * C, y: BY + (it.y + sh.h / 2) * C });

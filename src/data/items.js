@@ -64,7 +64,7 @@ const wpn = (id, name, r, cost, type, map, dmg, charge, acc, cd, sockets, fx = [
   add(id, name, r, cost, type, map, { dmg, charge, acc, cd, sockets, fx, ...extra });
 wpn('fork', 'Ration Fork', 'c', 3, 'melee', ['#', '#'], [1, 3], 1, .9, 1.4, 1);
 wpn('peashooter', 'Pea Shooter', 'c', 4, 'ranged', ['##'], [2, 3], .7, .85, 1.6, 1);
-wpn('skillet', 'Slag Skillet', 'c', 4, 'melee', ['.**.', '*##*', '*#**', '.*..'], [5, 6], 2, .85, 2.2, 1,
+wpn('skillet', 'Slag Skillet', 'c', 4, 'melee', ['.*.', '*#*', '*#*', '*#*', '.*.'], [5, 6], 2, .85, 2.2, 1,
   [{ on: 'hit', chance: .35, do: [['poke', 'food']] }]);
 wpn('knife', 'Paring Shiv', 'r', 4, 'melee', ['*#*', '*#*'], [2, 5], 0, .95, 3.4, 1,
   [{ on: 'star', of: 'weapon', nth: 4, do: [['again']] }]);
@@ -94,7 +94,7 @@ wpn('sporelob', 'Spore Lobber', 'e', 8, 'ranged', ['##', '#.'], [2, 4], .7, .9, 
   [{ on: 'hit', chance: .6, do: [['inflict', 'rot', 1]] }], { ...fused(['peashooter', 'spore']), tags: ['bio', 'toxic'] });
 wpn('shockrail', 'Shock Rail', 'e', 9, 'ranged', ['####'], [5, 9], 1.3, .95, 1.8, 2,
   [{ on: 'hit', do: [['drain', .4]] }, { on: 'hit', chance: .25, do: [['stun', .4]] }], { ...fused(['peashooter', 'battery']), tags: ['tech'] });
-wpn('flambe', 'Flambé Skillet', 'e', 8, 'melee', ['.**.', '*##*', '*#**', '.*..'], [7, 9], 2, .9, 2.1, 1,
+wpn('flambe', 'Flambé Skillet', 'e', 8, 'melee', ['.*.', '*#*', '*#*', '*#*', '.*.'], [7, 9], 2, .9, 2.1, 1,
   [{ on: 'hit', do: [['gain', 'sizzle', 1]] }, { on: 'hit', chance: .45, do: [['poke', 'food']] }], { ...fused(['skillet', 'pepper']), tags: ['hot'] });
 wpn('siphon', 'Siphon Shiv', 'e', 9, 'melee', ['*#*', '*#*'], [3, 7], 0, .95, 3, 1,
   [{ on: 'star', of: 'weapon', nth: 4, do: [['again']] }, { on: 'hit', chance: .4, do: [['gain', 'leech', 1]] }, { on: 'hit', do: [['steal', 2]] }],
@@ -529,7 +529,7 @@ export const CLASSES = {
   toast: { name: 'Toast Tortoise', frame: 'Bulwark', cores: ['bastion', 'furnace', 'breacher', 'proofer', 'anchor'],
     packs: [
       [['shellrack', 3, 2, 0], ['crate', 1, 2, 0], ['crate', 6, 2, 0], ['fork', 3, 2, 0], ['butter', 4, 2, 0]],
-      [['pantry', 3, 2, 0], ['crate', 1, 2, 0], ['skillet', 3, 2, 0], ['hardtack', 4, 3, 0]],
+      [['pantry', 3, 2, 0], ['crate', 1, 2, 0], ['skillet', 3, 2, 1], ['hardtack', 6, 2, 0]],
       [['mysterydrop', 3, 2, 0]],
     ],
     blurb: 'Armor, barbs and heavy hits. Hardest to break, and hits back when cornered.' },

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { outline } from '../src/ui/art.js';
 import assert from 'node:assert/strict';
 import { ITEMS, RECIPES, CLASSES } from '../src/data/items.js';
 import { readFileSync } from 'node:fs';
@@ -77,6 +78,14 @@ test('every item has art in four rotations, and a readable tooltip', () => {
     if (d.recipe) d.recipe.forEach(p => assert.ok(ITEMS[p], `${id} part ${p}`));
   }
   for (const c of Object.values(CLASSES)) [...c.packs.flat().map(p => p[0]), ...c.cores].forEach(id => assert.ok(ITEMS[id], id));
+});
+
+test('the tile under an item covers exactly its own slots', () => {
+  for (const id in ITEMS) for (let r = 0; r < 4; r++) {
+    const loops = outline(id, r, 1, 0, 0).split('Z').filter(Boolean).map(l => [...l.matchAll(/Q(\S+) (\S+) /g)].map(m => [+m[1], +m[2]]));
+    const area = loops.reduce((sum, p) => sum + p.reduce((a, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]; return a + (x * v - u * y) / 2; }, 0), 0);
+    assert.equal(area, shape(id, r).cells.length, `${id} at ${r}`);
+  }
 });
 
 test('a star lights up for the right neighbour, or for an empty rack slot if the item wants room', () => {

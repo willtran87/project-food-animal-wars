@@ -1,6 +1,6 @@
 // Run rules: economy, shop odds, buying, selling, fusing, rounds. Pure state in, state changed in place.
 import { ITEMS, CLASSES, matches } from '../data/items.js';
-import { test, findSpot, fusions, isBag, isMain, floating, contents, inside, worn, starLinks, edges, ROWS, COLS } from './grid.js';
+import { test, findSpot, fusions, cellsOf, isBag, isMain, floating, contents, inside, worn, starLinks, edges, ROWS, COLS } from './grid.js';
 import { surplus } from './arms.js';
 import { rng } from './fight.js';
 
@@ -371,7 +371,7 @@ export function restore(run, was) {
   return true;
 }
 
-/** Bring a run saved by an earlier version up to date. Returns the gear that had to come off the starting rack. */
+/** Bring a run saved by an earlier version up to date: some gear has a new shape since. Returns the gear that had to come off the starting rack. */
 export function unload(run) {
   if ((run.v || 1) < 2) {
     run.items.filter(i => i.id === 'tipjar').forEach(i => stow(run, i.uid)); // it has grown since
@@ -379,6 +379,15 @@ export function unload(run) {
     if (run.pick) openMenu(run, 'core');
     delete run.pick;
   }
+  const used = new Set(), over = run.items.filter(it => {
+    if (isBag(it)) return false;
+    const at = cellsOf(it).map(c => `${c.x},${c.y}`), hit = at.some(c => used.has(c));
+    if (!hit) at.forEach(c => used.add(c));
+    return hit;
+  });
+  over.forEach(it => stow(run, it.uid));
+  settle(run);
+  for (const it of over) { const s = findSpot(run.items, it); if (s) place(run, it.uid, s.x, s.y, s.r); }
   const off = surplus(worn(run.items));
   off.forEach(it => stow(run, it.uid));
   for (const it of off) { const s = findSpot(run.items, it); if (s) place(run, it.uid, s.x, s.y, s.r); }

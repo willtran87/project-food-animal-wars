@@ -23,7 +23,7 @@ if (!isMainThread) {
     const pop = Array.from({ length: bots }, (_, i) => new Bot(CLS[(i + k) % 3], seed + k * 1000 + i));
     const rounds = [];
     for (let r = 0; r < last; r++) {
-      const prev = r ? rounds[r - 1] : [starter('toast', 'fork'), starter('berry', 'peashooter'), starter('sushi', 'skillet')];
+      const prev = r ? rounds[r - 1] : [starter('toast', 'fork'), starter('berry', 'peashooter'), starter('sushi', 'cryo')];
       const panel = [...prev].sort(() => rand() - .5).slice(0, 6);
       for (const b of pop) { if (r) b.advance(); b.shop(panel); }
       rounds.push(pop.map(b => b.snapshot()));

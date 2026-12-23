@@ -2,7 +2,7 @@ import { ITEMS, CLASSES, RARITY, RECIPES } from '../data/items.js';
 import { describe, describeSocket, tagsOf, STATUS, TYPES, PLACES } from '../core/text.js';
 import { placeOf } from '../core/arms.js';
 import { keeps, sellValue } from '../core/run.js';
-import { itemImg } from './art.js';
+import { itemImg, tiled } from './art.js';
 import { shape } from '../core/grid.js';
 
 /** h('button.big', {onclick}, 'text', child...) */
@@ -99,10 +99,17 @@ function recipesWith(id, have = []) {
     all.length > 5 && h('li', `and ${all.length - 5} more in the field manual`)));
 }
 
-/** Large picture for a card, two screen pixels per art pixel where it fits. Long weapons lie on their side. */
+/** Large picture for a card: the item on the slots it takes, with its star and diamond slots around it. Long weapons lie on their side. */
 function portrait(id) {
-  const r = ITEMS[id].weapon && shape(id).h >= shape(id).w * 2 ? 1 : 0, s = shape(id, r);
-  return h('div.shot', itemImg(id, r, Math.min(96, 288 / s.w, 144 / s.h)));
+  const size = r => { // with its stars
+    const s = shape(id, r), at = [...s.cells, ...s.stars], x = Math.min(...at.map(c => c.x)), y = Math.min(...at.map(c => c.y));
+    return { s, x, y, w: Math.max(...at.map(c => c.x)) + 1 - x, h: Math.max(...at.map(c => c.y)) + 1 - y };
+  };
+  const up = size(0), turn = ITEMS[id].weapon && up.h > up.w ? 1 : 0, { s, x, y, w, h: ht } = turn ? size(1) : up;
+  const cell = Math.floor(Math.min(80, 280 / w, 156 / ht));
+  return h('div.shot', h('div.fit', { style: `width:${w * cell}px;height:${ht * cell}px` },
+    ...s.stars.map(c => h('i', { style: `left:${(c.x - x) * cell}px;top:${(c.y - y) * cell}px;width:${cell}px;height:${cell}px` }, icon(c.c === '+' ? 'dia' : 'star'))),
+    h('div.own', { style: `left:${-x * cell}px;top:${-y * cell}px` }, ...tiled(id, turn, cell))));
 }
 
 let tip = null;

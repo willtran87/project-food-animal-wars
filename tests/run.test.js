@@ -119,6 +119,13 @@ test('a run saved before the limit takes the smallest extras off the starting ra
   assert.deepEqual(R.unload(run), []); legal(run);
 });
 
+test('a saved run whose gear has a new shape since is sorted out again', () => {
+  const run = bare('toast'), pan = R.make(run, 'skillet', 3, 1), bun = R.make(run, 'hardtack', 3, 3);
+  run.items.push(R.make(run, 'crate', 3, 0), pan, bun);
+  R.unload(run); legal(run);
+  assert.equal([...run.items, ...run.stash].filter(i => i === pan || i === bun).length, 2);
+});
+
 test('the starting rack cannot be sold', () => {
   const run = R.newRun('berry', 9), rack = run.items.find(isMain), scrap = run.scrap;
   assert.equal(R.sell(run, rack.uid), 0);

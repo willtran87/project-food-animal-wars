@@ -106,17 +106,33 @@ img, .ic { image-rendering: auto; } /* the backdrops behind them are pixelated *
 .board { position: absolute; left: 34px; top: 40px; width: 612px; height: 476px; }
 .cells { position: absolute; inset: 0; }
 .layer { position: absolute; inset: 0; pointer-events: none; }
-.it { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; }
-.it img { display: block; pointer-events: none; }
-.it:focus-visible { outline: 3px solid var(--amber); z-index: 3; }
+.it { position: absolute; cursor: grab; touch-action: none; }
+.it img { display: block; position: relative; pointer-events: none; }
+.it .tile .body { pointer-events: auto; } /* only its own slots can be grabbed */
+.it:focus-visible { outline: 0; z-index: 3; }
+.it:focus-visible .tile { filter: drop-shadow(0 0 0 var(--amber)) drop-shadow(0 0 3px var(--amber)); }
+
+/* the tile under an item covers exactly the slots it takes; free slots are holes */
+.tile { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.tile .body { fill: color-mix(in srgb, var(--rc) 20%, #46595c); stroke: #0c1416; }
+.tile .seam { fill: none; stroke: #0c141638; }
+.tile .rim { fill: none; stroke: color-mix(in srgb, var(--rc) 82%, #26363a); }
+.tile.rack .body { fill: transparent; stroke: #b9a27c; stroke-width: 2; }
+.t-bag > img { filter: brightness(1.18) drop-shadow(0 3px 4px #000a); }
+.hole { fill: #0a1012b8; stroke: #93a5a366; stroke-width: 1.5; }
+.moves-gear .hole.free { fill: #8fbf4f3d; stroke: #cdea84; stroke-width: 2; }
 .gear .it:hover, .tray .it:hover { filter: brightness(1.14); }
 .lifted { opacity: .22; }
-.gems { position: absolute; left: 3px; bottom: 3px; display: flex; gap: 2px; pointer-events: none; }
-.gems > i { width: 21px; height: 21px; border: 2px solid #101a1d; background: #26363acc; border-radius: 50%; display: grid; place-content: center; }
+.gems { position: absolute; bottom: 7px; padding: 0 8px; display: flex; flex-wrap: wrap; gap: 2px; pointer-events: none; }
+.gems > i { width: 19px; height: 19px; border: 2px solid #0c1416; background: #1a2a2f; box-shadow: inset 0 2px 2px #0008, 0 0 0 1px #93a5a3; border-radius: 50%; display: grid; place-content: center; }
 .fuse { position: absolute; z-index: 4; background: var(--soot); border-radius: 50%; padding: 0; width: 34px; height: 34px; }
 .fusing img { animation: glow 1.4s steps(4) infinite alternate; }
 @keyframes glow { to { filter: brightness(1.35) drop-shadow(0 0 5px #ffe14d); } }
-.main-rack { position: absolute; pointer-events: none; box-shadow: 0 0 0 4px #ffcb5c, 0 0 0 6px #101a1d, 0 0 18px 4px #ffcb5c66; }
+.main-rack { position: absolute; pointer-events: none; border-radius: 4px; box-shadow: 0 0 0 2px #ffcb5c, inset 0 0 0 2px #ffcb5c, 0 0 10px 3px #ffcb5c59; }
+/* its corners stay on top of the gear; the whole line does while gear is held, because weapons on this rack are worn */
+.main-corners { position: absolute; pointer-events: none; margin: -3px; padding: 3px; box-sizing: content-box; background: linear-gradient(#ffcb5c 0 0) left top / 20px 4px no-repeat, linear-gradient(#ffcb5c 0 0) left top / 4px 20px no-repeat, linear-gradient(#ffcb5c 0 0) left bottom / 20px 4px no-repeat, linear-gradient(#ffcb5c 0 0) left bottom / 4px 20px no-repeat, linear-gradient(#ffcb5c 0 0) right top / 20px 4px no-repeat, linear-gradient(#ffcb5c 0 0) right top / 4px 20px no-repeat, linear-gradient(#ffcb5c 0 0) right bottom / 20px 4px no-repeat, linear-gradient(#ffcb5c 0 0) right bottom / 4px 20px no-repeat; filter: drop-shadow(0 0 1px #0c1416) drop-shadow(0 0 1px #0c1416); }
+.moves-gear .main-corners { background: none; box-shadow: inset 0 0 0 4px #ffcb5c; }
+.moves-rack .cells { background: repeating-linear-gradient(90deg, #93a5a34d 0 1px, transparent 1px 68px), repeating-linear-gradient(#93a5a34d 0 1px, transparent 1px 68px); box-shadow: inset 0 0 0 1px #93a5a34d; }
 .marks { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .marks > * { position: absolute; }
 .star { width: 68px; height: 68px; display: grid; place-content: center; }
@@ -129,8 +145,10 @@ img, .ic { image-rendering: auto; } /* the backdrops behind them are pixelated *
 .spot.gem { background: #75549a88; box-shadow: inset 0 0 0 3px #d6baea; }
 .linked { box-shadow: inset 0 0 0 3px #ffe14d; }
 .held-item { position: absolute; left: 0; top: 0; z-index: 20; pointer-events: none; filter: drop-shadow(0 10px 4px #101a1d99); }
-.held-item img { position: absolute; }
-.held-item img:first-child { position: relative; }
+.held-item img { position: relative; display: block; }
+.held-item > div { position: absolute; }
+.usage { position: absolute; left: 0; right: 0; bottom: -33px; margin: auto; width: 170px; height: 30px; display: grid; grid-auto-flow: column; place-content: center; gap: 6px; align-items: baseline; background: #101a1d; box-shadow: 0 0 0 2px #0c1416, inset 0 0 0 2px #4f6468; border-radius: 6px; color: var(--bone); font-size: 17px; font-weight: 600; }
+.usage b { font: 24px/1 "Jersey 10"; color: #ffcb5c; }
 .dragging, .dragging * { cursor: grabbing !important; }
 
 .advice { position: absolute; left: 704px; top: 484px; width: 210px; height: 108px; display: grid; place-content: center; padding: 4px 12px; color: var(--ink); font-size: 17px; font-weight: 600; line-height: 1.2; text-align: center; }
@@ -168,9 +186,10 @@ img, .ic { image-rendering: auto; } /* the backdrops behind them are pixelated *
 .tray .it img { filter: drop-shadow(2px 4px 2px #160d08a0); }
 .tray .empty { position: absolute; inset: 0; pointer-events: none; display: grid; place-content: center; color: #d9c3a0; font-size: 19px; }
 .dragging .tray { box-shadow: inset 0 0 0 3px #ffcb5c99; }
-.moves { position: absolute; left: -260px; top: -106px; display: flex; gap: 6px; }
-.moves button { padding: 6px 13px 10px; font-size: 22px; }
-.moves button:disabled { background: var(--gun); color: #6b8285; box-shadow: none; }
+.moves { position: absolute; left: -178px; top: -134px; display: flex; gap: 6px; }
+.moves button { clip-path: none; height: 28px; padding: 0 11px 2px; font-size: 20px; line-height: 1; border-radius: 6px; background: linear-gradient(#5d7a7e, #43585c); box-shadow: 0 0 0 2px #0c1416, inset 0 1px 0 #a9bdbb80, inset 0 -2px 0 #2b3b3e; }
+.moves button:hover:enabled { background: linear-gradient(#6d8c90, #4e666a); }
+.moves button:disabled { background: #1d2a2d; color: #7d9396; box-shadow: 0 0 0 2px #0c1416, inset 0 0 0 1px #35494d; }
 .chute { position: absolute; left: 1086px; top: 636px; width: 236px; height: 236px; padding-top: 118px; display: grid; align-content: start; justify-items: center; pointer-events: none; }
 .chute::before { content: ""; position: absolute; inset: -10px 10px 120px; background: radial-gradient(closest-side, #ff8a3c, transparent); opacity: 0; transition: opacity .15s; }
 .chute b { font: 36px/1 "Jersey 10"; }
@@ -212,6 +231,11 @@ button.swap div { width: 66px; height: 62px; display: grid; place-content: cente
 .sock.empty { color: var(--mist); }
 .sock.empty i { width: 18px; height: 18px; margin: 0 4px; border: 3px solid var(--steel); border-radius: 50%; }
 .card .shot { display: grid; place-content: center; margin: 10px 0 12px; padding: 8px 0; background: #26363a; box-shadow: inset 0 0 0 2px var(--gun); }
+.fit { position: relative; }
+.fit > * { position: absolute; }
+.fit > i { display: grid; place-content: center; }
+.fit > i .ic { width: 20px; height: 20px; opacity: .8; }
+.fit .own img { position: relative; display: block; }
 .card dl { margin-top: 12px; padding-top: 10px; border-top: 2px solid var(--gun); font-size: 16px; color: #c0cabf; }
 .card dd { margin-bottom: 5px; }
 .uses, .note { margin-top: 10px; font-size: 16px; display: flex; gap: 7px; color: var(--paper); }
@@ -272,6 +296,7 @@ input[type=range] { width: 260px; accent-color: var(--amber); }
 .spread { height: 190px; display: grid; place-content: center; }
 .spread > div { position: relative; }
 .spread > div > div { position: absolute; }
+.spread img { position: relative; display: block; }
 
 /* ------------------------------------------------ battle */
 .battle { background: url(assets/backdrops/arena.png) center / 1600px 900px; image-rendering: pixelated; }

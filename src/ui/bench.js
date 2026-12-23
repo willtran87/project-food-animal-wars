@@ -6,7 +6,7 @@ import { LIMIT, carried, placeOf } from '../core/arms.js';
 import { Fight, BUFFS } from '../core/fight.js';
 import { STATUS, pct } from '../core/text.js';
 import { h, icon, rich, card, note, showTip, hideTip, hint, at, boxOf, toast, stage } from './dom.js';
-import { itemImg, itemUrl, PilotView } from './art.js';
+import { itemImg, itemUrl, tiled, socketSpot, PilotView } from './art.js';
 import { sfx } from './sound.js';
 import { openManual, openSettings } from './panels.js';
 
@@ -178,8 +178,9 @@ export class Bench {
     const d = ITEMS[it.id];
     const el = h(`div.it.t-${d.type}`, { tabindex: 0, 'aria-label': d.name, data: { uid: it.uid },
       onpointerdown: e => this.down(e, { from, it }), ondblclick: () => this.quickMove(it, from),
-      onkeydown: e => { if (e.key === 'Enter') this.quickMove(it, from); if (e.key === 'Delete') this.sell(it.uid); } }, itemImg(it.id, it.r, cell));
-    if (d.sockets) el.append(h('div.gems', ...Array.from({ length: d.sockets }, (_, i) => h('i', it.gl[i] && itemImg(it.gl[i], 0, cell * .3)))));
+      onkeydown: e => { if (e.key === 'Enter') this.quickMove(it, from); if (e.key === 'Delete') this.sell(it.uid); } },
+      ...tiled(it.id, it.r, cell, from === 'grid' ? c => this.taken.has(`${it.x + c.x},${it.y + c.y}`) : undefined));
+    if (d.sockets) el.append(h('div.gems', { style: socketSpot(it.id, it.r, cell) }, ...Array.from({ length: d.sockets }, (_, i) => h('i', it.gl[i] && itemImg(it.gl[i], 0, cell * .3)))));
     el.addEventListener('pointerenter', () => { if (this.drag) return; this.hover = { it, from }; if (from === 'grid') this.showStars(it); });
     el.addEventListener('pointerleave', () => { if (this.drag) return; this.hover = null; this.marks?.replaceChildren(); });
     const has = list => list.some(p => p.uid === it.uid), recipe = from === 'grid' && this.fus?.find(f => has(f.parts) || has(f.kept));
@@ -192,6 +193,8 @@ export class Bench {
   board() {
     const run = this.run;
     this.fus = fusions(run.items);
+    this.taken = new Set(run.items.filter(i => !isBag(i)).flatMap(cellsOf).map(c => `${c.x},${c.y}`));
+    const slots = run.items.filter(isBag).flatMap(cellsOf).length;
     const layer = bags => run.items.filter(i => isBag(i) === bags).map(it => {
       const el = this.piece(it, C, 'grid');
       el.style.left = `${it.x * C}px`; el.style.top = `${it.y * C}px`;
@@ -204,7 +207,8 @@ export class Bench {
       return h('div.fuse', { style: `left:${(x0 + x1) / 2 - 17}px;top:${(y0 + y1) / 2 - 17}px` }, icon('fuse', 'mid'));
     });
     const main = run.items.find(isMain);
-    return h('section.board', { 'aria-label': 'Your racks' }, h('div.cells'), h('div.layer', ...layer(true)), h('div.layer.gear', ...layer(false), ...links), main && h('div.main-rack', { style: this.rect(main) }), this.marks);
+    return h('section.board', { 'aria-label': 'Your racks' }, h('div.cells'), h('div.layer', ...layer(true)), main && h('div.main-rack', { style: this.rect(main) }), h('div.layer.gear', ...layer(false), ...links), main && h('div.main-corners', { style: this.rect(main) }), this.marks,
+      h('p.usage', h('b', `${this.taken.size}/${slots}`), ' slots in use'));
   }
 
   tray() {
@@ -352,17 +356,24 @@ export class Bench {
     d.node.classList.add('lifted');
     for (const r of d.riders) this.el.querySelector(`[data-uid="${r.uid}"]`)?.classList.add('lifted');
     d.el = h('div.held-item');
-    this.el.classList.add('dragging');
+    this.el.classList.add('dragging', isBag(d.it) ? 'moves-rack' : 'moves-gear');
     if (d.from !== 'shop') this.el.classList.add('sellable');
+    if (d.from === 'grid' && !isBag(d.it)) this.vacate(cellsOf(d.home));
     stage().append(d.el);
     this.skin();
   }
+  /** Show the slots of the gear in hand as free. Dropping it draws everything again. */
+  vacate(cells) {
+    for (const rack of this.run.items.filter(isBag)) {
+      const holes = this.el.querySelectorAll(`.board [data-uid="${rack.uid}"] .hole`);
+      cellsOf(rack).forEach((c, i) => { if (cells.some(o => o.x === c.x && o.y === c.y)) holes[i].classList.add('free'); });
+    }
+  }
+
   skin() {
     const d = this.drag;
-    d.el.replaceChildren(itemImg(d.it.id, d.it.r, C), ...(d.it.r === d.home.r ? d.riders : []).map(r => {
-      const i = itemImg(r.id, r.r, C);
-      i.style.left = `${(r.x - d.home.x) * C}px`; i.style.top = `${(r.y - d.home.y) * C}px`;
-      return i;
+    d.el.replaceChildren(...tiled(d.it.id, d.it.r, C), ...(d.it.r === d.home.r ? d.riders : []).map(r => {
+      return h('div', { style: `left:${(r.x - d.home.x) * C}px;top:${(r.y - d.home.y) * C}px` }, ...tiled(r.id, r.r, C));
     }));
   }
 
@@ -395,7 +406,7 @@ export class Bench {
     this.drag = null;
     if (!d.live) return;
     d.el.remove();
-    this.el.classList.remove('dragging', 'sellable', 'over-chute');
+    this.el.classList.remove('dragging', 'moves-rack', 'moves-gear', 'sellable', 'over-chute');
     const run = this.run;
     const pay = () => this.pay(d.slot);
     if (d.host) {
@@ -461,7 +472,7 @@ export class Bench {
       return k === 'y' || e.shiftKey ? this.undo(this.next, this.past) : this.undo(this.past, this.next);
     }
     if (k === 'r') this.drag ? this.rotate() : null;
-    if (k === 'escape' && this.drag) { const d = this.drag; this.drag = null; d.el?.remove(); this.el.classList.remove('dragging', 'sellable', 'over-chute'); this.draw(); }
+    if (k === 'escape' && this.drag) { const d = this.drag; this.drag = null; d.el?.remove(); this.el.classList.remove('dragging', 'moves-rack', 'moves-gear', 'sellable', 'over-chute'); this.draw(); }
     if (k === 'f' && this.hover?.from === 'grid' && !isBag(this.hover.it)) { this.hover.it.hold = !this.hover.it.hold; sfx('click'); this.changed(); }
   }
   wheel(e) { if (this.drag?.live) { e.preventDefault(); this.rotate(); } }
