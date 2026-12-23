@@ -32,9 +32,11 @@
 .mech .clock span { background: none; font-size: 17px; }
 
 /* racks: only the part of the grid that is in use, as large as fits (EDGE and RIM in battle3d.js, RACK in framing.js) */
-.mech .mini { box-sizing: border-box; top: auto; bottom: 20px; width: calc(var(--w) * var(--cell) + 16px); height: calc(var(--h) * var(--cell) + 16px); border: 8px solid transparent; background: var(--panel) border-box; outline: 1px solid var(--line); }
+.mech .mini { box-sizing: border-box; top: auto; bottom: 20px; width: calc(var(--w) * var(--cell) + 16px); height: calc(var(--h) * var(--cell) + 16px); border: 8px solid transparent; background: none; }
 .mech .s0 .mini { left: 20px; } .mech .s1 .mini { right: 20px; }
-.mech .mini .cells { background: radial-gradient(circle, #3d4951 1.5px, transparent 2px) 0 0 / var(--cell) var(--cell); position: absolute; inset: 0; }
+/* no panel behind them: where nothing is packed, the fight shows through */
+.mech .mini .cells { display: none; }
+.mech .mini .it { filter: drop-shadow(0 3px 5px #000b); }
 .mech .slots { position: absolute; width: calc(9 * var(--cell)); height: calc(7 * var(--cell)); }
 .mech .combatant > .chips { top: 108px; width: calc(50% - 180px); gap: 5px; }
 .mech .chip { background: var(--panel); outline: 1px solid var(--line); padding: 3px 9px 3px 6px; }
@@ -53,8 +55,11 @@
 .mech.ko canvas.fx { opacity: 0; transition: opacity .3s .45s; }
 
 /* buttons */
-.mech .controls { bottom: 20px; opacity: 0; pointer-events: none; }
+.mech .controls { bottom: 20px; opacity: 0; pointer-events: none; gap: 1px; }
 .mech.live .controls { opacity: 1; pointer-events: auto; }
+/* one strip: hold, the three speeds, and out. The first keeps its width when "Pause" becomes "Resume". */
+.mech .controls button:first-child { min-width: 106px; }
+.mech .controls button:last-child { margin-left: 12px; }
 .mech .controls button, .deck button { background: var(--panel); outline: 1px solid var(--line); padding: 9px 18px; font-size: 19px; font-weight: 600; line-height: 1.2; }
 .mech .controls button:hover, .deck button:hover { background: #2a333a; outline-color: var(--glow); }
 .mech .controls button[aria-pressed=true], .deck button[aria-pressed=true] { background: #dfd4b2; color: #17120b; }

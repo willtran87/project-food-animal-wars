@@ -1,4 +1,4 @@
-// The pilot in the shop: the cut-out from the title screen on its card foot. PilotView (art.js) decides what it feels, this shows
+// The pilot in the shop: the cut-out from the title screen, on the platter that the backdrop has for it. PilotView (art.js) decides what it feels, this shows
 // it in paper: a new picture ten times a second, the card turned round when something happens behind it, and its flames, steam or
 // sparks. Nothing of this moves with "Reduce motion" on.
 import { PilotView } from './art.js';
@@ -8,8 +8,8 @@ import { FRAME } from '../data/poses.js';
 
 const MOODS = ['heart', 'star', 'alarm', 'broke', 'sweat', 'tune', 'hungry']; // as they lie in assets/title/moods.webp
 const GROW = [.35, .85, 1.14, 1], SHRINK = [1.1, .7, .3];
-export const PLACE = { x: 309, y: 582 }; // the corner of its card in the shop
-const SIZE = 330, DOWN = 4, SHEETS = ['foot', 'flame', 'curl', 'gas', 'flake', 'wave', 'note', 'drop', 'bolt', 'burst'];
+export const PLACE = { x: 309, y: 572 }; // the corner of its picture in the shop: its feet come down in the middle of the platter
+const SIZE = 330, DOWN = 4, SHEETS = ['flame', 'curl', 'gas', 'flake', 'wave', 'note', 'drop', 'bolt', 'burst'];
 const LEFT = { back0: 'idle0', back1: 'idle1' }; // over its shoulder is where the racks are: it turns round instead
 
 /** Where a pilot with this outline stands in the shop, for walk(). */
@@ -21,7 +21,7 @@ export class Standee {
     this.pup = new Puppet(id);
     this.stick = this.pup.dress(SIZE, 0, DOWN);
     this.word = h('div.bubble', { hidden: true }, h('i')); this.said = 0; this.beats = 0;
-    this.el = h('div.standee', h('i.foot'), this.stick, this.word);
+    this.el = h('div.standee', this.stick, this.word);
     this.clock = 0; this.n = Math.floor(Math.random() * 50); this.heat = 0; this.air = 0; this.age = 0;
     unpack([], SHEETS).catch(() => {}); // a missing picture leaves a gap
     this.pup.warmUp(['back0', 'back1', 'up0', 'up1', 'ahead0', 'ahead1', 'wince', 'sleep0', 'sleep1']).catch(() => {});

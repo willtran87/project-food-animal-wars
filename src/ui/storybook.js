@@ -1,7 +1,7 @@
 // The opening: a pop-up book on the stage of the title tells how the food wars began. This file has the book, the theatre round it and
 // the show; book/kit.js the timetable, book/pages.js what stands on the seven pages, book/sound.js what is heard.
 // It moves like the title, ten steps a second, and every step follows from its number alone: draw(120) is always the same picture.
-import { h } from './dom.js';
+import { h, settled } from './dom.js';
 import { S, E, END, OPEN, FOLD, PAGES, BANG, BEAT, PLUG, CABLE, GLOW, BULBS, FULL, DYING, LAST, SHUT, FALL, BULB, TEXT, SIZE, OLD, Page, cable, cut, dies, flipped, frame, key, light, lights, net, pageAt, put, run, says, show } from './book/kit.js';
 import { FILL, FOUND, KNOT, WIRES, PLUGGED, SHOTS, night } from './book/pages.js';
 import { CUES, Sounds, popping } from './book/sound.js';
@@ -138,7 +138,8 @@ export class Storybook {
     }
     await rest(); if (this.cover === cover) this.uncover();
   }
-  uncover() { this.cover?.remove(); this.cover = null; }
+  /** Takes the painted curtain away, and puts the book back as it lay: behind it may be any page. */
+  uncover() { if (!this.cover) return; this.cover.remove(); this.cover = null; this.draw(0); }
   /** One picture, and nothing moves. */
   show(b) { this.stop(); this.draw(b); }
 
@@ -182,6 +183,7 @@ export class Storybook {
     if (!melt || !this.el.isConnected) return this.el.remove();
     this.el.inert = true;
     this.el.classList.add('leaving');
-    this.el.animate({ opacity: [1, 0] }, { duration: melt, easing: 'ease-in-out', fill: 'forwards' }).onfinish = () => this.el.remove();
+    // Building the screen behind stops the browser for most of a second. Melting starts after that, or the fade would be over unseen.
+    settled(3000).then(() => { this.el.animate({ opacity: [1, 0] }, { duration: melt, easing: 'ease-in-out', fill: 'forwards' }).onfinish = () => this.el.remove(); });
   }
 }

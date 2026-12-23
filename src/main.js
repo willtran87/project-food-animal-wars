@@ -38,18 +38,17 @@ const app = {
   go(screen) { this.arrive?.(); this.screen?.unmount(); hideTip(); this.screen = screen; screen.mount(); },
 
   title(melt) { this.run = null; this.go(new Title(this, read(SAVE), melt)); },
-  /** How the food wars began. It comes by itself once, and again from the settings. curtain: one that hangs already. */
+  /** How the food wars began. It comes with every load, and again from the settings. curtain: one that hangs already. */
   async story(curtain) {
     if (!curtain && this.screen instanceof Title && !this.settings.still) { curtain = new Curtain('', { falls: true }); await curtain.closed; }
     const fetch = () => ready || fetchAll(); // the first time the title comes after the book, so its pictures do too
     this.go(new Opening(this, async () => {
-      this.settings.seenStory = true; this.saveSettings();
-      if (fetch().done) return this.title(MELT);
-      const wait = new Curtain('', { still: this.settings.still }); // skipped, and the title was still on its way
-      try { await ready; } catch (e) { return broken(wait, e); }
-      await wait.leave('for-title');
-      this.screen.covered = true;
-      this.title(); wait.remove();
+      if (!fetch().done) { // skipped, and the title was still on its way
+        const wait = new Curtain('', { still: this.settings.still });
+        try { await ready; } catch (e) { return broken(wait, e); }
+        await wait.leave(); wait.remove(); // the book's curtain hangs in the same place
+      }
+      this.title(MELT);
     }, { wait: curtain, shown: fetch }));
   },
   /** The pilot who filled a ration card gets a service star on the next run. */
@@ -194,6 +193,6 @@ function fetchAll(curtain) {
   all.catch(() => {}); // whoever waits for it says so
   return all;
 }
-if (app.settings.seenStory || asked.has('debug')) fetchAll(boot).then(() => boot.leave('for-title')).then(() => { app.title(); boot.remove(); }).catch(e => broken(boot, e));
+if (asked.has('debug')) fetchAll(boot).then(() => boot.leave('for-title')).then(() => { app.title(); boot.remove(); }).catch(e => broken(boot, e));
 else app.story(boot);
 if (asked.has('debug')) window.app = app;

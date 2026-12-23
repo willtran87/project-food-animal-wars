@@ -1,6 +1,6 @@
 // The closed curtain in front of anything that takes a while: a sign, a row of lamps that light up one by one as things arrive, and a pilot
 // who can't wait. index.html holds the first one, so that it is there before any code; every other one is a copy of it.
-import { h, stage } from './dom.js';
+import { h, stage, settled } from './dom.js';
 import { Puppet } from './theatre.js';
 import { sfx } from './sound.js';
 
@@ -11,8 +11,7 @@ const LEAVE = 380; // milliseconds in which the sign goes up
 const DIM = 150; // from one lamp to the next: go-dark in curtain.css
 const FALL = 360; // and in which the curtain falls shut
 
-/** Waits until the browser has painted what was just put up: two quick frames in a row, or half a second. */
-export const settled = () => new Promise(done => { const start = performance.now(); let last = start, calm = 0; const look = now => { calm = now - last < 34 ? calm + 1 : 0; last = now; calm > 1 || now - start > 500 ? done() : requestAnimationFrame(look); }; requestAnimationFrame(look); });
+export { settled };
 
 /** Nothing behind a curtain can be clicked. Messages stay: their box outlives every screen. */
 const hush = () => { for (const el of stage().children) if (!el.matches('.toasts')) el.inert = true; };

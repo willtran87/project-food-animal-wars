@@ -78,7 +78,6 @@
 /* ---- the pilot, cut out */
 .stand { filter: none; }
 .standee { position: relative; width: 330px; height: 330px; }
-.standee .foot { position: absolute; left: 40px; top: 272px; width: 250px; height: 48px; background: url(assets/title/foot.webp) 0 0 / 100% 100%; }
 .standee .stick { transform-origin: 50% 292px; }
 .standee .bubble { position: absolute; left: 196px; top: -34px; width: 112px; height: 104px; background: url(assets/title/bubble.webp) 0 0 / 100% 100%; transform-origin: 20px 92px; }
 .standee .bubble[hidden] { display: none; }

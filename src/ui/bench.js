@@ -83,7 +83,7 @@ export class Bench {
   open() { this.el.classList.remove('behind'); sfx('rustle'); }
   /** The pilot sets off for the title. */
   release() { this.el.classList.add('empty'); }
-  /** The pilot steps on its card foot. */
+  /** The pilot steps onto its platter. */
   arrived() { this.el.classList.remove('empty'); this.pilot.hop(); sfx('land'); }
   welcome() {
     const last = this.run.history.at(-1);

@@ -26,6 +26,5 @@ export class Opening {
       this.shown?.();
     } catch (e) { console.error('There is no opening.', e); if (!this.gone) this.after(); } finally { clearTimeout(slow); this.wait?.remove(); }
   }
-  /** covered: whether a curtain hangs in front of the book, so that it need not melt. */
-  unmount() { this.gone = true; this.wait?.remove(); this.book?.unmount(this.covered ? 0 : MELT); }
+  unmount() { this.gone = true; this.wait?.remove(); this.book?.unmount(MELT); }
 }

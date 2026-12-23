@@ -2,7 +2,7 @@
 import { h } from './dom.js';
 
 // ---- every picture that only the style sheet uses. A missing one leaves a gap
-const PICTURES = ['backdrops/shop', 'backdrops/shop-mill', ...['awning', 'sign', 'restock', 'tag', 'half', 'salvage', 'sheet', 'memo', 'leaf', 'pennants', 'stub', 'foot', 'ham', 'garlic', 'chilli', 'bubble', 'moods', 'wins', 'won', 'butterfly', 'sold', 'plaster', 'merge', 'merge-pin'].map(n => `title/${n}`)];
+const PICTURES = ['backdrops/shop', 'backdrops/shop-mill', ...['awning', 'sign', 'restock', 'tag', 'half', 'salvage', 'sheet', 'memo', 'leaf', 'pennants', 'stub', 'ham', 'garlic', 'chilli', 'bubble', 'moods', 'wins', 'won', 'butterfly', 'sold', 'plaster', 'merge', 'merge-pin'].map(n => `title/${n}`)];
 let pictures;
 /** Downloads them while the title is on. */
 export const fetchShop = () => pictures ??= PICTURES.map(n => Object.assign(new Image(), { src: `assets/${n}.webp` }));

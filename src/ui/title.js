@@ -7,6 +7,7 @@ import { h, rich, modal, boxOf } from './dom.js';
 import { itemImg, SKINS, tiled } from './art.js';
 import { openManual, openSettings } from './panels.js';
 import { sfx } from './sound.js';
+import { settled } from './curtain.js';
 import { hold } from '../mech/gate.js';
 import { Troupe } from './dance.js';
 import { playMusic, stopMusic } from './music.js';
@@ -81,7 +82,8 @@ export class Title extends Show {
       melt ? h('i.p-dark') : null);
     this.choose(this.pups.find(p => p.id === (this.guest || saved?.cls)) || this.pups[0]);
     if (this.guest) this.star.stick.style.visibility = 'hidden';
-    this.raise(el, long, new Promise(done => setTimeout(done, melt)));
+    const wait = () => new Promise(done => setTimeout(done, melt));
+    this.raise(el, long, melt ? settled(3000).then(wait) : wait()); // after the book has melted, which starts when this screen is drawn
     setTimeout(() => this.pups.forEach(p => p.warmUp().catch(() => {})), shut ? long + 1000 : 300); // without those pictures they dance facing right
     this.early = setTimeout(() => app.rehearse(this.star.id), shut ? long + 500 : 500);
     opened = true;

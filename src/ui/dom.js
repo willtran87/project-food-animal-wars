@@ -6,6 +6,9 @@ import { itemImg, tiled, socketSpot } from './art.js';
 import { drawn } from './arcs.js';
 import { shape } from '../core/grid.js';
 
+/** Waits until the browser has painted what was just put up: two quick frames in a row, or `most` milliseconds. */
+export const settled = (most = 500) => new Promise(done => { const start = performance.now(); let last = start, calm = 0; const look = now => { calm = now - last < 34 ? calm + 1 : 0; last = now; calm > 1 || now - start > most ? done() : requestAnimationFrame(look); }; requestAnimationFrame(look); });
+
 /** h('button.big', {onclick}, 'text', child...) */
 export function h(sel, props, ...kids) {
   const [tag, ...cls] = sel.split('.');
