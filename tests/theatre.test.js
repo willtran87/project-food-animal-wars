@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { Troupe } from '../src/ui/dance.js';
-import { ITEMS, CLASSES } from '../src/data/items.js';
+import { ITEMS, CLASSES, RARITY } from '../src/data/items.js';
 import { WINS } from '../src/core/run.js';
 import { TUNE, CHORDS, LOOP, bars, record } from '../src/ui/band.js';
 
@@ -44,6 +44,13 @@ test('no sheet takes a name for itself that an earlier one uses inside something
     const before = sheets.slice(0, i).flatMap(s => s.rules), known = alone(before);
     for (const name of alone(rules)) if (!known.has(name)) assert.deepEqual(before.filter(s => new RegExp(`\\.${name}(?![\\w-])`).test(s)), [], `.${name} in ${file}`);
   });
+});
+
+test('every rarity has a card of its own colour behind its offers', () => {
+  const cards = read('src/ui/room.js').match(/export const BACKING = \{(.+)\}/)[1].matchAll(/(\w): '(#[0-9a-f]{6})'/g), colours = Object.fromEntries([...cards].map(m => [m[1], m[2]]));
+  assert.deepEqual(Object.keys(colours).sort(), Object.keys(RARITY).sort());
+  const far = (a, b) => Math.hypot(...[1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)));
+  for (const a in colours) for (const b in colours) if (a < b) assert.ok(far(colours[a], colours[b]) > 55, `${a} and ${b} look alike`);
 });
 
 test('the script that cuts the sheets has no two things of one name', () => {

@@ -29,13 +29,24 @@ class Swing {
 }
 
 /** For shop.css: cuts a picture out of cream card with a margin, the edge of the card and a shadow. Its own soft shadow is left out. */
+/** The card behind an offer says how rare it is, in the colours of the pennants above the shelves (tools/blender/paper_title.py). u has no pennant. */
+export const BACKING = { c: '#b9d8c5', r: '#4f9c98', e: '#a67fca', l: '#f7a534', g: '#ec6a35', u: '#ffe03a' };
+const dark = c => `#${c.match(/\w\w/g).map(x => Math.round(parseInt(x, 16) * .56).toString(16).padStart(2, '0')).join('')}`;
+/** Cut wider than the offer's own card, by hand, from paper with a grain. */
+const backing = ([k, c]) => `<filter id="back-${k}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+<feComponentTransfer in="SourceAlpha"><feFuncA type="linear" slope="6" intercept="-3.6"/></feComponentTransfer><feMorphology operator="dilate" radius="5"/><feGaussianBlur stdDeviation="5.5"/><feComponentTransfer result="wide"><feFuncA type="linear" slope="14" intercept="-1.6"/></feComponentTransfer>
+<feTurbulence type="fractalNoise" baseFrequency=".018" seed="8" result="hand"/><feDisplacementMap in="wide" in2="hand" scale="9" xChannelSelector="R" yChannelSelector="G" result="cut"/>
+<feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="3" seed="3" result="grain"/><feDiffuseLighting in="grain" surfaceScale=".4" diffuseConstant="1.15" lighting-color="${c}"><feDistantLight azimuth="235" elevation="60"/></feDiffuseLighting><feComposite in2="cut" operator="in" result="card"/>
+<feFlood flood-color="${dark(c)}"/><feComposite in2="cut" operator="in"/><feOffset dx="1.4" dy="2" result="edge"/>
+<feFlood flood-color="#0a1416" flood-opacity=".6"/><feComposite in2="cut" operator="in"/><feGaussianBlur stdDeviation="2.4"/><feOffset dx="4" dy="5" result="shadow"/>
+<feMerge><feMergeNode in="shadow"/><feMergeNode in="edge"/><feMergeNode in="card"/></feMerge></filter>`;
 const CUT = `<svg width="0" height="0" style="position:absolute"><filter id="cut-card" x="-30%" y="-30%" width="165%" height="170%" color-interpolation-filters="sRGB">
 <feComponentTransfer in="SourceAlpha" result="solid"><feFuncA type="linear" slope="6" intercept="-3.6"/></feComponentTransfer><feComposite in="SourceGraphic" in2="solid" operator="in" result="print"/>
 <feGaussianBlur in="solid" stdDeviation="2.3"/><feComponentTransfer result="wide"><feFuncA type="linear" slope="14" intercept="-.8"/></feComponentTransfer>
 <feFlood flood-color="#f6ecd0"/><feComposite in2="wide" operator="in" result="card"/><feFlood flood-color="#8d7a55"/><feComposite in2="wide" operator="in"/><feOffset dx="1.2" dy="1.8" result="edge"/>
 <feFlood flood-color="#0a1416" flood-opacity=".62"/><feComposite in2="wide" operator="in"/><feGaussianBlur stdDeviation="2"/><feOffset dx="4" dy="5" result="shadow"/>
 <feMerge><feMergeNode in="shadow"/><feMergeNode in="edge"/><feMergeNode in="card"/><feMergeNode in="print"/></feMerge></filter>
-<filter id="ink"><feTurbulence type="fractalNoise" baseFrequency=".35" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -7 4.6" result="worn"/><feComposite in="SourceGraphic" in2="worn" operator="in"/></filter></svg>`; // ink: the stamp has not taken everywhere
+<filter id="ink"><feTurbulence type="fractalNoise" baseFrequency=".35" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -7 4.6" result="worn"/><feComposite in="SourceGraphic" in2="worn" operator="in"/></filter>${Object.entries(BACKING).map(backing).join('')}</svg>`; // ink: the stamp has not taken everywhere
 
 export class Room {
   /** @param still says whether motion is reduced */

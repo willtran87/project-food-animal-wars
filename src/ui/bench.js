@@ -251,7 +251,7 @@ export class Bench {
       this.go(el.querySelector('.tag'), { frames: [{ transform: 'perspective(300px) rotateX(-88deg)', transformOrigin: '50% 100%' }, { transform: 'perspective(300px) rotateX(16deg)', transformOrigin: '50% 100%', offset: .7 }, { transform: 'none', transformOrigin: '50% 100%' }], ms: 240 }, k + 90);
       const flag = el.querySelector('.flag');
       if (flag) this.go(flag, { frames: [-24, 17, -11, 7, -4, 2, 0].map((a, i) => ({ transform: `rotate(${a}deg) scale(${i ? 1 : 0})`, transformOrigin: '50% 8%', easing: 'ease-in-out' })), ms: 1300 }, k + 60);
-      if (rarity !== 'c' && rarity !== 'r') pic.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.5)', opacity: 1, offset: .4 }, { transform: 'none', opacity: .85 }], { duration: 800, delay: k + 140, fill: 'backwards', pseudoElement: '::before' });
+      this.go(pic.querySelector('.backing'), { frames: [.3, .3, .7, 1.16, .95, 1.03, 1].map(a => ({ transform: `scale(${a})`, easing: 'steps(1)' })), ms: 430 }, k + 170); // slides out from behind
     });
     if (n > 1) this.glance = 1.3;
     this.shelf = [...run.shop]; this.bought = null;
@@ -307,7 +307,7 @@ export class Bench {
         ondblclick: () => this.quickBuy(i),
         onkeydown: e => { if (e.key === 'Enter') this.quickBuy(i); },
       },
-        h('div.pic', itemImg(o.id, r, cell)),
+        h('div.pic', h('i.backing', { style: `--w:${s.w * cell}px;--h:${s.h * cell}px` }, h('i', { style: `background-image:url(${itemUrl(o.id, r)});filter:url(#back-${menu ? 'u' : d.rarity})` })), itemImg(o.id, r, cell)),
         h('div.tag', o.sale ? h('s', String(d.cost)) : h('b', String(price)), icon('scrap')),
         (o.sale || salvage) && h(`div.flag${salvage ? '.salvage' : ''}`, h('span', salvage ? 'Salvage' : 'Half'), o.sale && h('b', String(price))),
         this.completes(o.id) && h('div.match', { role: 'img', 'aria-label': 'Completes a recipe with your gear' }, icon('fuse')),

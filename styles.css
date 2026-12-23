@@ -76,7 +76,6 @@ img, .ic { image-rendering: auto; } /* the backdrops behind them are pixelated *
 .r-c { --rc: var(--c); } .r-r { --rc: var(--r); } .r-e { --rc: var(--e); } .r-l { --rc: var(--l); } .r-g { --rc: var(--g); } .r-u { --rc: var(--u); }
 .offer:focus-visible { outline: none; }
 .offer .pic { position: absolute; left: 96px; bottom: 31px; width: 208px; display: grid; justify-content: center; }
-.offer .pic::before { content: ""; position: absolute; inset: -20px 0 -10px; min-height: 120px; top: auto; height: calc(100% + 40px); background: radial-gradient(closest-side, var(--rc) 20%, transparent); opacity: .85; }
 .offer .pic img { position: relative; filter: drop-shadow(3px 5px 3px #160d08b0); transition: transform .12s; }
 .offer:hover .pic img, .offer:focus-visible .pic img { transform: translateY(-5px); }
 .offer .name { position: absolute; left: 14px; bottom: 2px; font-size: 18px; font-weight: 600; line-height: 22px; white-space: nowrap; color: var(--rc); }

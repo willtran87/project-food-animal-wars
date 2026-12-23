@@ -31,6 +31,10 @@
 .odds span { place-content: start center; padding: 15px 0 0; background: none; box-shadow: none; color: #1f1510; font: 17px/1 "Scissor"; }
 .odds .no { opacity: .45; }
 .offer .pic img { filter: url(#cut-card); }
+/* a second card in the colour of the rarity, with 26px of room for what the filter adds; it stands on the board. The filter is on the inside, so that it need not run again while the card moves */
+.offer .backing { position: absolute; left: calc(50% - var(--w) / 2 - 26px); bottom: -26px; width: calc(var(--w) + 52px); height: calc(var(--h) + 52px); transform-origin: 50% calc(100% - 30px); will-change: transform; }
+.offer .backing i { position: absolute; inset: 0; background: center / var(--w) var(--h) no-repeat; clip-path: inset(0 0 21px); }
+.rip .backing { will-change: auto; }
 .offer .name { left: 8px; font: 18px/22px "Scissor"; text-shadow: 0 1px 2px #0009; }
 .offer .tag { left: 0; bottom: 22px; width: 104px; height: 60px; padding: 1px 2px 0 0; background-image: url(assets/title/tag.webp); font: 28px/1 "Scissor"; }
 .offer .tag s { font-size: 22px; }
