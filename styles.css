@@ -326,7 +326,7 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--amber); }
 .rules h3, .catalog h3 { font-size: 28px; color: var(--amber); margin-bottom: 3px; }
 .rules p { font-size: 19px; }
 .rules dl { display: grid; grid-template-columns: 112px 1fr; gap: 5px 10px; font-size: 17px; }
-.recipes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.recipes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .recipes p { grid-column: 1 / -1; color: var(--mist); }
 .recipe { display: flex; align-items: center; gap: 10px; background: #1a2a2f; padding: 10px 14px; font: 26px "Jersey 10"; }
 .recipe b { font-weight: 400; }

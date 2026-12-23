@@ -112,6 +112,12 @@ Battles are live 3D (see [3D battles](#3d-battles)). The items and status icons 
 
 The title screen and the end screen are a paper theatre: sheets of cut card, each a picture of its own in `assets/title/`, stacked by `theatre.css` and moved by `src/ui/theatre.js` in ten steps a second, like stop motion. `title.js` and `finale.js` are the two shows on that stage. The pilots there are their normal sprites, cut out with a cream margin by the page, so a new pilot needs no extra picture. The curtain opens once per page load on the title and at the end of every won run, and not at all with "Reduce motion" on. The words on the end screen are hung letter by letter: a new sign may need new letters in `LETTERS` of `paper_title.py`, and `tests/theatre.test.js` says which.
 
+On the title the pilots dance. `src/ui/dance.js` gives each its own tempo and favourite moves (`STYLE`); nobody follows a common count, no two turn on the same step, and neighbours answer each other a moment late. What comes off a pilot (steam, fire, bubbles, snow, music) is in `CARRIES` in `src/ui/props.js`, as a kind and a spot in the pilot's idle picture; the spot is found again in the other poses, and turned round with the pilot. A new pilot dances without an entry in either.
+
+The tune of the title is written out in `src/ui/band.js` (`TUNE`: chords and notes, eight bars a part) together with the small synthesizer that plays it. `src/ui/music.js` lets it record once in a worker, loops the recording while the title is open, and starts with the first click, because browsers allow no sound before that. Its volume is a setting of its own.
+
+The field manual, the settings and the choice of a starting pack are the same paper: a dialog whose content has the class `paper` gets it from `theatre.css`. Its headings use the Scissor font, which only has the letters in `tools/cutfont.py`.
+
 `export_items.py` still writes pixel-art versions of the items to `assets/items.png` and `assets/icons.png`, but the game no longer loads those two files. The newer weapons have no pixel-art version: `build_items.py` skips a weapon that only exists as a 3D model in `assets/mechs/gear/`.
 
 | File in `tools/blender/` | Contents |

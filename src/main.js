@@ -9,6 +9,7 @@ import { Title, loadTitle } from './ui/title.js';
 import { Finale } from './ui/finale.js';
 import { openManual } from './ui/panels.js';
 import { setVolume, sfx } from './ui/sound.js';
+import { setMusic } from './ui/music.js';
 
 const SAVE = 'ark-pilots.run', PREFS = 'ark-pilots.settings', AWARD = 'ark-pilots.award'; // from the game's first name: a new one would lose everybody's saved run
 const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
@@ -16,7 +17,7 @@ const write = (key, v) => { try { v == null ? localStorage.removeItem(key) : loc
 
 const app = {
   run: null, screen: null,
-  settings: { volume: .5, speed: 1, still: matchMedia('(prefers-reduced-motion: reduce)').matches, ...read(PREFS) },
+  settings: { volume: .5, music: .5, speed: 1, still: matchMedia('(prefers-reduced-motion: reduce)').matches, ...read(PREFS) },
   get className() { return CLASSES[this.run.cls].name; },
   save() { write(SAVE, this.run); },
   saveSettings() { write(PREFS, this.settings); },
@@ -90,6 +91,7 @@ class Muster {
 addEventListener('resize', fit);
 fit();
 setVolume(app.settings.volume);
+setMusic(app.settings.music);
 Promise.all([loadArt(), loadTitle(), document.fonts.load('20px "Jersey 10"'), document.fonts.load('16px "Barlow Semi Condensed"')])
   .then(() => {
     document.getElementById('boot')?.remove(); app.title();

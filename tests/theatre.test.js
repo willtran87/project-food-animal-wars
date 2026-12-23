@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { Troupe } from '../src/ui/dance.js';
+import { TUNE, CHORDS, LOOP, bars, record } from '../src/ui/band.js';
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const missing = names => [...new Set(names)].filter(n => !existsSync(new URL(`../assets/title/${n}.webp`, import.meta.url)));
@@ -20,4 +22,46 @@ test('every sheet of the paper theatre has its picture', () => {
   const styled = [...read('theatre.css').matchAll(/assets\/title\/([a-z0-9-]+)\.webp/g)].map(m => m[1]);
   assert.ok(named.length > 4 && listed.length > 20 && styled.length > 5);
   assert.deepEqual(missing([...named, ...listed, ...styled, 'ration', 'pack', 'rose', 'carrots', 'posy']), []);
+});
+
+test('the pilots dance each in their own time', () => {
+  let seed = 7;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const ids = ['toast', 'berry', 'sushi', 'gecko', 'hare', 'boar', 'eel', 'somebody new'], troupe = new Troupe(ids, random), film = Array.from({ length: 3000 }, () => troupe.step()); // five minutes
+  const turns = film.slice(1).map((now, n) => now.filter((m, i) => m.way !== film[n][i].way).length);
+  assert.ok(Math.max(...turns) <= 1, 'two of them turn on the same step');
+  ids.forEach((id, i) => {
+    const left = film.filter(f => f[i].way < 0).length / film.length, turned = film.filter((f, n) => n && f[i].way !== film[n - 1][i].way).length;
+    assert.ok(left > .15 && left < .85, `${id} faces left ${Math.round(left * 100)}% of the time`);
+    assert.ok(turned > 40, `${id} turns only ${turned} times`);
+    assert.ok(film.every(f => Math.abs(f[i].x) < 20 && f[i].y <= 0 && f[i].y > -50 && Math.abs(f[i].turn) < 7), `${id} leaves its place`);
+  });
+  const still = film.filter(f => new Set(f.map(m => Math.round(m.clock * 2) % 4)).size === 1).length;
+  assert.ok(still < film.length * .02, 'they bounce together');
+});
+
+test('the tune of the title adds up', () => {
+  for (const part of TUNE) {
+    const chords = part.chords.split('|').map(c => c.trim().split(' ')), song = bars(part);
+    assert.equal(song.length, 8); assert.equal(chords.length, 8);
+    song.forEach((bar, n) => {
+      assert.equal(bar.reduce((sum, x) => sum + x.long, 0), 8, `${part.band}, bar ${n + 1} is not full`);
+      assert.ok(bar.every(x => x.note === null || (x.note >= 60 && x.note <= 84)));
+      assert.ok(chords[n].every(c => CHORDS[c]), `${part.band}, bar ${n + 1}: no such chord`);
+      const first = CHORDS[chords[n][0]].map(x => x % 12), sung = bar.filter(x => x.note !== null && x.long > 1).map(x => x.note % 12);
+      if (!chords[n][1]) assert.ok(!sung.length || sung.some(x => first.includes(x)), `${part.band}, bar ${n + 1}: no long note belongs to ${chords[n][0]}`);
+    });
+  }
+});
+
+test('the recording is clean and joins up at its ends', () => {
+  const { left, right, rate } = record(16000), n = left.length;
+  assert.ok(Math.abs(n / rate - LOOP) < .001);
+  for (const side of [left, right]) {
+    let peak = 0, power = 0, jump = 0;
+    for (let i = 0; i < n; i++) { peak = Math.max(peak, Math.abs(side[i])); power += side[i] ** 2; if (i) jump = Math.max(jump, Math.abs(side[i] - side[i - 1])); }
+    assert.ok(peak > .3 && peak < .95, `peak ${peak}`);
+    assert.ok(Math.sqrt(power / n) > .05, 'too quiet');
+    assert.ok(Math.abs(side[0] - side[n - 1]) <= jump, 'it clicks where the loop starts again');
+  }
 });

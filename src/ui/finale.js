@@ -123,7 +123,7 @@ export class Finale extends Show {
       ...this.bits.map(b => b.el), ...boards,
       h('h1', { 'aria-label': text }, ...this.letters),
       pilot.el, ...this.toss.map(f => f.el),
-      ...lost ? [] : halves, sheets.valance,
+      ...lost ? [] : halves, sheets.valance, this.lamps,
       h('div.playbill', h('div', h('h2', CLASSES[run.cls].name), h('p', words)), rounds(run)),
       h('div.tickets',
         more ? go('Keep fighting', 'One spare core comes back', () => { R.survive(run); app.next(); }) : go('New run', 'Pick a pilot', () => app.abandon()),

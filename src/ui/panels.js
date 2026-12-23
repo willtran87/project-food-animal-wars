@@ -6,6 +6,7 @@ import { GOLD, HEALTH, ODDS, SALE, SALVAGE, ROUNDS, TUNE_ROUNDS, CORE_ROUND } fr
 import { h, icon, rich, card, modal, showTip, hideTip, boxOf } from './dom.js';
 import { itemImg } from './art.js';
 import { audio, setVolume, sfx } from './sound.js';
+import { music, setMusic } from './music.js';
 
 const thumb = (id, max = 72) => {
   const s = shape(id);
@@ -73,15 +74,16 @@ export function openManual(cls) {
   };
   bar.append(...Object.keys(tabs).map(n => h('button', { role: 'tab', onclick: () => { sfx('click'); open(n); } }, n)));
   if (cls) bar.append(h('label.only', h('input', { type: 'checkbox', checked: true, onchange: e => { mine = e.target.checked ? cls : null; open(body.dataset.tab); } }), `Only what ${CLASSES[cls].name} can use`));
-  modal(h('div.manual', h('h2', 'Field manual'), bar, body), { wide: true });
+  modal(h('div.manual.paper', h('h2', 'Field manual'), bar, body), { wide: true });
   open('How to play');
 }
 
 export function openSettings(app) {
   const s = app.settings;
   let sure = false;
-  const shut = modal(h('div.settings', h('h2', 'Settings'),
-    h('label', h('span', 'Sound volume'), h('input', { type: 'range', min: 0, max: 100, value: audio.volume * 100, oninput: e => { setVolume(e.target.value / 100); s.volume = audio.volume; app.saveSettings(); }, onchange: () => sfx('drop') })),
+  const shut = modal(h('div.settings.paper', h('h2', 'Settings'),
+    h('label', h('span', 'Sound effects'), h('input', { type: 'range', min: 0, max: 100, value: audio.volume * 100, oninput: e => { setVolume(e.target.value / 100); s.volume = audio.volume; app.saveSettings(); }, onchange: () => sfx('drop') })),
+    h('label', h('span', 'Music'), h('input', { type: 'range', min: 0, max: 100, value: music.volume * 100, oninput: e => { setMusic(e.target.value / 100); s.music = music.volume; app.saveSettings(); } })),
     h('label', h('span', 'Reduce motion'), h('input', { type: 'checkbox', checked: s.still, onchange: e => { s.still = e.target.checked; app.saveSettings(); } })),
     h('div.acts',
       h('button.plain', { onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()) }, 'Toggle fullscreen'),

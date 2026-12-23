@@ -7,11 +7,13 @@ import { h, rich, modal } from './dom.js';
 import { itemImg, SKINS, tiled } from './art.js';
 import { openManual, openSettings } from './panels.js';
 import { sfx } from './sound.js';
-import { Show, Puppet, layer, unpack } from './theatre.js';
+import { Troupe } from './dance.js';
+import { playMusic, stopMusic } from './music.js';
+import { Crowd, Show, Puppet, layer, unpack } from './theatre.js';
 
 const NAME = 'Harvest Friends', LETTERS = [229, 327, 424, 516, 605, 686, 775, 896, 981, 1053, 1113, 1197, 1288, 1376]; // the middle of each letter
 const LAYERS = ['rays', 'sun', 'clouds', 'cloud1', 'cloud2', 'far', 'mid', 'near', 'floor', 'ribbon', 'drape-l', 'drape-r', 'panel', 'valance'];
-const PAPER = ['puff', 'tag', 'tag-on', 'foot', 'go', 'stub', 'bill', 'page', 'slip', 'slip-on'];
+const PAPER = ['puff', 'tag', 'tag-on', 'foot', 'go', 'stub', 'bill', 'page', 'slip', 'slip-on', 'flame', 'curl', 'gas', 'flake', 'wave', 'note', 'drop', 'bolt', 'burst', 'zeppelin', 'gull'];
 const FLOOR = 648, ROOM = [92, 1508]; // where the pilots stand, and how much of the stage is theirs
 
 /** Everything is loaded before the curtain opens. A missing picture leaves a gap, not a dead game. */
@@ -36,6 +38,7 @@ export class Title extends Show {
   mount() {
     const { app, saved } = this, still = app.settings.still;
     this.pups = Object.keys(CLASSES).filter(id => SKINS[id]).map(id => new Puppet(id)); // a pilot without pictures can't go on stage yet
+    this.troupe = new Troupe(this.pups.map(p => p.id));
     this.letters = [...NAME.toLowerCase().replace(' ', '')].map((c, i) => {
       const el = layer(`letter-${c}`, 'p-letter');
       el.style.cssText = `left:${LETTERS[i] - 80}px;--i:${i}`;
@@ -44,14 +47,20 @@ export class Title extends Show {
     this.ribbon = layer('ribbon');
     const scene = this.harbour(), { sheets } = this;
 
+    this.beams = [h('i.p-beam'), h('i.p-beam.right')];
+    this.pool = h('i.p-pool.day');
     this.bill = h('div.playbill', { 'aria-hidden': 'true' });
+    const cast = this.cast(), spot = this.pups.map(p => parseFloat(p.btn.style.left) + 120);
+    this.crowd = new Crowd(spot.slice(1).map((x, i) => (x + spot[i]) / 2));
     const el = h(`div.screen.theatre.title${still ? '.still' : opened ? '' : '.opening'}`,
-      scene,
+      scene, this.crowd.el,
       layer('floor'),
       sheets['drape-l'], sheets['drape-r'],
+      ...this.beams,
       h('h1', { 'aria-label': 'Harvest Friends: The Food Wars' }, ...this.letters, this.ribbon), // the sign is wider than the opening, so it hangs in front of the curtain
-      h('div.cast', ...this.cast()),
-      layer('panel', 'left'), layer('panel', 'right'), sheets.valance,
+      this.pool,
+      h('div.cast', ...cast),
+      layer('panel', 'left'), layer('panel', 'right'), sheets.valance, this.lamps,
       this.bill,
       h('div.tickets',
         saved ? h('button.cut-ticket', { onclick: () => { sfx('click'); app.resume(saved); } }, h('b', 'Continue'), h('span', `${CLASSES[saved.cls].name}, round ${saved.round}`))
@@ -59,8 +68,11 @@ export class Title extends Show {
         h('button.cut-stub', { onclick: () => openManual() }, 'Field manual'), h('button.cut-stub', { onclick: () => openSettings(app) }, 'Settings')));
     this.choose(this.pups.find(p => p.id === saved?.cls) || this.pups[0]);
     this.raise(el, 2600);
+    setTimeout(() => this.pups.forEach(p => p.warmUp().catch(() => {})), opened ? 300 : 3600); // without those pictures they dance facing right
     opened = true;
+    playMusic();
   }
+  unmount() { stopMusic(); super.unmount(); }
 
   /** The pilots side by side with equal gaps, smaller once they no longer fit. */
   cast() {
@@ -69,13 +81,21 @@ export class Title extends Show {
     let x = ROOM[0];
     return this.pups.map((p, i) => {
       const w = (p.box.x1 - p.box.x0) * k, mid = Math.max(ROOM[0] + 90, Math.min(ROOM[1] - 90, x + w / 2)), [food, animal] = CLASSES[p.id].name.split(' ');
-      p.el.style.cssText = `width:${FRAME * k}px;left:${x - p.box.x0 * k - mid + 120}px;top:${FLOOR - 390 - p.box.y1 * k}px`;
+      const stick = p.dress(FRAME * k, x - p.box.x0 * k - mid + 120, FLOOR - 390 - p.box.y1 * k);
       x += w + gap;
-      const meet = () => { if (this.star !== p) { this.choose(p); p.act(); } };
+      const meet = () => { if (this.star !== p) { this.choose(p); p.act(); this.troupe.strike(i); } };
       return p.btn = h('button.puppet', { style: `left:${mid - 120}px;--far:${Math.abs(i - (n - 1) / 2)}`, 'aria-label': `${CLASSES[p.id].name}. ${CLASSES[p.id].blurb}`,
         onpointerenter: meet, onfocus: meet, onclick: () => { sfx('click'); this.start(p.id); } },
-      h('i.base'), p.el, h('span.nametag', h('small', food), animal));
+      h('i.base'), stick, h('span.nametag', h('small', food), animal));
     });
+  }
+
+  /** The two lamps turn to the chosen pilot. */
+  follow(now) {
+    const to = parseFloat(this.star.btn.style.left) + 120;
+    this.lit = now || this.lit == null ? to : Math.abs(to - this.lit) < 2 ? to : this.lit + (to - this.lit) * .45;
+    this.beams.forEach((el, i) => { const x = i ? 1290 : 310, d = this.lit - x; el.style.transform = `rotate(${(-Math.atan2(d, 590) * 180 / Math.PI).toFixed(2)}deg) scaleY(${(Math.hypot(d, 590) / 590).toFixed(3)})`; });
+    this.pool.style.transform = `translateX(${(this.lit - 800).toFixed(1)}px)`;
   }
 
   /** Put a pilot on the bill. */
@@ -83,25 +103,32 @@ export class Title extends Show {
     this.star = p;
     this.pups.forEach(q => q.btn.classList.toggle('on', q === p));
     const c = CLASSES[p.id];
-    this.bill.replaceChildren(h('div', h('h2', c.name), h('p', c.blurb)), h('div.starts', h('h3', `${c.packs.length} starting packs`), h('div', ...c.packs.map(([[id]]) => itemImg(id, 0, 23)))));
+    this.bill.replaceChildren(h('div', h('h2', c.name), h('p', c.blurb)), h('div.starts', h('h3', `${c.packs.length} starting packs`), h('div', ...c.packs.map(([[id]]) => h('span', itemImg(id, 0, 64 / Math.max(shape(id).w, shape(id).h)))))));
+    if (this.el && !this.app.settings.still) this.bill.animate([{ transform: 'scaleX(.06) rotate(-1deg)' }, { transform: 'scaleX(.7) rotate(-.6deg)' }, { transform: 'scaleX(1.02) rotate(.4deg)' }, { transform: 'none' }], { duration: 300, easing: 'steps(3)' }); // turned over
   }
 
   step(t) {
-    this.pups.forEach(p => p.step(t));
-    this.swing(this.letters, t);
+    const n = this.beat = (this.beat ?? -1) + 1;
+    this.troupe.step().forEach((move, i) => this.pups[i].step(n, move));
+    this.pups[n % this.pups.length].study();
+    this.crowd.step();
+    this.swing(this.letters, t, i => this.troupe.push(i, this.letters.length));
+    this.follow();
     this.ribbon.style.rotate = `${(.5 * Math.sin(t * .9)).toFixed(2)}deg`;
     this.drift(t);
   }
   rest() {
-    this.pups.forEach(p => p.show('idle0'));
-    for (const el of [...this.letters, this.ribbon]) el.style.rotate = '';
+    this.pups.forEach(p => p.pause());
+    this.crowd.clear();
+    this.follow(true);
+    for (const el of [...this.letters, this.ribbon]) el.style.rotate = el.style.translate = '';
     this.calm();
   }
 
   start(cls) {
     const { app, saved } = this, seed = parseInt(new URLSearchParams(location.search).get('seed'), 16) || undefined;
     const going = saved && ['shop', 'fight', 'next'].includes(saved.phase);
-    const shut = modal(h('div.choose', h('h2', `${CLASSES[cls].name}: choose a starting pack`),
+    const shut = modal(h('div.choose.paper', h('h2', `${CLASSES[cls].name}: choose a starting pack`),
       h('p', going ? `This replaces your saved ${CLASSES[saved.cls].name} run in round ${saved.round}.` : 'The rack with the gold outline is what your mech wears its weapons from. It stays with you for the whole run.'),
       h('div.duo.trio', ...CLASSES[cls].packs.map((pack, k) => h('button.core', { onclick: () => { sfx('click'); shut(); app.begin(cls, seed, k); } }, spread(pack), h('h3', ITEMS[pack[0][0]].name),
         h('div.text', ...pack.length < 2 ? [h('p', 'One of the other two starting racks, more racks around it and gear, all by chance. Everything lands ready to fight.')] : [

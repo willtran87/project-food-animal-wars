@@ -717,6 +717,163 @@ def posy():
     strip((784, 104), (816, 104), 7, .30, 'red', .03, .2)
 
 
+# ------------------------------------------------------------------ what the pilots give off, and what flies: several cuts side by side, shown in turn
+def bend(a, c, b, n=7):
+    """From a to b, pulled towards c."""
+    return [((1 - t) ** 2 * a[0] + 2 * t * (1 - t) * c[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * c[1] + t * t * b[1]) for t in (i / n for i in range(n))]
+
+
+def blaze(x, y, w, h, tips, z, m, grow=0):
+    """A flame with some tongues, each (across, up) as a part of its size."""
+    q = lambda p: (x + p[0] * w, y - p[1] * h)
+    pts = bend((-.20, 0), (-.56, .06), (-.46, .30)) + bend((-.46, .30), (-.42, .46), tips[0])
+    for (ax, ay), (bx, by) in zip(tips, tips[1:]):
+        low = ((ax + bx) / 2 + (.05 if ay < by else -.05), min(ay, by) * .56)
+        pts += bend((ax, ay), (ax * .55 + low[0] * .45, low[1] * 1.2), low, 5) + bend(low, (bx * .55 + low[0] * .45, low[1] * 1.2), (bx, by), 5)
+    pts += bend(tips[-1], (.42, .46), (.46, .30)) + bend((.46, .30), (.56, .06), (.20, 0)) + [(.20, 0)]
+    pts = [q(p) for p in pts]
+    card(wider(pts, grow) if grow else pts, z, m, .035, 0)
+
+
+TONGUES = (((-.30, .66), (.04, 1), (.33, .60)), ((-.34, .52), (-.06, .90), (.28, .82)), ((-.26, .80), (.10, .94), (.36, .48)))
+
+
+def flame():
+    for i, tips in enumerate(TONGUES):
+        x, y = 800 + (i - 1) * 100, 118
+        blaze(x, y, 62, 96, tips, 0, 'cream', 5)
+        blaze(x, y, 62, 96, tips, .05, 'red')
+        blaze(x + 1, y - 2, 47, 72, TONGUES[(i + 1) % 3], .10, 'orange')
+        blaze(x, y - 3, 31, 48, TONGUES[(i + 2) % 3], .15, 'butter')
+        blaze(x, y - 4, 15, 25, ((-.05, .9), (.2, 1)), .20, 'cream')
+
+
+def curl():
+    """Steam: a strip that winds upwards."""
+    for i in range(3):
+        x0, wave = 800 + (i - 1) * 60, i * 2.1
+        mid = [(x0 + (4 + 13 * u) * math.sin(u * 5.6 + wave) - 4 * math.sin(wave), 104 - 96 * u) for u in (k / 26 for k in range(27))]
+        for grow, z, m in ((3.2, 0, 'teal0'), (0, .05, 'cream')):
+            side = [[], []]
+            for k, (x, y) in enumerate(mid):
+                (ax, ay), (bx, by) = mid[max(0, k - 1)], mid[min(26, k + 1)]
+                d, w = math.hypot(bx - ax, by - ay), 1.2 + 4.9 * math.sin(math.pi * min(1, .12 + k / 26 * .88)) ** .8 + grow * .5
+                for s in (0, 1):
+                    side[s].append((x + (1 - 2 * s) * (by - ay) / d * w, y - (1 - 2 * s) * (bx - ax) / d * w))
+            card(side[0] + side[1][::-1], z, m, .035, 0)
+
+
+def gas():
+    """A bubble from the boar's still."""
+    card(lobes(800, 40, 25, 22, 8, 15, .2), 0, 'leaf', amp=0)
+    card(lobes(798, 37, 17, 14, 7, 16, .2), .05, 'teal4', .02, 0)
+    disc(791, 32, 5, .08, 'cream', .02, 14)
+
+
+def flake():
+    def star(k):
+        pts = []
+        for i in range(6):
+            for q, a in ((.22, -30), (.30, -13), (.66, -23), (.72, -13), (.46, -7), (1, -6), (1, 6), (.46, 7), (.72, 13), (.66, 23), (.30, 13)):
+                b = math.radians(i * 60 + a - 90)
+                pts.append((800 + k * q * math.cos(b), 30 + k * q * math.sin(b)))
+        return pts
+    card(wider(star(22), 2.2), 0, 'teal3', .03, 0)
+    card(star(22), .04, 'cream', .03, 0)
+
+
+def wave():
+    """Radio waves: one, two and three arcs."""
+    for i in range(3):
+        x, y = 800 + (i - 1) * 90, 76
+        for j, m in enumerate(('butter', 'orange', 'red')[:i + 1]):
+            a, b = 15 + j * 17, 23 + j * 17
+            arc = lambda q, way: [(x + q * math.cos(math.radians(d)), y - q * math.sin(math.radians(d))) for d in range(42, 139, 8)][::way]
+            card(wider(arc(a, 1) + arc(b, -1), 2), 0, 'cream', .03, 0)
+            card(arc(a, 1) + arc(b, -1), .04, m, .03, 0)
+
+
+def drop():
+    pts = [(800 + 9.5 * math.cos(a), 30 + 9.5 * math.sin(a)) for a in (math.radians(d) for d in range(-28, 209, 12))] + [(800, 8)]
+    card(wider(pts, 2.4), 0, 'creamD', .03, 0)
+    card(pts, .04, 'butter', .04, 0)
+    disc(796, 29, 2.6, .07, 'cream', .01, 10)
+
+
+def bolt():
+    """Sparks for a pilot that runs on current."""
+    for i in range(3):
+        x, r = 800 + (i - 1) * 80, random.Random(90 + i)
+        mid = [(x + (-1) ** (k + i) * r.uniform(7, 15) * (0 if k in (0, 5) else 1), 8 + k * 17) for k in range(6)]
+        pts = [(px - 1 - 1.5 * k, py) for k, (px, py) in enumerate(mid)] + [(px + 1 + 1.5 * k, py + 3) for k, (px, py) in enumerate(mid)][::-1]
+        card(wider(pts, 3), 0, 'orange', .03, 0)
+        card(pts, .04, 'butter', .03, 0)
+
+
+def burst():
+    """The flash when a coil lets go."""
+    for i in range(2):
+        x, r = 750 + i * 100, random.Random(140 + i)
+        rim = [(math.tau * (k + .5 * i) / 18, (r.uniform(34, 43) if k % 2 == 0 else r.uniform(17, 22))) for k in range(18)]
+        for j, (m, f) in enumerate((('orange', 1), ('butter', .8), ('cream', .5))):
+            card([(x + f * q * math.cos(a), 50 + f * q * math.sin(a)) for a, q in rim], .045 * j, m, .03, 0)
+
+
+def note():
+    """Music: a single note, a pair, and a single one in another colour."""
+    for i, m in enumerate(('red', 'teal2', 'orange')):
+        x, y = 800 + (i - 1) * 60, 56
+        def head(cx, cy, k=1.0):
+            return [(cx + k * (9.5 * math.cos(a) * .94 + 6.6 * math.sin(a) * .34), cy + k * (6.6 * math.sin(a) * .94 - 9.5 * math.cos(a) * .34)) for a in (math.tau * j / 22 for j in range(22))]
+        if i == 1:
+            parts = [head(x - 13, y), head(x + 15, y - 4), [(x - 7, y - 2), (x - 7, y - 40), (x + 24, y - 46), (x + 24, y - 6), (x + 20, y - 5), (x + 20, y - 34), (x - 3, y - 29), (x - 3, y - 1)]]
+        else:
+            parts = [head(x - 5, y), [(x + 1, y - 2), (x + 1, y - 46), (x + 6, y - 46), (x + 18, y - 32), (x + 17, y - 19), (x + 5, y - 32), (x + 5, y)]]
+        for j, q in enumerate(parts):
+            card(wider(q, 3), .004 * j, 'cream', .03, 0)
+        for j, q in enumerate(parts):
+            card(q, .06 + .006 * j, m, .03, 0)
+
+
+def zeppelin():
+    """A sausage that flies: two cuts, with the propeller upright and on its side."""
+    for i in range(2):
+        x, y = 800 + (i - .5) * 290, 172
+        body = lambda k: [(x + (100 * k + 0) * math.copysign(abs(math.cos(a)) ** .72, math.cos(a)), y + 36 * k * math.sin(a) + 5 * math.cos(a) ** 2) for a in (math.tau * j / 44 for j in range(44))]
+        for dy in (-1, 1):  # tail fins
+            card([(x - 82, y + dy * 6), (x - 122, y + dy * 40), (x - 136, y + dy * 38), (x - 126, y + dy * 4)], -.05, 'teal2', .04, .5)
+        for dy in (-9, 0, 9):  # a fork for a rudder
+            strip((x - 118, y + dy * .8), (x - 142, y + dy), 4.5, -.09, 'creamD', .03, 0)
+        for tx in (-58, 62):
+            thread([(x + tx, y - 30), (x + tx * 1.03, y - 100), (x + tx * 1.05, -20)], -.02, 1.3)
+        card(body(1), 0, 'rust', .08, .5)
+        card([(px, py - 5) for px, py in body(.83)], .06, 'orange', .03, .5)
+        for gx in (-52, -20, 12, 44):  # marks of the grill
+            strip((x + gx - 9, y + 21), (x + gx + 11, y - 25), 6, .10, 'redD', .02, .4)
+        disc(x + 102, y + 5, 11, .05, 'gold', .05, 20)
+        slab(x - 26, y + 35, x + 34, y + 57, -.03, 'teal1', .06, .6)
+        for wx in (-15, 3, 21):
+            slab(x + wx - 5, y + 41, x + wx + 5, y + 50, .03, 'butter', .02, .3)
+        for sx in (-18, 26):
+            strip((x + sx, y + 24), (x + sx, y + 38), 3, .02, 'ink', .02, 0)
+        a = (3, 25) if i else (3, 8)
+        disc(x - 38, y + 47, a[0] * 1.6, .06, 'ink', .03, 12)
+        card([(x - 38 - a[0], y + 47 - a[1]), (x - 38 + a[0], y + 47 - a[1]), (x - 38 + a[0], y + 47 + a[1]), (x - 38 - a[0], y + 47 + a[1])], .02, 'cream', .02, 0)
+
+
+def gull():
+    """A gull on a thread: wings up, level and down."""
+    for i, lift in enumerate((-34, -8, 22)):
+        x, y = 800 + (i - 1) * 110, 62
+        thread([(x, y - 6), (x, -20)], -.06, 1)
+        card([(x - 4, y - 4), (x - 24, y + lift * .55 - 4), (x - 46, y + lift + 3), (x - 27, y + lift * .55 + 7), (x - 2, y + 9)], -.03, 'creamD', .03, 0)
+        card([(x - 29, y + 3), (x - 12, y - 6), (x + 10, y - 8), (x + 20, y - 11), (x + 28, y - 7), (x + 24, y), (x + 10, y + 7), (x - 10, y + 8)], .02, 'cream', .04, 0)
+        card([(x + 26, y - 9), (x + 39, y - 3), (x + 26, y - 2)], 0, 'orange', .03, 0)
+        disc(x + 21, y - 6, 1.9, .06, 'ink', .01, 8)
+        card([(x - 6, y - 3), (x - 14, y + lift * .6 - 5), (x - 30, y + lift + 1), (x - 10, y + lift * .5 + 9), (x + 8, y + 2)], .07, 'teal5', .03, 0)
+        card([(x - 28, y + 1), (x - 42, y - 3), (x - 38, y + 3), (x - 43, y + 8), (x - 27, y + 6)], 0, 'teal3', .03, 0)
+
+
 def foot():
     """The folded strip that a pilot is glued to."""
     card([(706, 22), (724, 6), (876, 6), (894, 22)], 0, 'kraftL', .04, .6)
@@ -735,11 +892,14 @@ LAYERS = {
     'ribbon': (ribbon, (440, 0, 1160, 116), 11, 1), 'cloud1': (cloud(3), (670, 0, 940, 312), 10, 1), 'cloud2': (cloud(8, 'teal5', 'teal3'), (670, 0, 940, 312), 10, 1),
     'puff': (puff, (755, 5, 845, 95), 6, 1),
     'tag': (tag('cream', 'teal2'), (700, 0, 900, 92), 7, 1), 'tag-on': (tag('butter', 'red'), (700, 0, 900, 92), 7, 1),
-    'go': (ticket(430, 88, 'amber', 'redD'), (570, -6, 1030, 106), 9, 1), 'stub': (ticket(206, 60, 'teal3', 'cream', 7), (686, -6, 914, 76), 7, 1),
+    'go': (ticket(430, 88, 'amber', 'redD'), (570, -6, 1030, 106), 9, 1), 'stub': (ticket(206, 60, 'teal3', 'cream', 7), (686, -6, 914, 76), 7, 1), 'stop': (ticket(206, 60, 'rust', 'cream', 7), (686, -6, 914, 76), 7, 1),
     'bill': (bill, (340, -10, 1260, 166), 9, 1), 'page': (page, (590, -4, 1014, 326), 12, 1),
     'slip': (slip('creamD', 'teal2'), (640, -4, 966, 270), 6, 1), 'slip-on': (slip('butter', 'red'), (640, -4, 966, 270), 6, 1),
     'foot': (foot, (690, 0, 910, 42), 5, 1),
     'ration': (hung('cream', 'cream', 'red'), (580, 0, 1030, 568), 12, 1), 'pack': (hung('kraft', 'teal0', 'butter'), (580, 0, 1030, 568), 12, 1),
+    'flame': (flame, (650, 0, 950, 130), 4, 1), 'curl': (curl, (710, 0, 890, 114), 3, 0), 'gas': (gas, (762, 5, 838, 77), 4, 1), 'flake': (flake, (772, 2, 830, 60), 3, 0),
+    'burst': (burst, (700, 0, 900, 100), 2, 0), 'note': (note, (710, 0, 890, 74), 3, 0), 'wave': (wave, (665, 0, 935, 84), 3, 0), 'drop': (drop, (782, 0, 820, 48), 3, 0), 'bolt': (bolt, (680, 0, 920, 104), 3, 0),
+    'zeppelin': (zeppelin, (510, 0, 1090, 244), 8, 1), 'gull': (gull, (635, 0, 965, 100), 5, 1),
     'rose': (rose, (740, 0, 870, 150), 6, 1), 'carrots': (carrots, (740, 0, 870, 150), 6, 1), 'posy': (posy, (735, 0, 865, 150), 6, 1),
 }
 
