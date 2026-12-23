@@ -201,7 +201,11 @@ export class Battle {
   }
   float(p, text, color, size, ic = null, life = .9) {
     if (this.floats.length > 46) this.floats.shift();
-    this.floats.push({ x: p.x + (Math.random() - .5) * 44, y: p.y - 40 + (Math.random() - .5) * 24, text, color, size, ic, t: 0, life });
+    const wide = (text.length * .5 + (ic ? 1 : 0)) * size, out = p.x < 800 ? -1 : 1;
+    let x = p.x + (Math.random() - .5) * 44, y = p.y - 40 + (Math.random() - .5) * 24;
+    // numbers that come up together step aside and down, so that a 5 and a 7 don't read as 57
+    for (const f of this.floats) if (f.t < .2 && Math.abs(f.y - y) < (f.size + size) * .4 && Math.abs(f.x - x) < (f.wide + wide) / 2 + 12) { x = f.x + out * ((f.wide + wide) / 2 + 14); y = f.y + size * .55; }
+    this.floats.push({ x, y, wide, text, color, size, ic, t: 0, life });
   }
   spray(p, color, n) {
     if (this.app.settings.still) return;

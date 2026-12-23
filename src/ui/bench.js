@@ -285,7 +285,7 @@ export class Bench {
   star(x, y, on) { return h(`div.star${on ? '.on' : ''}`, { style: `left:${x * C}px;top:${y * C}px` }, icon('star')); }
   showStars(it) {
     if (isBag(it)) return;
-    this.marks.replaceChildren(...starLinks(this.run.items, it).map(l => this.star(l.x, l.y, l.item)));
+    this.marks.replaceChildren(...starLinks(this.run.items, it).map(l => this.star(l.x, l.y, l.lit)));
   }
 
   showDrop() {
@@ -314,7 +314,7 @@ export class Bench {
         d.target = spot;
         if (!bag) {
           const all = [...others.filter(o => !t.hits.includes(o)), next];
-          for (const l of starLinks(all, next)) out.push(this.star(l.x, l.y, l.item));
+          for (const l of starLinks(all, next)) out.push(this.star(l.x, l.y, l.lit));
           for (const o of all) if (o !== next && !isBag(o)) for (const l of starLinks(all, o)) if (l.item === next) out.push(this.star(l.x, l.y, true), h('div.linked', { style: this.rect(o) }));
         }
       }

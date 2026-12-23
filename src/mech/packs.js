@@ -44,14 +44,14 @@ export const PACKS = {
   ] },
   frost: { frame: 'sushi', name: 'Cryo cannon and saber', gear: [
     ['bento', 3, 2, 0], ['bento', 3, 4, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 6, 2, 0], ['crate', 6, 4, 0], ['crate', 3, 0, 0],
-    ['bandolier', 5, 1, 0], ['cryo', 5, 1, 0], ['swordfish', 1, 2, 3], ['miso', 3, 0, 0], ['whetstone', 3, 3, 2], ['urchin', 5, 4, 0], ['sprig', 1, 4, 1],
-    ['wishbone', 7, 2, 0], ['hardtack', 1, 5, 2], ['mitts', 6, 2, 3], ['mitts', 4, 3, 0], ['wasabi', 1, 3, 0], ['coil', 6, 4, 1],
+    ['bandolier', 5, 1, 0], ['cryo', 5, 1, 0], ['swordfish', 1, 2, 3], ['miso', 3, 0, 0], ['whetstone', 3, 3, 2], ['urchin', 1, 5, 0], ['sprig', 1, 4, 1],
+    ['wishbone', 7, 2, 0], ['hardtack', 5, 4, 2], ['mitts', 6, 2, 3], ['mitts', 4, 3, 0], ['wasabi', 1, 3, 0], ['coil', 6, 4, 1],
   ] },
   hatch: { frame: 'sushi', name: 'Cryo cannon and shield', gear: [
     ['bento', 3, 2, 0], ['bento', 3, 4, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 6, 2, 0], ['crate', 6, 4, 0], ['crate', 3, 0, 0],
-    ['bandolier', 5, 1, 0], ['cryo', 5, 1, 0], ['buckler', 3, 1, 1], ['wasabi', 1, 4, 2], ['roe', 7, 4, 0], ['hardtack', 5, 4, 0], ['mitts', 6, 2, 0],
+    ['bandolier', 5, 1, 0], ['cryo', 5, 1, 0], ['buckler', 3, 1, 1], ['wasabi', 1, 4, 2], ['roe', 7, 3, 0], ['hardtack', 5, 4, 0], ['mitts', 6, 2, 0],
     ['miso', 1, 2, 0], ['roe', 6, 4, 3], ['whetstone', 5, 5, 1], ['battery', 3, 3, 3], ['battery', 6, 5, 1], ['mitts', 5, 3, 2], ['peaches', 1, 5, 1],
-    ['wishbone', 3, 4, 0], ['urchin', 7, 3, 0], ['marrow', 3, 0, 1],
+    ['wishbone', 3, 4, 0], ['urchin', 7, 4, 0], ['marrow', 3, 0, 1],
   ] },
   rockets: { frame: 'sushi', name: 'Saber and shield', gear: [
     ['bento', 3, 2, 0], ['bento', 3, 4, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 6, 2, 0], ['crate', 6, 4, 0], ['crate', 3, 0, 0],
@@ -60,8 +60,8 @@ export const PACKS = {
   ] },
   broadside: { frame: 'sushi', name: 'Cannon and saber', gear: [
     ['bento', 3, 2, 0], ['bento', 3, 4, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 6, 2, 0], ['crate', 6, 4, 0], ['crate', 3, 0, 0],
-    ['bandolier', 5, 1, 0], ['cannon', 4, 0, 3], ['swordfish', 3, 0, 0], ['urchin', 4, 4, 1], ['colander', 1, 2, 0], ['peaches', 2, 4, 0], ['wishbone', 1, 4, 0],
-    ['roe', 6, 5, 3], ['kiln', 1, 3, 1], ['mitts', 4, 5, 2], ['whetstone', 4, 3, 1], ['hotsauce', 3, 4, 2], ['sprig', 7, 5, 0],
+    ['bandolier', 5, 1, 0], ['cannon', 4, 0, 3], ['swordfish', 3, 0, 0], ['urchin', 7, 5, 1], ['colander', 1, 2, 0], ['peaches', 2, 4, 0], ['wishbone', 1, 4, 0],
+    ['roe', 6, 5, 3], ['kiln', 1, 3, 1], ['mitts', 4, 5, 2], ['whetstone', 4, 3, 1], ['hotsauce', 3, 4, 2], ['sprig', 4, 4, 0],
   ] },
 };
 

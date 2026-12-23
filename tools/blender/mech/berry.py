@@ -493,8 +493,21 @@ def octo(w, h, c, y, z=0):
     return [(a, y, z + b) for a, b in ((-w + c, -h), (w - c, -h), (w, -h + c), (w, h - c), (w - c, h), (-w + c, h), (-w, h - c), (-w, -h + c))]
 
 
-def blaster():
-    """Long juice rifle: a berry cluster feeds a glowing core that shows between stepped armour blocks."""
+def cluster(c):
+    """What feeds the plain rifle."""
+    blackberry(c, (.25, .5, .25), 40, 41, (0, 0, 1), -.75)
+
+
+def runner():
+    """A bramble that has grown along the underside of the barrel."""
+    n = 26
+    bramble([((.3 - .06 * i / n) * math.cos(i * .5 + 3.6), -1.5 - i * .11, .5 + (.34 - .06 * i / n) * math.sin(i * .5 + 3.6)) for i in range(n)], .045, .02, 14, 13, .2)
+    leaf((-.24, -1.7, .3), (-.62, -2.05, .1), (-.4, 0, 1), .4, 14)
+
+
+def blaster(main='plate', second='plum', glow='juice', feed=cluster, growth=runner):
+    """Long juice rifle: a berry cluster feeds a glowing core that shows between stepped armour blocks.
+    main and second: its paint. feed models what sits in the cradle on top, growth what has taken hold of the barrel."""
     # grip and guard
     hull([(x, y, z) for x in (-.07, .07) for y, z in ((-.1, .3), (.12, .3), (.2, -.32), (.02, -.36))], 'rubber', .02)
     tube([(0, -.12, .02), (0, -.34, -.02), (0, -.42, .12), (0, -.4, .26)], .025, 'gun', 7)
@@ -502,36 +515,36 @@ def blaster():
     loft([octo(.2, .24, .08, 1.0, .5), octo(.25, .3, .1, .82, .5), octo(.25, .3, .1, -1.0, .5), octo(.2, .24, .08, -1.16, .5)], 'dark', .02, 2, trim='gun')
     for s in (-1, 1):
         with at(s * .25, -.1, .5, rz=90 * s):
-            slab([(-.8, -.18), (.5, -.22), (.86, .02), (.6, .22), (-.6, .2)], .09, 'plate' if s > 0 else 'plum', .04, .015, 2, seg=1)
+            slab([(-.8, -.18), (.5, -.22), (.86, .02), (.6, .22), (-.6, .2)], .09, main if s > 0 else second, .04, .015, 2, seg=1)
         with at(s * .27, .62, .52, rz=90 * s):
             window(.34, .16)
     # stock
     for z in (.36, .64):
         tube([(0, .9, z), (0, 2.0, z - .1)], .06, 'gun', 10, straight=True)
-    hull([(x, y, z) for x in (-.11, .11) for y, z in ((1.75, .78), (2.12, .82), (2.2, .1), (2.05, -.02), (1.8, .3))], 'plate', .03, 1)
+    hull([(x, y, z) for x in (-.11, .11) for y, z in ((1.75, .78), (2.12, .82), (2.2, .1), (2.05, -.02), (1.8, .3))], main, .03, 1)
     # the cluster that feeds it, in a clawed cradle on top
     hull([(x, y, z) for x in (-.18, .18) for y, z in ((.85, .78), (-.6, .78), (.7, .9), (-.45, .9))], 'gun', .02, 1)
     c = V((0, .12, 1.12))
-    blackberry(c, (.25, .5, .25), 40, 41, (0, 0, 1), -.75)
+    feed(c)
     for y in (-.3, .12, .52):
         for s in (-1, 1):
             strap([(s * .16, y, .86), (s * .32, y, 1.02), (s * .29, y, 1.26), (s * .08, y, 1.42)], .08, .04, 'blade', lambda p: V((p[0], 0, p[2] - 1.1)), .15)
-    tube([(0, -.38, 1.1), (0, -.75, 1.12), (0, -1.0, .92), (0, -1.1, .72)], .1, 'juice', 12)
+    tube([(0, -.38, 1.1), (0, -.75, 1.12), (0, -1.0, .92), (0, -1.1, .72)], .1, glow, 12)
     for y, z in ((-.52, 1.12), (-.92, 1.0)):
         cyl(0, y, z, .13, .1, 'gun', 'y', .012, 16)
     # core and barrel blocks: upper and lower jaws stepped down towards the muzzle
-    tube([(0, -1.1, .5), (0, -4.7, .5)], .1, 'juice', 14, straight=True)
+    tube([(0, -1.1, .5), (0, -4.7, .5)], .1, glow, 14, straight=True)
     cyl(0, -3.1, .5, .055, 4.6, 'gun', 'y', .01, 14)
     blocks = [(-1.2, -2.05, .24, .2), (-2.12, -2.9, .22, .185), (-2.97, -3.7, .2, .165), (-3.77, -4.45, .175, .145)]
     for i, (y0, y1, w, h) in enumerate(blocks):
         for s in (1, -1):
             o = [(-w, .1), (w, .1), (w, .1 + h * .6), (w * .55, .1 + h), (-w * .55, .1 + h), (-w, .1 + h * .6)]
-            m = 'plate' if (i + (s < 0)) % 2 == 0 else 'dark'
+            m = main if (i + (s < 0)) % 2 == 0 else 'dark'
             loft([[(a * k, y, .5 + s * (.02 + b * k)) for a, b in o] for y, k in ((y0, .9), (y0 - .08, 1), (y1 + .16, 1), (y1, .8))], m, .015, 2 if m == 'dark' else 1, trim='gun')
         for y in (y0 - .03, y1 + .03):
             loft([octo(w * .8, w * .8, w * .25, y + d, .5) for d in (.035, -.035)], 'gun', .01)
         for s in (-1, 1):
-            box(s * w * .92, (y0 + y1) / 2, .5, .05, (y0 - y1) * .3, .2, 'plum' if i % 2 else 'dark', .012)
+            box(s * w * .92, (y0 + y1) / 2, .5, .05, (y0 - y1) * .3, .2, second if i % 2 else 'dark', .012)
     for s in (-1, 1):
         with at(s * .2, -3.35, .5 + .2, rz=90 * s):
             stripes([(-.2, -.06), (.2, -.06), (.14, .07), (-.26, .07)], .02)
@@ -550,12 +563,10 @@ def blaster():
             box(s * .185, -4.62 - i * .14, .5, .03, .07, .2, 'gap', 0)
     shard((0, -4.2, .74), (0, -5.75, .66), (0, 0, 1), .13, .08, 'blade', .0, .3, .6, bolts=0)
     shard((0, -4.2, .26), (0, -5.55, .33), (0, 0, -1), .12, .08, 'blade', .0, .3, .6, bolts=0)
-    # lines, and a bramble that has grown along the underside
+    # lines, and what has grown along the underside
     cord([(.12, .4, .22), (.2, -.2, .02), (.16, -.9, .06), (.1, -1.3, .28)], .06, 1)
     loom([(-.12, .3, .22), (-.24, -.5, .06), (-.18, -1.25, .1), (-.1, -1.7, .24)], .03, 3, 'rubber')
-    n = 26
-    bramble([((.3 - .06 * i / n) * math.cos(i * .5 + 3.6), -1.5 - i * .11, .5 + (.34 - .06 * i / n) * math.sin(i * .5 + 3.6)) for i in range(n)], .045, .02, 14, 13, .2)
-    leaf((-.24, -1.7, .3), (-.62, -2.05, .1), (-.4, 0, 1), .4, 14)
+    growth()
 
 
 def thornblade():

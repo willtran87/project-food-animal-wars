@@ -118,8 +118,8 @@ def drill_sleeve():
         hose([(s * .5, .95, -1.0), (s * .62, .1, -1.3), (s * .5, -1.25, -1.05)], .1, bands=1)
 
 
-def drill_bit():
-    L, r0, n, steps, seg = 3.5, .82, 3, 44, 36
+def drill_bit(L=3.5, r0=.82, n=3, turns=1.5, mat='steel', tooth='chrome'):
+    steps, seg = 44, 36
     bm = bmesh.new()
     rings = []
     for k in range(steps + 1):
@@ -128,7 +128,7 @@ def drill_bit():
         ring = []
         for j in range(seg):
             a = TAU * j / seg
-            ridge = (.5 + .5 * math.cos(n * (a - TAU * 1.5 * t))) ** 2.6
+            ridge = (.5 + .5 * math.cos(n * (a - TAU * turns * t))) ** 2.6
             r = R * (.6 + .46 * ridge)
             ring.append(bm.verts.new((r * math.cos(a), -2.1 - t * L, r * math.sin(a))))
         rings.append(ring)
@@ -138,11 +138,11 @@ def drill_bit():
     bm.faces.new(rings[0][::-1])
     bm.faces.new(rings[-1])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    emit(bm, 'steel')
+    emit(bm, mat)
     for i in range(9):  # cutting teeth round the base
         a = 360 * i / 9
         with at(ry=a), at(0, -2.3, .6, rx=8):
-            hull([(-.1, .2, 0), (.1, .2, 0), (-.1, .2, .2), (.1, .2, .2), (0, -.26, .16), (-.08, -.1, 0), (.08, -.1, 0)], 'chrome', .012)
+            hull([(-.1, .2, 0), (.1, .2, 0), (-.1, .2, .2), (.1, .2, .2), (0, -.26, .16), (-.08, -.1, 0), (.08, -.1, 0)], tooth, .012)
 
 
 # ------------------------------------------------------------------ baguette bludgeon

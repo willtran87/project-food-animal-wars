@@ -190,3 +190,23 @@ def chevrons(x, y, z, w, h, n, m='ink', slant=.35, d=.012):
             a = x - w / 2 + i * s
             k = h * slant
             poly([(a + s * .1, y - h / 2), (a + s * .6, y - h / 2), (min(a + s * .6 + k, x + w / 2), y + h / 2), (min(a + s * .1 + k, x + w / 2), y + h / 2)], z, d, m, bevel=0)
+
+
+def bun(skin, pleats=True, eyes='ink', mouth=True, blush='fleshL', drip='lime', glint='white'):
+    """The body every dumpling shares: a sagging ball of dough with a pleated crown and a small face."""
+    fuse(skin, (0, -.1, .16, (.84, .68, .3)), (0, .26, .22, (.48, .42, .28)), (0, .56, .24, (.18, .16, .16)), voxel=.034)
+    if pleats:
+        with at(0, .5, .34):
+            for i in range(12):
+                a = math.tau * i / 12
+                tube([(.05 * math.cos(a + .7), .06 * math.sin(a + .7), .14), (.24 * math.cos(a + .25), .2 * math.sin(a + .25), .1), (.44 * math.cos(a), .36 * math.sin(a) - .08, -.04)], .07, skin, r_end=.055)
+            ball(0, 0, .17, (.13, .12, .08), skin)
+    for s in (-1, 1):
+        ball(s * .26, -.12, .46, (.12, .14, .06), eyes)
+        ball(s * .26 - .035, -.06, .515, .04, glint)
+        if blush:
+            ball(s * .48, -.3, .4, (.09, .055, .03), blush)
+    if mouth:
+        tube([(-.12, -.32, .46), (0, -.39, .47), (.12, -.32, .46)], .028, 'ink')
+    if drip:
+        drips(0, -.58, .3, 1.0, [(-.42, .16), (-.12, .24), (.18, .14), (.44, .22)], drip, .07)

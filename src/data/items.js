@@ -9,7 +9,8 @@
 //            {hatch:{sale, salvage, limit, lift, swap, racks, rackSale}}  changes the offers  only while racked
 //            {stock:<class>|'all'|'none'|'gland'}  what else the hatch sells
 //   trigger  {on:<event>, chance, nth, use:{broth:2}, do:[[action, ...args]], consume}
-// Events: start every hit attack crit miss struck below star empty at healed armored enemyMiss inUsed
+// Events: start every hit attack crit miss struck below both star starHit starUsed empty at healed armored inUsed meltdown
+// Amounts: a number, [from, to], or {per:<buff>|'foeFrost'|'free'|'stars', of, base, x, max}. free: empty rack slots under its stars
 
 export const RARITY = {
   c: { name: 'Common', order: 0 }, r: { name: 'Rare', order: 1 }, e: { name: 'Epic', order: 2 },
@@ -96,6 +97,16 @@ wpn('thunder', 'Thunder Cleaver', 'l', 15, 'melee', ['##', '##', '#.'], [14, 18]
   [{ on: 'hit', chance: .55, do: [['stun', .6]] }, { on: 'crit', do: [['charge', 1.5]] }], { ...fused(['cleaver', 'capacitor']), tags: ['tech'] });
 wpn('cryocannon', 'Cryo Cannon', 'l', 15, 'ranged', ['###', '.#.'], [11, 15], 2.4, .85, 2.2, 2,
   [{ on: 'hit', do: [['drain', .3], ['inflict', 'frost', 3]] }], { ...fused(['cannon', 'coolant', 'coolant']), tags: ['tech', 'cold'] });
+wpn('crackers', 'Crab Crackers', 'e', 7, 'melee', ['##'], [2, 4], .4, .9, .9, 1,
+  [{ on: 'hit', nth: 4, do: [['gain', 'spice', 1]] }, { boost: { speedPer: { barbs: .05 }, cap: .6 } }], { ...fused(['mitts', 'urchin']), tags: ['bio'] });
+wpn('glaive', 'Quartermaster Glaive', 'l', 15, 'melee', ['.*.', '*#*', '*#*', '*#*', '.*.'], [5, 8], 1, .9, 1.4, 2,
+  [{ aura: '*', of: 'weapon', dmg: 3 }], fused(['saber', 'whetstone', 'whetstone']));
+wpn('carvers', 'Twin Carvers', 'l', 15, 'melee', ['.*.', '*#*', '*#*', '*#*', '.*.'], [4, 6], 1, .95, 1.6, 2,
+  [{ aura: '*', of: 'any', speed: .4 }], { ...fused(['saber', 'mitts', 'mitts']), twice: true });
+wpn('rotbore', 'Rotbore Lance', 'l', 14, 'melee', ['*', '*', '*', '*', '#', '#', '#', '#'], [5, 9], 1, .9, 1.4, 2,
+  [{ on: 'hit', do: [['inflict', 'rot', 3], ['shred', { per: 'free', x: 6 }], ['suffer', 'rot', 1]] }], { ...fused(['drill', 'marinade']), tags: ['tech', 'toxic'] });
+wpn('filleter', 'Filleting Blade', 'g', 11, 'melee', ['#', '#', '#', '#'], [6, 9], 1.2, .92, 1.4, 3,
+  [{ on: 'hit', do: [['dull', 1], ['grow', 1]] }], { ...fused(['saw', 'whetstone']), tags: ['tech'] });
 
 // ---------------------------------------------------------------- armour, shields, worn gear
 add('buckler', 'Pot-Lid Buckler', 'c', 4, 'shield', ['##', '##'], { sockets: 1,
@@ -121,6 +132,17 @@ add('boots', 'Magboots', 'r', 5, 'boots', ['##'], { tags: ['tech'],
   fx: [{ on: 'below', pct: .7, do: [['armor', 20], ['cleanse', 3], ['charge', 2]] }] });
 add('thrusters', 'Thruster Boots', 'e', 10, 'boots', ['##'], { tags: ['tech', 'hot'], ...fused(['boots', 'battery']),
   fx: [{ self: { regen: .12 } }, { on: 'below', pct: .7, do: [['armor', 30], ['cleanse', 4], ['charge', 3]] }] });
+
+add('frostlid', 'Frosted Pot-Lid', 'e', 7, 'shield', ['##', '##'], { sockets: 1, tags: ['cold'], ...fused(['buckler', 'coolant']),
+  fx: [{ on: 'struck', chance: .3, prevent: 10, do: [['drain', .9], ['inflict', 'frost', 1]] }] });
+add('iceplate', 'Freezer Plating', 'e', 10, 'armor', ['##', '##', '##'], { sockets: 2, cd: 4.7, tags: ['cold', 'tech'], ...fused(['plating', 'coolant']),
+  fx: [{ on: 'start', do: [['armor', 70], ['inflict', 'frost', 4]] }, { on: 'every', use: { sizzle: 1 }, do: [['inflict', 'frost', 2], ['armor', 10]] }] });
+add('bloodplate', 'Black Pudding Plate', 'l', 15, 'armor', ['##', '##', '##'], { sockets: 2, cd: 2.8, tags: ['bio'], ...fused(['plating', 'pump']),
+  fx: [{ on: 'start', do: [['convert', 50, 100], ['gain', 'leech', 5]] }, { on: 'every', do: [['convert', 10, 18]] }] });
+add('stompers', 'Anchor Boots', 'l', 10, 'boots', ['##'], { tags: ['tech'], ...fused(['boots', 'ironbroth']),
+  fx: [{ on: 'below', pct: .7, do: [['armor', 55], ['gain', 'lock', 1], ['gain', 'spice', 1], ['guard', .2, 4]] }] });
+add('butchers', "Butcher's Gauntlets", 'l', 9, 'gloves', ['*##*'], { tags: ['tech'], ...fused(['mitts', 'ironbroth']),
+  fx: [{ aura: '*', of: 'weapon', dmgPct: .2, speed: -.1 }, { on: 'starHit', of: 'weapon', do: [['armor', 7]] }] });
 
 // ---------------------------------------------------------------- gadgets and grafts
 const acc = (id, name, r, cost, map, fx, extra = {}) => add(id, name, r, cost, extra.type || 'gadget', map, { fx, ...extra });
@@ -152,6 +174,8 @@ acc('fusion', 'Cold Fusion Cell', 'g', 11, ['#', '#'], [{ self: { maxCharge: 2, 
 acc('heart', 'Reactor Heart', 'u', 10, ['##', '##'], [{ self: { maxCharge: 2, regen: .25 } }, { on: 'start', do: [['gain', 'spice', 1], ['gain', 'sizzle', 2]] }], { tags: ['tech', 'bio'] });
 acc('blackbox', 'Black Box', 'u', 8, ['#', '#'], [{ on: 'meltdown', do: [['gain', 'spice', 5], ['armor', 60], ['cleanse', 10]] }], { tags: ['tech'] });
 
+acc('boil', 'Rolling Boil', 'r', 8, ['.**.', '*##*', '*##*', '.**.'], [{ on: 'starUsed', of: 'flask', do: [['heal', { per: 'stars', of: 'food', base: 10, x: 3 }]] }, { on: 'at', t: 15, do: [['gain', 'sizzle', 8], ['gain', 'mend', 8]] }],
+  { tags: ['hot'], ...fused(['skillet', 'buckler']) });
 acc('timer', 'Egg Timer', 'u', 8, ['*', '#'], [{ aura: '*', of: 'any', speed: .5 }], { tags: ['tech'] });
 acc('mother', 'Sourdough Mother', 'u', 8, ['.**.', '*##*', '*##*', '.**.'], [{ on: 'every', do: [['heal', 8], ['gain', 'spice', 1]] }, { per: '*', of: 'food', speed: .15 }], { type: 'critter', cd: 5, tags: ['bio'] });
 
@@ -181,6 +205,12 @@ acc('dumpling', 'Slime Dumpling', 'l', 7, ['.**.', '*##*', '*##*', '.**.'], [{ o
 
 acc('ratking', 'Rat King', 'l', 11, ['##', '##'], [{ on: 'every', do: [['hex', 2], ['dmg', 4]] }], { type: 'critter', cd: 3, tags: ['bio'], ...fused(['messrat', 'messrat']) });
 acc('queen', 'Hornet Queen', 'g', 10, ['.**.', '*##*', '*##*', '.**.'], [{ on: 'every', do: [['dmg', 7], ['inflict', 'rot', 1]] }, { per: '*', of: 'critter', speed: .3 }], { type: 'critter', cd: 2.4, tags: ['bio', 'toxic'] });
+// what a slime dumpling grows into. They count what their neighbours do
+const dumpling = (id, name, r, cost, nth, act, parts, extra = {}) =>
+  acc(id, name, r, cost, ['.**.', '*##*', '*##*', '.**.'], [...(extra.also || []), { on: 'star', of: 'any', nth, do: act }], { type: 'critter', tags: ['bio'], ...fused(['dumpling', ...parts]), ...extra });
+dumpling('bloodling', 'Blood Dumpling', 'l', 15, 6, [['steal', 10]], ['pump'], { also: [{ on: 'start', do: [['gain', 'leech', 3]] }] });
+dumpling('ironling', 'Cast-Iron Dumpling', 'l', 14, 8, [['armor', 12], ['hone', 2]], ['saber'], { tags: ['bio', 'tech'] });
+dumpling('mochi', 'Mochi Dumpling', 'l', 15, 6, [['heal', 35], ['top', 2]], ['truffle']);
 
 // ---------------------------------------------------------------- food
 const eat = (id, name, r, cost, map, cd, fx, extra = {}) => add(id, name, r, cost, 'food', map, { cd, fx: [...fx.map(f => ({ on: 'every', ...f })), food], ...extra });
@@ -206,6 +236,7 @@ flask('ironbroth', 'Iron Broth', 'e', 5, ['#', '#'], [{ on: 'below', pct: .6, do
 flask('marinade', 'Marinade Bomb', 'e', 5, ['#', '#'], [{ on: 'at', t: 5, do: [['inflict', 'rot', 4], ['dmg', 8]] }], { tags: ['toxic', 'hot'] });
 flask('firewater', 'Firewater', 'e', 8, ['#', '#'], [{ on: 'empty', do: [['charge', 4], ['gain', 'sizzle', 3], ['heal', 12]] }], { tags: ['hot'], ...fused(['hotsauce', 'thermos']) });
 flask('marrowbroth', 'Marrow Broth', 'l', 10, ['#', '#'], [{ on: 'below', pct: .6, do: [['armor', 40], ['gain', 'broth', 6], ['gain', 'mend', 2], ['resist', 4]] }], { tags: ['bio'], ...fused(['ironbroth'], ['marrow']) });
+flask('tonic', 'Blood Tonic', 'l', 8, ['#', '#'], [{ on: 'both', pct: .8, do: [['gain', 'leech', 3], ['steal', 15]] }], { tags: ['bio'], ...fused(['stock'], ['pump']) });
 flask('phoenix', 'Phoenix Broth', 'g', 9, ['#', '#'], [{ on: 'below', pct: .2, do: [['invuln', 1.2], ['heal', 60], ['cleanse', 10]] }], { tags: ['hot'] });
 
 // ---------------------------------------------------------------- glands (sockets)
@@ -248,6 +279,7 @@ add('mirror', 'Mirror Carapace', 'l', 10, 'shield', ['##', '##'], { ...T, socket
 wpn('crustmaul', 'Crust Maul', 'g', 14, 'melee', ['###', '.#.', '.#.'], [16, 22], 2.1, .9, 2.2, 3,
   [{ on: 'hit', do: [['armor', 8]] }, { on: 'hit', chance: .4, do: [['gain', 'barbs', 1]] }], T);
 acc('crunch', 'Buttered Croutons', 'e', 8, ['##'], [{ on: 'start', do: [['gain', 'barbs', 3]] }, { on: 'every', do: [['armor', 5]] }], { ...T, cd: 4, ...fused(['butter', 'crouton']) });
+dumpling('fondue', 'Fondue Dumpling', 'g', 9, 5, [['bulk', 18], ['random', 2]], ['butter'], { ...T, tags: ['bio', 'hot'] });
 
 // ---------------------------------------------------------------- Berry Bat
 wpn('blaster', 'Berry Blaster', 'c', 4, 'ranged', ['##'], [1, 4], .6, .9, 1.4, 1, [{ on: 'crit', do: [['inflict', 'rot', 1]] }], B);
@@ -259,6 +291,11 @@ acc('veil', 'Veil Drive', 'l', 9, ['#', '#'], [{ on: 'struck', chance: .16, prev
 wpn('shriek', 'Sonic Shrieker', 'g', 14, 'ranged', ['##', '##'], [10, 14], 1.7, .95, 1.8, 3,
   [{ on: 'crit', do: [['stun', .5]] }, { on: 'hit', do: [['inflict', 'ash', 1]] }], { ...B, tags: ['tech', 'bio'] });
 acc('nighteye', 'Night Eye', 'l', 9, ['##'], [{ on: 'start', do: [['gain', 'lock', 5], ['gain', 'spice', 1]] }, { aura: 'all', of: 'weapon', critDmg: .25 }], { ...B, type: 'helmet', sockets: 1, tags: ['tech', 'bio'], ...fused(['goggles', 'elder']) });
+wpn('spiker', 'Urchin Blaster', 'r', 7, 'ranged', ['##'], [2, 5], .6, .9, 1.3, 1, [{ on: 'hit', chance: .5, do: [['gain', 'barbs', 1]] }], { ...B, ...fused(['blaster', 'urchin']), tags: ['bio'] });
+wpn('fourleaf', 'Fourleaf Blaster', 'e', 12, 'ranged', ['##'], [2, 5], .6, 1, 1.2, 1, [{ on: 'hit', chance: .9, do: [['gain', 'lock', 1]] }], { ...B, ...fused(['blaster', 'wishbone', 'wishbone']), tags: ['bio'] });
+wpn('nightshade', 'Nightshade Blaster', 'l', 9, 'ranged', ['##'], [2, 5], .7, .9, 1.5, 1, [{ on: 'hit', chance: .7, do: [['inflict', 'rot', 2], ['hex', 1]] }], { ...B, ...fused(['blaster', 'marinade']), tags: ['bio', 'toxic'] });
+acc('bloomsight', 'Elderflower Sight', 'l', 10, ['***', '*#*', '***'], [{ on: 'star', of: 'any', nth: 1, chance: .22, do: [['gain', 'lock', 1], ['gain', 'mend', 1]] }, { aura: '*', of: 'weapon', critPer: { mend: .02 } }], { ...B, tags: ['bio'], ...fused(['goggles', 'coral']) });
+acc('gunner', 'Scrambler Gunner', 'e', 11, ['..*.', '.*#*', '*##*', '.**.'], [{ on: 'every', chance: .85, do: [['dmg', [3, 6]], ['pilfer', 1]] }, { per: '*', of: 'critter', speed: .15 }, { per: '*', of: 'food', speed: .15 }], { ...B, type: 'critter', cd: 2.6, tags: ['bio', 'tech'], ...fused(['scrambler', 'blaster']) });
 
 // ---------------------------------------------------------------- Sushi Seal
 eat('roe', 'Roe Cluster', 'c', 2, F1, 3.4, [{ do: [['gain', 'broth', 1]] }], S);

@@ -86,7 +86,7 @@ Opponents are not live players. They are 432 builds drafted by bots under the sa
 | `mech.html`, `mech-battle.html` | Test pages for the mechs |
 | `tools/blender/` | Scripts that build the models and export the art |
 | `legacy/` | The previous version of the game, untouched |
-| `docs/item-parity.md` | Plan: the items still missing for parity with Backpack Battles. None of them are in the game yet |
+| `docs/item-parity.md` | Plan: the items that bring us to parity with Backpack Battles, and which of them are in the game |
 
 Tooltips are written from the same data the fight runs, so they cannot disagree with it.
 
@@ -101,7 +101,7 @@ Tooltips are written from the same data the fight runs, so they cannot disagree 
 
 Battles are live 3D (see [3D battles](#3d-battles)). The items and status icons are smooth renders of Blender models in the same style. The 8 pilots on the title, bench and end screens are still pixel art, 288 pixels to a frame, rendered from Blender models with Cycles. Everything is lit separately for each rotation, so the light always comes from the top left. The title and battle backdrops are paintings from the old game, reduced to the pixel art's palette. The shop room is a Blender model.
 
-`export_items.py` still writes pixel-art versions of the items to `assets/items.png` and `assets/icons.png`, but the game no longer loads those two files.
+`export_items.py` still writes pixel-art versions of the items to `assets/items.png` and `assets/icons.png`, but the game no longer loads those two files. The eight newest weapons have no pixel-art version: `build_items.py` skips a weapon that only exists as a 3D model in `assets/mechs/gear/`.
 
 | File in `tools/blender/` | Contents |
 | --- | --- |
@@ -139,7 +139,7 @@ Two test pages show the mechs without playing a run. Run `npm start`, then open:
 | http://localhost:8174/mech.html | The Toast mech up close; `mech.html?mech=berry` and `mech.html?mech=sushi` show the others |
 | http://localhost:8174/mech-battle.html | A test battle: Toast, Berry or Sushi on each side, with four ready-made packs for each mech |
 
-Each mech carries the weapons and shields that touch its starting rack: up to two guns on the shoulders and two weapons, or a weapon and a shield, in the hands. All 32 weapons have a model. A worn shield always looks like the mech's own, whichever shield is packed. Sushi also has rocket pods on its shoulders. They fire when an item that isn't a weapon does damage, such as wasabi, and a shoulder gun takes a pod's place.
+Each mech carries the weapons and shields that touch its starting rack: up to two guns on the shoulders and two weapons, or a weapon and a shield, in the hands. All 40 weapons have a model. A worn shield always looks like the mech's own, whichever shield is packed. Sushi also has rocket pods on its shoulders. They fire when an item that isn't a weapon does damage, such as wasabi, and a shoulder gun takes a pod's place.
 
 A shield's own block works against every weapon, guns included. In the picture, a worn shield is raised for every blow it helps to stop: damage taken off by its own block, and damage taken off by armor. Whatever gets past still hits the body. Toast holds its shield by a bar in the fist; Berry's shield grows out of its forearm; Sushi grips a slice of maki roll in a steel hoop. The arm poses are in `frames.js`, under `guard`.
 
@@ -168,6 +168,7 @@ The first visit after a shader changes is slower, because the computer has to bu
 | `curved.py` | Curved limbs, with armour plates and seaweed that follow the curve |
 | `armoury.py` | The list of all weapons, and how to build one of them |
 | `guns.py`, `melee.py`, `arsenal.py` | The weapons themselves. Those in the approved mech designs are in `toast.py`, `berry.py` and `sushi.py` |
+| `fused.py` | Weapons that come from fusing others, each with a recognisable piece of its parts |
 | `export.py` | Bakes the materials to textures and writes the model |
 | `build.py` | Runs all of it |
 | `pack_art.py` | Item pictures, icons and the shop room, in the same style as the mechs |

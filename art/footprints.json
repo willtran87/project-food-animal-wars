@@ -191,6 +191,36 @@
   "name": "Cryo Cannon",
   "bag": false
  },
+ "crackers": {
+  "w": 2,
+  "h": 1,
+  "name": "Crab Crackers",
+  "bag": false
+ },
+ "glaive": {
+  "w": 1,
+  "h": 3,
+  "name": "Quartermaster Glaive",
+  "bag": false
+ },
+ "carvers": {
+  "w": 1,
+  "h": 3,
+  "name": "Twin Carvers",
+  "bag": false
+ },
+ "rotbore": {
+  "w": 1,
+  "h": 4,
+  "name": "Rotbore Lance",
+  "bag": false
+ },
+ "filleter": {
+  "w": 1,
+  "h": 4,
+  "name": "Filleting Blade",
+  "bag": false
+ },
  "buckler": {
   "w": 2,
   "h": 2,
@@ -261,6 +291,36 @@
   "w": 2,
   "h": 1,
   "name": "Thruster Boots",
+  "bag": false
+ },
+ "frostlid": {
+  "w": 2,
+  "h": 2,
+  "name": "Frosted Pot-Lid",
+  "bag": false
+ },
+ "iceplate": {
+  "w": 2,
+  "h": 3,
+  "name": "Freezer Plating",
+  "bag": false
+ },
+ "bloodplate": {
+  "w": 2,
+  "h": 3,
+  "name": "Black Pudding Plate",
+  "bag": false
+ },
+ "stompers": {
+  "w": 2,
+  "h": 1,
+  "name": "Anchor Boots",
+  "bag": false
+ },
+ "butchers": {
+  "w": 2,
+  "h": 1,
+  "name": "Butcher's Gauntlets",
   "bag": false
  },
  "whetstone": {
@@ -413,6 +473,12 @@
   "name": "Black Box",
   "bag": false
  },
+ "boil": {
+  "w": 2,
+  "h": 2,
+  "name": "Rolling Boil",
+  "bag": false
+ },
  "timer": {
   "w": 1,
   "h": 1,
@@ -545,6 +611,24 @@
   "name": "Hornet Queen",
   "bag": false
  },
+ "bloodling": {
+  "w": 2,
+  "h": 2,
+  "name": "Blood Dumpling",
+  "bag": false
+ },
+ "ironling": {
+  "w": 2,
+  "h": 2,
+  "name": "Cast-Iron Dumpling",
+  "bag": false
+ },
+ "mochi": {
+  "w": 2,
+  "h": 2,
+  "name": "Mochi Dumpling",
+  "bag": false
+ },
  "hardtack": {
   "w": 1,
   "h": 1,
@@ -657,6 +741,12 @@
   "w": 1,
   "h": 2,
   "name": "Marrow Broth",
+  "bag": false
+ },
+ "tonic": {
+  "w": 1,
+  "h": 2,
+  "name": "Blood Tonic",
   "bag": false
  },
  "phoenix": {
@@ -785,6 +875,12 @@
   "name": "Buttered Croutons",
   "bag": false
  },
+ "fondue": {
+  "w": 2,
+  "h": 2,
+  "name": "Fondue Dumpling",
+  "bag": false
+ },
  "blaster": {
   "w": 2,
   "h": 1,
@@ -831,6 +927,36 @@
   "w": 2,
   "h": 1,
   "name": "Night Eye",
+  "bag": false
+ },
+ "spiker": {
+  "w": 2,
+  "h": 1,
+  "name": "Urchin Blaster",
+  "bag": false
+ },
+ "fourleaf": {
+  "w": 2,
+  "h": 1,
+  "name": "Fourleaf Blaster",
+  "bag": false
+ },
+ "nightshade": {
+  "w": 2,
+  "h": 1,
+  "name": "Nightshade Blaster",
+  "bag": false
+ },
+ "bloomsight": {
+  "w": 1,
+  "h": 1,
+  "name": "Elderflower Sight",
+  "bag": false
+ },
+ "gunner": {
+  "w": 2,
+  "h": 2,
+  "name": "Scrambler Gunner",
   "bag": false
  },
  "roe": {

@@ -7,6 +7,7 @@ const RGB = (r, g, b) => new THREE.Color(r, g, b);
 export const HOT = RGB(7, 3, .7), WHITE = RGB(7, 6, 4.4), SICK = RGB(1.2, 2.2, .3), ARC = RGB(3, 4.5, 7), JUICE = RGB(7, .5, 1.5), CORN = [RGB(.9, .74, .38), RGB(.95, .85, .6)];
 const DRIP = [RGB(.5, .02, .1), RGB(.25, .005, .06)], FROST = RGB(.5, 4.6, 5.6), SHARDS = [RGB(.6, .85, .92), RGB(.35, .7, .8)], PEA = RGB(1.5, 4.2, .4), PEAS = [RGB(.2, .42, .06), RGB(.32, .55, .1)];
 const BONE = [RGB(.72, .62, .44), RGB(.5, .4, .26)], CRUST = [RGB(.42, .2, .06), RGB(.62, .38, .14)], CAPS = [RGB(.3, .09, .04), RGB(.6, .5, .36)], SPIT = RGB(5.5, .8, 3.4);
+const VIOLET = RGB(3, 1.1, 6), GOLD = RGB(6, 3.2, .6), THORNS = [RGB(.5, .4, .26), RGB(.16, .05, .24)], LEAVES = [RGB(.14, .36, .06), RGB(.24, .5, .1)], INK = [RGB(.05, .06, .24), RGB(.12, .22, .04)], SHELL = [RGB(.5, .08, .04), RGB(.72, .62, .44)];
 const some = n => (Math.random() - .5) * n;
 
 /** A trail of smoke along the arc that a lobbed shot takes. */
@@ -21,6 +22,15 @@ function cold(a, m, slot, from, to, dir, k) {
   a.fx.bits(from, dir.clone().add(V(0, .3, 0)), Math.round(3 * k * k), SHARDS, { speed: 9, size: .16 * k, life: .6, spread: .6 });
   a.light(from, 70 * k);
 }
+/** The shot of a juice rifle: a thin bright bolt in the colour of what it is fed with. */
+const bolt = (color, flash, bits) => (a, m, g, slot, from, to, dir) => {
+  m.fire(slot, .16);
+  a.fx.tracer(from, to, color, .17, 2.6, .1); a.fx.tracer(from, to, WHITE, .06, 2.2, .1);
+  a.fx.sparks(from, dir, 7, color, { speed: 12, spread: .5, life: .2 });
+  a.hangar.puff(from, { color: flash, size: .9, grow: 1.4, life: .1, alpha: 1, add: true });
+  a.fx.bits(from, dir.clone().add(V(0, .5, 0)), 2, bits, { speed: 7, size: .16, life: .7, spread: .8 });
+  a.light(from, 60);
+};
 
 export const SHOTS = {
   gatling(a, m, g, slot, from, to) {
@@ -30,14 +40,8 @@ export const SHOTS = {
     a.light(from, 90);
     a.fx.bits(g.model.localToWorld(V(0, 2.3, -.4)), V(0, 1, 0), 2, CORN, { speed: 6, size: .42, life: 1.4, spread: .7 });
   },
-  blaster(a, m, g, slot, from, to, dir) { // a quick bolt of juice that splashes
-    m.fire(slot, .16);
-    a.fx.tracer(from, to, JUICE, .17, 2.6, .1); a.fx.tracer(from, to, WHITE, .06, 2.2, .1);
-    a.fx.sparks(from, dir, 7, JUICE, { speed: 12, spread: .5, life: .2 });
-    a.hangar.puff(from, { color: RGB(5, .5, 1.4), size: .9, grow: 1.4, life: .1, alpha: 1, add: true });
-    a.fx.bits(from, dir.clone().add(V(0, .5, 0)), 2, DRIP, { speed: 7, size: .16, life: .7, spread: .8 });
-    a.light(from, 60);
-  },
+  blaster: bolt(JUICE, RGB(5, .5, 1.4), DRIP), // a quick bolt of juice that splashes
+  spiker: bolt(VIOLET, RGB(2.4, .9, 4.6), THORNS), fourleaf: bolt(GOLD, RGB(4.6, 2.4, .5), LEAVES), nightshade: bolt(SICK, RGB(1.4, 2.8, .3), INK),
   cryo(a, m, g, slot, from, to, dir) { cold(a, m, slot, from, to, dir, 1); }, // a bolt of cold with fog and splinters of ice around it
   cryocannon(a, m, g, slot, from, to, dir) {
     cold(a, m, slot, from, to, dir, 1.6);
@@ -119,6 +123,7 @@ const embers = (a, p, out, k) => { a.fx.motes(p, 5 + Math.round(6 * k), HOT, 1.4
 export const LANDS = {
   thunder: shock, shockrail: shock, brand: embers, flambe: embers, skillet: embers, toaster: splash(HOT, CRUST),
   siphon: splash(JUICE), carrion: splash(JUICE, BONE), splicer: splash(JUICE), bramble: splash(JUICE), blaster: splash(JUICE, DRIP),
+  spiker: splash(VIOLET, THORNS), fourleaf: splash(GOLD, LEAVES), nightshade: splash(SICK, INK), rotbore: splash(SICK, CAPS), crackers: splash(WHITE, SHELL), carvers: splash(HOT), glaive: splash(HOT), filleter: splash(FROST),
   cryo: splash(FROST, SHARDS), cryocannon: splash(FROST, SHARDS), swordfish: splash(FROST, SHARDS),
   peashooter: splash(PEA, PEAS), mortar: splash(HOT, BONE), crustmaul: splash(HOT, CRUST), saw: splash(HOT), drill: splash(HOT), gatling: splash(WHITE, CORN),
   sporelob: (a, p) => { a.fx.motes(p, 10, SICK, 1.8); for (let i = 0; i < 3; i++) a.hangar.puff(p.clone().add(V(some(2), some(2), some(2))), { color: 0x8fa84e, size: 1, grow: 3, life: 1.1, alpha: .26 }); },

@@ -124,7 +124,7 @@ def bramble(pts, r0, r1, thorns=8, seed=0, size=.32, skip=.06):
     return q
 
 
-def leaf(p, tip, face, size=.6, seed=0, cup=.18):
+def leaf(p, tip, face, size=.6, seed=0, cup=.18, mat='leaf'):
     """A serrated bramble leaf from its stalk at p towards tip; face is the way its upper side looks."""
     p, x = V(p), (V(tip) - V(p)).normalized()
     z = (V(face) - x * V(face).dot(x)).normalized()
@@ -150,7 +150,7 @@ def leaf(p, tip, face, size=.6, seed=0, cup=.18):
     bmesh.ops.solidify(bm, geom=top, thickness=size * .012)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     n = len(bm.verts)
-    emit(bm, 'leaf', attrs={'crust': np.resize(np.array(vals, np.float32), n)})
+    emit(bm, mat, attrs={'crust': np.resize(np.array(vals, np.float32), n)})
     taper([p - x * size * .3, p, p + x * size * .5 - z * size * .02, p + x * size * .96 - z * size * .15], size * .028, size * .006, 'vine', 6, size / 6)
 
 

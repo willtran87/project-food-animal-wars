@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ITEMS, RECIPES, CLASSES } from '../src/data/items.js';
-import { ATLAS, ICONS, PX } from '../src/data/atlas.js';
+import { readFileSync } from 'node:fs';
+import { ICONS } from '../src/data/atlas.js';
 import { COLS, ROWS, shape, cellsOf, test as check, starLinks, fusions, contents, floating, findSpot } from '../src/core/grid.js';
 import { describe, STATUS } from '../src/core/text.js';
 
@@ -59,10 +60,15 @@ test('findSpot returns a legal place or nothing', () => {
   assert.ok(!findSpot([it(1, 'crate', 0, 0)], it(9, 'plating', 0, 0)));
 });
 
+/** Width and height of a .webp with transparency. */
+const size = file => {
+  const b = readFileSync(file);
+  assert.equal(b.toString('latin1', 12, 16), 'VP8X');
+  return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
+};
 test('every item has art in four rotations, and a readable tooltip', () => {
   for (const [id, d] of Object.entries(ITEMS)) {
-    assert.equal(ATLAS[id]?.length, 4, `${id} art`);
-    for (let r = 0; r < 4; r++) assert.deepEqual(ATLAS[id][r].slice(2), [shape(id, r).w * PX, shape(id, r).h * PX], `${id} size at ${r}`);
+    for (let r = 0; r < 4; r++) assert.deepEqual(size(new URL(`../assets/mechs/pack/${id}-${r}.webp`, import.meta.url)), [shape(id, r).w * 128, shape(id, r).h * 128], `${id} size at ${r}`);
     assert.ok(d.name && d.cost >= 0 && cellsOf(it(1, id, 0, 0)).length, id);
     for (const [, text] of describe(id)) {
       assert.doesNotMatch(text, /undefined|NaN|\[object/, `${id}: ${text}`);
@@ -71,4 +77,12 @@ test('every item has art in four rotations, and a readable tooltip', () => {
     if (d.recipe) d.recipe.forEach(p => assert.ok(ITEMS[p], `${id} part ${p}`));
   }
   for (const c of Object.values(CLASSES)) [...c.packs.flat().map(p => p[0]), ...c.cores].forEach(id => assert.ok(ITEMS[id], id));
+});
+
+test('a star lights up for the right neighbour, or for an empty rack slot if the item wants room', () => {
+  const lit = (items, uid) => starLinks(items, items.find(i => i.uid === uid)).map(l => l.lit);
+  const lance = [it(1, 'crate', 0, 0), it(2, 'crate', 2, 0), it(3, 'crate', 4, 0), it(4, 'rotbore', 0, 0, 1), it(5, 'hardtack', 5, 0)];
+  assert.deepEqual(lit(lance, 4).sort(), [false, false, false, true]); // one slot free, one taken, two without a rack
+  const mitts = [it(1, 'crate', 0, 0), it(2, 'crate', 2, 0), it(4, 'butchers', 1, 0), it(5, 'hardtack', 0, 0), it(6, 'fork', 3, 0)];
+  assert.deepEqual(lit(mitts, 4).sort(), [false, true]); // it wants weapons, not food
 });

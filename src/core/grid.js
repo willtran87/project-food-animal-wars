@@ -81,24 +81,29 @@ export function inside(items, bag) {
   return items.filter(it => !isBag(it) && cellsOf(it).some(c => set.has(k(c.x, c.y))));
 }
 
-/** Which item sits on each star slot. An item fills at most one star of another item. */
+/** Which item sits on each star slot. An item fills at most one star of another item. free: a rack slot with nothing in it. lit: this star does something. */
 export function starLinks(items, it) {
-  const occ = occupancy(items, false);
+  const occ = occupancy(items, false), racks = occupancy(items, true), room = wantsRoom(it);
   const seen = new Set();
   return shape(it.id, it.r).stars.map(s => {
     const x = it.x + s.x, y = it.y + s.y, hit = occ.get(k(x, y));
     const fresh = hit && hit.uid !== it.uid && !seen.has(hit.uid) && starWants(it, ITEMS[hit.id]);
     if (fresh) seen.add(hit.uid);
-    return { x, y, c: s.c, item: fresh ? hit : null };
+    const free = !hit && racks.has(k(x, y));
+    return { x, y, c: s.c, item: fresh ? hit : null, free, lit: fresh || (free && room) };
   });
 }
 
+const amounts = f => (f.do || []).flat().filter(v => v?.per);
+/** Is it better off with empty rack slots under its stars? */
+const wantsRoom = it => ITEMS[it.id].fx.some(f => amounts(f).some(v => v.per === 'free'));
 /** Does this item's star do anything for a neighbour of that kind? */
 export function starWants(it, def) {
   return ITEMS[it.id].fx.some(f => {
     if (f.shop?.melt) return def.type !== 'bag';
-    if (f.do?.some(a => (a[0] === 'poke' || a[0] === 'pokeAll') && matches(def, a[1]))) return true;
-    if (!(f.aura === '*' || f.per === '*' || f.on === 'star')) return false;
+    if (f.do?.some(a => (a[0] === 'poke' || a[0] === 'pokeAll') && matches(def, a[1]) || a[0] === 'hone' && def.weapon)) return true;
+    if (amounts(f).some(v => v.per === 'stars' && matches(def, v.of))) return true;
+    if (!(f.aura === '*' || f.per === '*' || ['star', 'starHit', 'starUsed'].includes(f.on))) return false;
     return matches(def, f.of) && !(f.other && def.id === it.id);
   });
 }

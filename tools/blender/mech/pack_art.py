@@ -24,7 +24,7 @@ import pixel  # noqa: E402
 
 ARGS = sys.argv[sys.argv.index('--') + 1:]
 opt = lambda k, d=None: ARGS[ARGS.index(k) + 1] if k in ARGS else d
-OUT, PX, IPX, TURNS = opt('--out'), 128, 64, int(opt('--turns', 4))
+OUT, PX, IPX, TURNS = opt('--out'), int(opt('--px', 128)), 64, int(opt('--turns', 4))
 ONLY = opt('--only')  # a few names, to add pictures to a folder that already has the others
 RACKS = ['shellrack', 'quiver', 'bento', 'crate', 'bandolier', 'sling', 'ribcage', 'flaskrack', 'tin', 'pantry', 'belfry', 'icebox']
 GEAR = """hardtack colander coil kiln wishbone spore whetstone chip butter peaches mitts battery pepper jam urchin coolant marrow crouton optic sprig hotsauce goggles elder roe wasabi
@@ -33,7 +33,8 @@ GEAR = """hardtack colander coil kiln wishbone spore whetstone chip butter peach
     bastion furnace razor signal shade mender condenser
     warhelm reactive carapace thrusters brinicle fermenter dice fusion timer mother punchcard mealpass cooler magnet slop coupons stew sealed patchtoast patchberry patchsushi fleetpass
     straytag ratking queen pudding smoked truffle cobbler firewater marrowbroth phoenix crunch nighteye hotroe proofer anchor brood spur cistern riptide
-    frame3 frame10 envelope hotline ironstomach prickly knifework longreach coldchain overtime rackdeal tasting lastorders doublecrust nightshift slowsimmer""".split()
+    frame3 frame10 envelope hotline ironstomach prickly knifework longreach coldchain overtime rackdeal tasting lastorders doublecrust nightshift slowsimmer
+    boil frostlid iceplate bloodplate stompers butchers bloodling ironling mochi fondue tonic bloomsight gunner""".split()
 # weapon: cells, camera direction, how far it is turned: 0 points right, 90 points up
 SIDE, FLAT = (-1, -.12, .28), (-1, 0, .10)
 WEAPONS = {
@@ -44,6 +45,8 @@ WEAPONS = {
     'fork': ((1, 2), FLAT, 90), 'knife': ((1, 2), FLAT, 90), 'siphon': ((1, 2), FLAT, 90), 'saber': ((1, 3), FLAT, 90), 'brand': ((1, 3), (-1, -.2, .10), 90), 'skewer': ((1, 4), FLAT, 90),
     'cleaver': ((2, 3), FLAT, 76), 'thunder': ((2, 3), FLAT, 76), 'crustmaul': ((3, 3), FLAT, 90), 'carrion': ((3, 3), FLAT, 90), 'breacher': ((2, 3), (-1, 0, .5), 90),
     'skillet': ((2, 2), FLAT, 45), 'flambe': ((2, 2), FLAT, 45), 'saw': ((2, 2), FLAT, 45), 'splicer': ((2, 2), (-1, 0, .35), 45), 'talons': ((2, 2), (-1, 0, .35), 135),
+    'glaive': ((1, 3), FLAT, 90), 'carvers': ((1, 3), FLAT, 90), 'filleter': ((1, 4), FLAT, 90), 'crackers': ((2, 1), (-1, -.1, .3), 0), 'rotbore': ((1, 4), (-.5, 0, 1), 90),
+    'spiker': ((2, 1), (-1, -.10, .28), 0), 'fourleaf': ((2, 1), (-1, -.10, .28), 0), 'nightshade': ((2, 1), (-1, -.10, .28), 0),
     'buckler': ((2, 2), None, 40),
 }
 if ONLY:
@@ -184,7 +187,8 @@ def items():
         sheet(gear, q, PX, 14, .5, 64)
         print('SHOT items', q, flush=True)
     look(.75, .35)
-    sheet(icons, 0, IPX, 8, .25, 64)
+    if icons:
+        sheet(icons, 0, IPX, 8, .25, 64)
     print('SHOT icons', len(icons), flush=True)
 
 

@@ -31,8 +31,16 @@ export const list = parts => parts.length < 2 ? parts.join('') : `${parts.slice(
 
 function amount(v) {
   if (typeof v !== 'object') return v;
+  if (Array.isArray(v)) return v.join('–');
   const src = v.per === 'foeFrost' ? "your opponent's {frost}" : `your {${v.per}}`;
   return `${v.x}x ${src} (max ${v.max})`;
+}
+
+/** An amount and its unit, for amounts that count the stars. */
+function each(v, unit) {
+  if (v?.per === 'free') return `${v.x} ${unit} for each empty {star} rack slot`;
+  if (v?.per === 'stars') return `${v.base ? `${v.base} ${unit}, and ` : ''}${v.x} more for each {star} ${who(v.of, 1)}`;
+  return `${v} ${unit}`;
 }
 
 function action([k, x, y]) {
@@ -42,16 +50,21 @@ function action([k, x, y]) {
     case 'inflict': return `inflict ${amount(y)} {${x}}`;
     case 'hex': return `inflict ${x} random debuff${x > 1 ? 's' : ''}`;
     case 'random': return `gain ${x} random buff${x > 1 ? 's' : ''}`;
+    case 'top': return `gain ${x} of the buff you have most of`;
+    case 'bulk': return `gain ${x} maximum {hull}`;
+    case 'convert': return `turn ${x} {hull} into ${y} {armor}`;
     case 'armor': return typeof x === 'object' ? `gain {armor} equal to ${amount(x)}` : `gain ${x} {armor}`;
-    case 'heal': return `heal ${x} {hull}`;
+    case 'heal': return `heal ${each(x, '{hull}')}`;
     case 'steal': return `steal ${x} {hull}`;
-    case 'dmg': return typeof x === 'object' ? `deal damage equal to ${amount(x)}` : `deal ${x} damage`;
+    case 'dmg': return typeof x === 'object' && !Array.isArray(x) ? `deal damage equal to ${amount(x)}` : `deal ${amount(x)} damage`;
     case 'hurt': return `lose ${x} {hull}`;
     case 'charge': return `restore ${x} {charge}`;
     case 'drain': return `drain ${x} {charge}`;
-    case 'shred': return `destroy ${x} {armor}`;
+    case 'shred': return `destroy ${each(x, '{armor}')}`;
     case 'stun': return `{stun} for ${x}s`;
     case 'grow': return `this gains +${x} damage`;
+    case 'hone': return `{star} weapons gain +${x} damage`;
+    case 'dull': return `take back ${x} damage that each enemy weapon gained in battle`;
     case 'haste': return `this attacks ${pct(x)} faster`;
     case 'resist': return `resist the next ${x} debuff${x > 1 ? 's' : ''}`;
     case 'invuln': return `become untouchable for ${x}s`;
@@ -71,13 +84,14 @@ function action([k, x, y]) {
 function mods(f) {
   const out = [];
   if (f.dmg) out.push(`+${f.dmg} damage`);
+  if (f.dmgPct) out.push(`+${pct(f.dmgPct)} damage`);
   if (f.hull) out.push(`+${f.hull} {hull}`);
   if (f.acc) out.push(`+${pct(f.acc)} accuracy`);
   if (f.crit) out.push(`+${pct(f.crit)} crit chance`);
   if (f.critPer) out.push(`+${pct(Object.values(f.critPer)[0])} crit chance per {${Object.keys(f.critPer)[0]}}`);
   if (f.critDmg) out.push(`+${pct(f.critDmg)} crit damage`);
   if (f.dmgPer) out.push(`+1 damage per ${Math.round(1 / Object.values(f.dmgPer)[0])} {${Object.keys(f.dmgPer)[0]}}`);
-  if (f.speed) out.push(`${pct(f.speed)} faster`);
+  if (f.speed) out.push(`${pct(Math.abs(f.speed))} ${f.speed < 0 ? 'slower' : 'faster'}`);
   if (f.save) out.push(`${pct(f.save)} less {charge} used`);
   if (f.speedPer) out.push(`${pct(Object.values(f.speedPer)[0])} faster per {${Object.keys(f.speedPer)[0]}} (max ${pct(f.cap)})`);
   return list(out);
@@ -93,13 +107,16 @@ function when(f, def) {
   switch (f.on) {
     case 'start': return 'Battle start';
     case 'every': return `Every ${def.cd}s`;
-    case 'hit': return 'On hit';
+    case 'hit': return nth ? `Every ${nth} hits` : 'On hit';
     case 'attack': return 'On attack';
     case 'crit': return 'On crit';
     case 'miss': return 'On miss';
     case 'struck': return f.by === 'melee' ? 'When hit in melee' : 'When hit by a weapon';
     case 'below': return `Hull drops below ${pct(f.pct)}`;
-    case 'star': return f.of === 'weapon' ? `Every ${nth} {star} weapon attacks` : `{star} items trigger ${nth} times`;
+    case 'both': return `Both mechs are below ${pct(f.pct)} {hull}`;
+    case 'starHit': return 'A {star} weapon hits';
+    case 'starUsed': return `A {star} ${who(f.of, 1)} is used`;
+    case 'star': return nth === 1 ? `A {star} ${who(f.of, 1)} triggers` : f.of === 'weapon' ? `Every ${nth} {star} weapon attacks` : `{star} items trigger ${nth} times`;
     case 'empty': return 'You run out of {charge}';
     case 'at': return `After ${f.t}s`;
     case 'healed': return `Every ${nth} {hull} healed`;
@@ -153,6 +170,7 @@ export function describe(id) {
   const cells = def.map.join('').split('#').length - 1;
   const out = def.type === 'bag' ? [['', `Adds ${cells} rack slot${cells > 1 ? 's' : ''}.`]] : [];
   if (def.type === 'bag' && def.cls) out.push(['On the mech', 'weapons and shields that touch this rack. Two in its hands, two on its back.']);
+  if (def.twice) out.push(['', 'Attacks twice.']);
   if (def.pierce) out.push(['', def.pierce >= 1 ? 'Ignores armor.' : `Ignores ${pct(def.pierce)} of armor.`]);
   return out.concat(def.fx.map(f => ['', line(f, def)]));
 }

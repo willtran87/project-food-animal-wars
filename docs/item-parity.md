@@ -1,8 +1,8 @@
 # Items for parity with Backpack Battles
 
-Backpack Battles has 492 items on its wiki. 128 of them already have a counterpart in our game. This list has the 364 new items that give every other one a counterpart too, with our own names and theme. Four new pilots are part of it, because they have seven classes and we have three.
+Backpack Battles has 492 items on its wiki. 128 of them had a counterpart in our game when this list was made. This list has the 364 new items that give every other one a counterpart too, with our own names and theme. Four new pilots are part of it, because they have seven classes and we have three.
 
-This is a plan. None of these items are in the game yet. The numbers are first guesses, close to the original's prices and strength, and still need balancing with bot matches.
+Step 1 is done: its 21 fusions are in the game, marked "In the game" below, with the numbers they really have. The other 343 items are a plan. Their numbers are first guesses, close to the original's prices and strength, and still need balancing with bot matches.
 
 | Group | Theirs | We have a match | New in this list |
 | --- | ---: | ---: | ---: |
@@ -17,13 +17,13 @@ This is a plan. None of these items are in the game yet. The numbers are first g
 | Shared by two pilots | 9 | 0 | 9 |
 | **Total** | **492** | **128** | **364** |
 
-Another 46 of our items have no counterpart there, such as most of our guns, the charge cells and the bigger meals. They stay. Items that can be made by fusing go from 37 to 195; they have 196.
+Another 46 of our items have no counterpart there, such as most of our guns, the charge cells and the bigger meals. They stay. Items that can be made by fusing went from 37 to 58 with step 1 and will reach 195; they have 196.
 
 ## Suggested order
 
 | Step | What | Items | Why here |
 | ---: | --- | ---: | --- |
-| 1 | New fusions from gear we already have | 21 | More to fuse toward from the first round, with no new parts and no new rules. |
+| 1, done | New fusions from gear we already have | 21 | More to fuse toward from the first round, with no new parts. |
 | 2 | The rest of the gear for every pilot | 109 | Dumplings, fortunes, cans, ladles and lashes. Many later recipes build on these. |
 | 3 | More for Toast, Berry and Sushi | 81 | Hounds and Cornered, longbows, and the Kaiten Belt. |
 | 4 | Chili Gecko | 37 | First new pilot. Needs no rule that the steps before have not added. |
@@ -33,8 +33,8 @@ Another 46 of our items have no counterpart there, such as most of our guns, the
 
 ## What the work involves
 
-- **Pictures:** all 364 items need a Blender model and a picture for each of the four rotations.
-- **Mech weapons:** 64 weapons and 6 shields also need a 3D model that the mech can hold or carry.
+- **Pictures:** the 343 items that are left need a Blender model and a picture for each of the four rotations.
+- **Mech weapons:** 56 of them are weapons and 5 are shields, which also need a 3D model that the mech can hold or carry.
 - **Pilots:** each new pilot needs a mech, a portrait, two starting packs and five frame cores. Their looks need a concept you approve first.
 - **Opponents and balance:** the opponents have to be drafted again after every step.
 - **Changes to gear we have:** the Slime Dumpling becomes a fusion of two Dumplets. Glands get five sizes instead of three. Our items get the new tags.
@@ -85,21 +85,21 @@ Another 46 of our items have no counterpart there, such as most of our guns, the
 | **Galley Mop** | Common, 4 | 1x4 | 3–5 / 1.6s. Your opponent misses: +2 damage on the next hit. On hit: 33% to inflict 1 Ashblind. |  | 2 |  | Broom |
 | **Grill Lighter** | Rare, 5 | 1x2 | 2–4 / 1.4s. On hit: 25% to gain +1 damage. | Ration Fork + Charcoal Briquette | 2 |  | Torch |
 | **Conch Club** | Rare, 9 | 1x2 | 2–4 / 1.6s. Every 3.4s: gain 1 Spice above 70% hull, heal 8 below it. | Ration Fork + Coral Graft | 2 | Count | Shell Totem |
-| **Crab Crackers** | Epic, 7 | 2x1 | 2–4 / 0.9s. Every 4 hits: 1 Spice. Attacks 5% faster per Barbs. | Welder's Mitts + Sea Urchin | 1 |  | Claws of Attack |
+| **Crab Crackers** | Epic, 7 | 2x1 | 2–4 / 0.9s. Every 4 hits: gain 1 Spice. This triggers 5% faster per Barbs (max 60%). | Welder's Mitts + Sea Urchin | In the game |  | Claws of Attack |
 | **Barbed Lash** | Epic, 8 | 1x4 | 3–6 / 1.7s. On hit: 1 Barbs. +1 damage per Barbs. |  | 2 |  | Thorn Whip |
 | **Bloodletter** | Epic, 7 | 1x3 | 3–6 / 1.5s. Battle start: 1 Siphon. On hit: spend 1 Regrowth to gain 1 Siphon. +1 damage per Siphon. |  | 2 |  | Hungry Blade |
 | **Soup Ladle** | Epic, 10 | 1x4 | 4–6 / 1.5s. On attack: spend 3 Broth for +6 damage on this hit and +2 damage for the battle. | Galley Mop + Broth Core | 2 |  | Magic Staff |
-| **Quartermaster Glaive** | Legendary, 15 | 1x3 | 5–8 / 1.4s. ★ weapons: +3 damage. | Quartermaster Saber + 2 x Whetstone | 1 |  | Hero Longsword |
-| **Twin Carvers** | Legendary, 15 | 1x3 | 4–6 / 1.4s. Attacks twice. ★ items: 40% faster. | Quartermaster Saber + 2 x Welder's Mitts | 1 |  | Falcon Blade |
+| **Quartermaster Glaive** | Legendary, 15 | 1x3 | 5–8 / 1.4s. ★ weapons: +3 damage. | Quartermaster Saber + 2 x Whetstone | In the game |  | Hero Longsword |
+| **Twin Carvers** | Legendary, 15 | 1x3 | 4–6 / 1.6s. Attacks twice. ★ items: 40% faster. | Quartermaster Saber + 2 x Welder's Mitts | In the game |  | Falcon Blade |
 | **Freezer Fang** | Legendary, 10 | 1x3 | 4–7 / 1.5s. On hit: 45% to inflict 1 Frost. Once, at 30 Frost on your opponent: gain 12 Siphon. | Bloodletter + Coolant Cell | 2 | Count | Frostbite |
 | **Brothdrinker** | Legendary, 13 | 1x3 | 4–7 / 1.5s. On hit: 2 Broth. Every 30 Broth gained: steal 10 hull. | Bloodletter + Broth Core | 2 | Count | Manathirst |
 | **Everflame Brand** | Legendary, 14 | 1x3 | 5–7 / 1.4s. On hit: spend 1 Broth to give this and ★ weapons +1 damage. | Kiln Brand + Broth Flask | 2 |  | Magic Torch |
-| **Rotbore Lance** | Legendary, 14 | 1x4 | 5–9 / 1.6s. On hit: 3 Rot to your opponent and 2 to you, and destroy 6 armor for each free ★ slot. | Drill Lance + Marinade Bomb | 1 |  | Poison Spear |
+| **Rotbore Lance** | Legendary, 14 | 1x4 | 5–9 / 1.4s. On hit: inflict 3 Rot, destroy 6 armor for each empty ★ rack slot and take 1 Rot. | Drill Lance + Marinade Bomb | In the game |  | Poison Spear |
 | **Venom Ladle** | Legendary, 15 | 1x4 | 5–7 / 1.5s. On attack: spend 4 Broth for +2 damage and 1 Rot per 4 damage dealt. | Soup Ladle + Marinade Bomb | 2 |  | Serpent Staff |
 | **Ghost Shiv** | Legendary, 10 | 1x2 | 3–6 / 1.2s. On attack: spend 1 Broth to ignore armor and deal +6. Every 4 ★ weapon attacks: attack for free. | Paring Shiv (keeps Broth Core) | 2 |  | Spectral Dagger |
 | **Arc Cutter** | Godly, 9 | 1x4 | 5–8 / 1.3s. Spend 3 Regrowth to inflict 8 Ashblind for 6s. +1 damage per Ashblind on your opponent. |  | 2 | Tempo | Lightsaber |
 | **Oyster Rapier** | Godly, 12 | 1x4 | 5–8 / 1.1s. On hit: spend 3 Lock-On for +3 damage. On miss: gain 3 Lock-On. |  | 2 |  | Fancy Fencing Rapier |
-| **Filleting Blade** | Godly, 11 | 1x4 | 6–9 / 1.3s. On hit: take 1 bonus damage away from every enemy weapon and gain +1 damage. | Arc Saw + Whetstone | 1 |  | Katana |
+| **Filleting Blade** | Godly, 11 | 1x4 | 6–9 / 1.4s. On hit: take back 1 damage that each enemy weapon gained in battle and this gains +1 damage. | Arc Saw + Whetstone | In the game |  | Katana |
 | **Blackout Cutter** | Godly, 16 | 1x4 | 6–9 / 1.4s. On attack: spend 1 Broth to inflict 1 Ashblind. +0.5 damage per debuff on your opponent. | Arc Cutter + Rancid Crystal | 2 |  | Darksaber |
 | **Cathedral Lance** | Godly, 19 | 1x4 | 6–10 / 1.5s. On hit: destroy 10 armor, and cleanse 1 debuff for each free ★ slot or ★ Fresh item. Once, spend 10 Broth: untouchable for 2s. | Drill Lance + Lattice Crown | 2 | Tags | Holy Spear |
 | **Layer Cake Saber** | Godly, 17 | 1x3 | 6–9 / 1.3s. Each ★ item adds by tag. Brew: 8% faster. Blood: steals 15% of its damage. Hot: +1 damage. Fresh: heals 2 on hit. | Ration Fork + Tasting Lens | 2 | Tags | Prismatic Sword |
@@ -124,7 +124,7 @@ Another 46 of our items have no counterpart there, such as most of our guns, the
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
 | **Quartermaster's Shield** | Rare, 10 | 2x2 | ★ weapons: +2 damage. When hit in melee: 30% to prevent 7 damage and drain 0.3 charge. | Trussing Cord + Pot-Lid Buckler + Whetstone | 5 |  | Hero Shield |
-| **Frosted Pot-Lid** | Epic, 7 | 2x2 | When hit in melee: 30% to prevent 12 damage, drain 0.9 charge and inflict 1 Frost. | Pot-Lid Buckler + Coolant Cell | 1 |  | Frozen Buckler |
+| **Frosted Pot-Lid** | Epic, 7 | 2x2 | When hit by a weapon: 30% chance to prevent 10 damage, drain 0.9 charge and inflict 1 Frost. | Pot-Lid Buckler + Coolant Cell | In the game |  | Frozen Buckler |
 | **Cactus Bulwark** | Godly, 14 | 2x2 | When hit in melee: 30% to prevent 10 damage, drain 0.3 charge, gain 1 Barbs and heal 5. | Urchin Bulwark + Prickly Pear | 2 |  | Pine Protector |
 | **Moonlit Bulkhead** | Godly, 17 | 2x3 | ★ items give 30% more armor. Every 12 armor they give: 1 Broth. When hit in melee: 30% to prevent 18 damage. | Bulkhead Door + Broth Core | 2 |  | Moon Shield |
 
@@ -132,8 +132,8 @@ Another 46 of our items have no counterpart there, such as most of our guns, the
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Freezer Plating** | Epic, 10 | 2x3 | Battle start: 70 armor and 4 Frost. Every 4.7s: spend 1 Sizzle to inflict 2 Frost. | Hull Plating + Coolant Cell | 1 |  | Ice Armor |
-| **Black Pudding Plate** | Legendary, 15 | 2x3 | Battle start: turn 50 hull into 100 armor, and gain 5 Siphon. Every 2.8s: turn 10 hull into 18 armor. | Hull Plating + Blood Pump | 1 |  | Vampiric Armor |
+| **Freezer Plating** | Epic, 10 | 2x3 | Battle start: gain 70 armor and inflict 4 Frost. Every 4.7s: spend 1 Sizzle to inflict 2 Frost and gain 10 armor. | Hull Plating + Coolant Cell | In the game |  | Ice Armor |
+| **Black Pudding Plate** | Legendary, 15 | 2x3 | Battle start: turn 50 hull into 100 armor and gain 5 Siphon. Every 2.8s: turn 10 hull into 18 armor. | Hull Plating + Blood Pump | In the game |  | Vampiric Armor |
 | **Spoiled Carapace** | Godly, 19 | 2x3 | Battle start: 80 armor. ★ Fresh items become Spoiled. 8% per ★ Spoiled item that your opponent fails to cleanse a debuff. | Crab Carapace + Rancid Crystal | 2 | Tags | Corrupted Armor |
 
 ### Helmets
@@ -147,13 +147,13 @@ Another 46 of our items have no counterpart there, such as most of our guns, the
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Butcher's Gauntlets** | Legendary, 9 | 2x1 | ★ weapons: +20% damage, 10% slower. ★ weapon hits: 7 armor. | Welder's Mitts + Iron Broth | 1 |  | Gloves of Power |
+| **Butcher's Gauntlets** | Legendary, 9 | 2x1 | ★ weapons: +20% damage and 10% slower. A ★ weapon hits: gain 7 armor. | Welder's Mitts + Iron Broth | In the game |  | Gloves of Power |
 
 ### Boots
 
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
-| **Anchor Boots** | Legendary, 10 | 2x1 | Hull drops below 70%: 1 Lock-On, 1 Spice and 45 armor, and take 20% less damage for 4s. Once per battle. | Magboots + Iron Broth | 1 |  | Stone Shoes |
+| **Anchor Boots** | Legendary, 10 | 2x1 | Hull drops below 70%: gain 55 armor, gain 1 Lock-On, gain 1 Spice and take 20% less damage for 4s. Once per battle. | Magboots + Iron Broth | In the game |  | Stone Shoes |
 
 ### Critters
 
@@ -165,8 +165,8 @@ Another 46 of our items have no counterpart there, such as most of our guns, the
 | **Dumplet** | Common, 2 | 1x1 | ★ items trigger 3 times: heal 4. Two of them fuse into a Slime Dumpling. |  | 2 |  | Goobling |
 | **Hermit Crab** | Rare, 10 | 2x1 | Every 13s: cleanse 6 debuffs and heal 10. Your cleansing has a 25% chance to remove one more. | Coral Graft + Soup Thermos | 2 | Keep | Shelly |
 | **Kitchen Magpie** | Legendary, 6 | 2x2 | Every 3s: ★ items get 5% faster (up to 10 times), and strip 1 Lock-On. |  | 2 | Tempo | Jynx torquilla |
-| **Blood Dumpling** | Legendary, 15 | 2x2 | Battle start: 3 Siphon. ★ items trigger 6 times: steal 10 hull. | Slime Dumpling + Blood Pump | 1 |  | Blood Goobert |
-| **Cast-Iron Dumpling** | Legendary, 14 | 2x2 | ★ items trigger 6 times: 16 armor, and your ★ weapons gain +2 damage. | Slime Dumpling + Quartermaster Saber | 1 |  | Steel Goobert |
+| **Blood Dumpling** | Legendary, 15 | 2x2 | Battle start: gain 3 Siphon. ★ items trigger 6 times: steal 10 hull. | Slime Dumpling + Blood Pump | In the game |  | Blood Goobert |
+| **Cast-Iron Dumpling** | Legendary, 14 | 2x2 | ★ items trigger 8 times: gain 12 armor and ★ weapons gain +2 damage. | Slime Dumpling + Quartermaster Saber | In the game |  | Steel Goobert |
 | **Devil Egg** | Legendary, 10 | 2x2 | Battle start: 4 Sizzle, and reflect 3 debuffs. Hatches after 2 rounds in your racks. |  | 2 | Hatch | Ruby Egg |
 | **Jackalope Roast** | Godly, 12 | 2x2 | Charge refills 0.7% faster for each buff you have. Every 5s: 3 of the buff you have most of. |  | 2 | Keep | Wolpertinger |
 | **Steam Dumpling** | Godly, 16 | 2x2 | ★ items trigger 6 times: heal 25 and inflict 7 Ashblind for 3s. | Slime Dumpling + Arc Cutter | 2 | Tempo | Light Goobert |
@@ -191,7 +191,7 @@ Another 46 of our items have no counterpart there, such as most of our guns, the
 | **Fortune of Iron** | Rare, 6 | 1x1 | Battle start: 30 armor. Every 40 armor gained by ★ items: 1 Spice. | Fortune Cookie (opens) | 2 |  | Amulet of Steel |
 | **Fortune of Beasts** | Rare, 6 | 1x1 | After 5s: trigger the ★ critter and gain 4 Barbs. Barbs also hurt ranged attackers. | Fortune Cookie (opens) | 2 |  | Amulet of the Wild |
 | **Can Caddy** | Rare, 3 | 2x2 | ★ cans can be thrown again and again. |  | 2 | Once | Bag of Stones |
-| **Rolling Boil** | Rare, 8 | 2x2 | A ★ flask is used: heal 10, +3 for each ★ food. After 15s: 8 Sizzle and 8 Regrowth. | Slag Skillet + Pot-Lid Buckler | 1 |  | Boiling Pot |
+| **Rolling Boil** | Rare, 8 | 2x2 | A ★ flask is used: heal 10 hull, and 3 more for each ★ food. After 15s: gain 8 Sizzle and gain 8 Regrowth. | Slag Skillet + Pot-Lid Buckler | In the game |  | Boiling Pot |
 | **Braided Cord** | Rare, 4 | 2x1 | The item at one end triggers: the item at the other end is 10% faster for 6s (max 50%). | 2 x Trussing Cord | 5 | Tempo | Rope |
 | **Drover's Hook** | Rare, 8 | 1x4 | ★ weapons: +2 damage. 35% to keep a buff that would be stripped. | Galley Mop + Whetstone | 2 | Keep | Shepherd's Crook |
 | **Loose Scrap** | Rare, 6 | 1x1 | Does nothing in battle. Sells for its full price. | Tip Jar (keeps Bone Cleaver) | 2 | Shop | Bunch of Coins |
@@ -227,7 +227,7 @@ Another 46 of our items have no counterpart there, such as most of our guns, the
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
 | **Broth Flask** | Epic, 6 | 1x2 | You spend Broth, or drop below 50% hull: 4 Broth and +18 hull. Used once. | Soup Thermos + Nutrient Paste | 2 | Count | Mana Potion |
-| **Blood Tonic** | Legendary, 8 | 1x2 | Both mechs are below 80% hull: 3 Siphon, and steal 15 hull. Used once. | Strong Stock (keeps Blood Pump) | 1 |  | Vampiric Potion |
+| **Blood Tonic** | Legendary, 8 | 1x2 | Both mechs are below 80% hull: gain 3 Siphon and steal 15 hull. Used once. | Strong Stock (keeps Blood Pump) | In the game |  | Vampiric Potion |
 | **Clear Consommé** | Godly, 7 | 1x2 | You carry 10 debuffs: cleanse them. Used once. |  | 2 | Count | Divine Potion |
 | **Bottled Storm** | Unique, 7 | 2x1 | Some time between 2s and 7s: 10 damage, 10 Ashblind for 5s, and ★ items move 1s closer to triggering. Used once. |  | 2 | Tempo | Lightning in a Bottle |
 
@@ -312,7 +312,7 @@ Another 46 of our items have no counterpart there, such as most of our guns, the
 | **Plated Rye Hound** | Godly, 7 | 2x1 | Attacks for 6–9 every 1.7s. Cannot be blocked, ignores Barbs. +2 damage for each ★ critter. | Rye Hound (keeps Bread Hammer) | 3 |  | Armored Courage Puppy |
 | **Plated Pretzel Hound** | Godly, 7 | 2x1 | Every 2.8s, two of: 1 Lock-On, 1 Regrowth or 1 Spice. 10% faster for each ★ critter. | Pretzel Hound (keeps Bread Hammer) | 3 |  | Armored Power Puppy |
 | **Plated Brioche Hound** | Godly, 7 | 2x1 | Every 4s: 14 armor, 1 more each time, and cleanse 1 Frost. 15% faster for each ★ critter. | Brioche Hound (keeps Bread Hammer) | 3 |  | Armored Wisdom Puppy |
-| **Fondue Dumpling** | Godly, 9 | 2x2 | ★ items trigger 5 times: +18 hull and 2 random buffs. | Slime Dumpling + Butter Pat | 1 |  | Cheese Goobert |
+| **Fondue Dumpling** | Godly, 9 | 2x2 | ★ items trigger 5 times: gain 18 maximum hull and gain 2 random buffs. | Slime Dumpling + Butter Pat | In the game |  | Cheese Goobert |
 | **Golden Crust Dim Sum** | Godly, 54 | 2x2 | ★ items trigger 9 times: +40 hull, 20 armor, 2 Siphon, 2 random buffs, 3 Ashblind, and ★ weapons +2 damage. | Blood Dumpling + Steam Dumpling + Cast-Iron Dumpling + Fondue Dumpling | 3 |  | Rainbow Goobert Deathslushy Mansquisher |
 | **Armored Cockatrice** | Godly, 14 | 3x2 | Attacks for 9–13 every 2s. Reflect 8 debuffs. ★ weapons: +6 damage. ★ items give 40% more armor. | Devil Cockatrice + Master Edge | 3 | Hatch | Panzer Dragon |
 
@@ -354,9 +354,9 @@ Another 46 of our items have no counterpart there, such as most of our guns, the
 | Item | Rarity, price | Size | What it does | Made from | Step | New rule | Like |
 | --- | --- | --- | --- | --- | ---: | --- | --- |
 | **Thornwood Longbow** | Epic, 6 | 2x3 | 5–8 / 1.9s. Each ★ weapon hit: +1 damage (up to 7). |  | 3 |  | Bow and Arrow |
-| **Urchin Blaster** | Rare, 7 | 2x1 | 2–5 / 1.2s. On hit: 50% to gain 1 Barbs. | Berry Blaster + Sea Urchin | 1 |  | Tusk Poker |
-| **Fourleaf Blaster** | Epic, 12 | 2x1 | 2–5 / 1.2s. On hit: 90% to gain 1 Lock-On. | Berry Blaster + 2 x Lucky Wishbone | 1 |  | Fortuna's Hope |
-| **Nightshade Blaster** | Legendary, 9 | 2x1 | 3–6 / 1.2s. On hit: 70% for 2 Rot and 1 random debuff. | Berry Blaster + Marinade Bomb | 1 |  | Belladonna's Shade |
+| **Urchin Blaster** | Rare, 7 | 2x1 | 2–5 / 1.3s. On hit: 50% chance to gain 1 Barbs. | Berry Blaster + Sea Urchin | In the game |  | Tusk Poker |
+| **Fourleaf Blaster** | Epic, 12 | 2x1 | 2–5 / 1.2s. On hit: 90% chance to gain 1 Lock-On. | Berry Blaster + 2 x Lucky Wishbone | In the game |  | Fortuna's Hope |
+| **Nightshade Blaster** | Legendary, 9 | 2x1 | 2–5 / 1.5s. On hit: 70% chance to inflict 2 Rot and inflict 1 random debuff. | Berry Blaster + Marinade Bomb | In the game |  | Belladonna's Shade |
 | **Urchin Longbow** | Legendary, 9 | 2x3 | 6–9 / 1.9s. Battle start: 4 Barbs. ★ weapon hits: spend 1 Barbs for +9 damage on the next shot. | Thornwood Longbow + Sea Urchin | 3 |  | Tusk Piercer |
 | **Fourleaf Longbow** | Legendary, 14 | 2x3 | 6–9 / 1.9s. Battle start: 5 Lock-On. A ★ weapon crits: the next attack fires twice. | Thornwood Longbow + 2 x Lucky Wishbone | 3 |  | Fortuna's Grace |
 | **Nightshade Longbow** | Legendary, 11 | 2x3 | 6–9 / 1.9s. Every 5 damage from ★ weapons: 1 more Rot on the next shot. | Thornwood Longbow + Marinade Bomb | 3 |  | Belladonna's Whisper |
@@ -367,7 +367,7 @@ Another 46 of our items have no counterpart there, such as most of our guns, the
 | --- | --- | --- | --- | --- | ---: | --- | --- |
 | **Chestnut Hedgehog** | Epic, 6 | 2x1 | Every 5s: 10 damage, +0.5 per Barbs. Hull drops below 70%: 3 Barbs. |  | 3 |  | Hedgehog |
 | **Frostberry Moth** | Legendary, 8 | 2x1 | Every 1.3s: 1 Frost. At 10 Frost on your opponent: 1 Spice instead. | Candied Beet + Coolant Cell + Charcoal Briquette | 3 | Count | Snowmaster |
-| **Scrambler Gunner** | Epic, 11 | 2x2 | Attacks for 3–6 every 1.8s. On hit: take a random buff. 15% faster for each ★ critter or food. | Scrambler Parasite + Berry Blaster | 1 |  | Squirrel Archer |
+| **Scrambler Gunner** | Epic, 11 | 2x2 | Every 2.6s: 85% chance to deal 3–6 damage and take 1 random buff from your opponent. 15% faster for each ★ critter. 15% faster for each ★ food. | Scrambler Parasite + Berry Blaster | In the game |  | Squirrel Archer |
 | **Beet Dumpling** | Epic, 13 | 2x2 | ★ items trigger 6 times: cleanse 4 debuffs, and 2 Spice for 8s. | Slime Dumpling + 2 x Candied Beet | 3 | Tempo | Carrot Goobert |
 | **Roasted Hedgehog** | Godly, 9 | 2x1 | Every 5s: 10 damage, +0.5 per Barbs and +1 per Spice. Hull drops below 70%: 4 Barbs and 2 Spice. | Chestnut Hedgehog + Hot Sauce | 3 |  | Hyper Hedgehog |
 | **Wild Berry Dim Sum** | Godly, 58 | 2x2 | ★ items trigger 9 times: heal 40, 20 armor, 2 Siphon, 2 Spice, 3 Ashblind, cleanse 4, and ★ weapons +2 damage. | Blood Dumpling + Steam Dumpling + Cast-Iron Dumpling + Beet Dumpling | 3 |  | Rainbow Goobert Megasludge Alphapuddle |
@@ -379,7 +379,7 @@ Another 46 of our items have no counterpart there, such as most of our guns, the
 | --- | --- | --- | --- | --- | ---: | --- | --- |
 | **Lucky Tip Jar** | Epic, 11 | 1x2 | When the shop opens: 1 scrap. Battle start: 2 Lock-On. Chance effects of ★ items are 6% more likely. | Tip Jar + 2 x Lucky Wishbone | 3 | Keep | Lucky Piggy |
 | **Blueberry Sight** | Legendary, 10 | 1x1 | ★ weapon hits: 7% per Lock-On to gain 3 Broth. | Night Goggles + Broth Core | 3 |  | Blue Sage Collar |
-| **Elderflower Sight** | Legendary, 10 | 1x1 | ★ items trigger: 22% to gain 1 Lock-On and 1 Regrowth. ★ items: +2% crit chance per Regrowth. | Night Goggles + Coral Graft | 1 |  | White Lily Collar |
+| **Elderflower Sight** | Legendary, 10 | 1x1 | A ★ item triggers: 22% chance to gain 1 Lock-On and gain 1 Regrowth. ★ weapons: +2% crit chance per Regrowth. | Night Goggles + Coral Graft | In the game |  | White Lily Collar |
 
 ### Food
 
@@ -427,7 +427,7 @@ Another 46 of our items have no counterpart there, such as most of our guns, the
 | **Otter Spirit** | Legendary, 5 | 2x1 | One spirit per pack. Every 5s: spend 1 Broth for +20 hull, and 2 more for each ★ Fresh item. |  | 3 | Tags | Badger Spirit Companion |
 | **Koi Spirit** | Legendary, 5 | 2x2 | One spirit per pack. ★ items: +25% crit chance. Every 2.1s: spend 1 Broth for 1 Lock-On. |  | 3 |  | Cat Spirit Companion |
 | **Heron Spirit** | Legendary, 5 | 2x1 | One spirit per pack. ★ items: 17% to double a buff. Every 3.2s: spend 1 Broth for 1 random buff. |  | 3 | Keep | Owl Spirit Companion |
-| **Mochi Dumpling** | Legendary, 15 | 2x2 | ★ items trigger 6 times: heal 35, and 2 of the buff you have most of. | Slime Dumpling + Black Truffle | 1 |  | Cupcake Goobert |
+| **Mochi Dumpling** | Legendary, 15 | 2x2 | ★ items trigger 6 times: heal 35 hull and gain 2 of the buff you have most of. For every pilot. | Slime Dumpling + Black Truffle | In the game |  | Cupcake Goobert |
 | **Deep Sea Dim Sum** | Godly, 60 | 2x2 | ★ items trigger 9 times: heal 40, 20 armor, 2 Siphon, 2 of your top buff, 3 Ashblind, and ★ weapons +2 damage. | Blood Dumpling + Steam Dumpling + Cast-Iron Dumpling + Mochi Dumpling | 3 |  | Rainbow Goobert Omnicolor Sugargoo |
 | **Mochi Cockatrice** | Godly, 18 | 3x2 | Attacks for 8–12 every 2s. On hit: strip 2 of the buff you have most of, and gain 2 of it. | Devil Cockatrice + Black Truffle | 3 | Hatch | Cupdrake |
 

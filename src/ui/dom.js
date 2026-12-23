@@ -55,6 +55,7 @@ export function boxOf(el) {
 }
 
 // ---------------------------------------------------------------- item card
+const names = ids => [...new Set(ids)].map(id => ITEMS[id].name + (ids.filter(i => i === id).length > 1 ? ` ×${ids.filter(i => i === id).length}` : '')).join(' and ');
 export function card(it, opt = {}) {
   const d = ITEMS[it.id];
   const stat = (name, label, value) => h('div.stat', icon(name), h('b', String(value)), h('span', label));
@@ -76,7 +77,7 @@ export function card(it, opt = {}) {
       return g ? h('div.sock', itemImg(g, 0, 26), h('span', ...describeSocket(it.id, g).flatMap(rich))) : h('div.sock.empty', h('i'), h('span', 'Empty socket'));
     })),
     seen.size > 0 && h('dl', ...[...seen].flatMap(k => [h('dt', ...rich(`{${k}}`)), h('dd', STATUS[k][1])])),
-    !opt.brief && from && !d.gland && h('div.uses', icon('fuse'), h('span', `Made from ${from.parts.map(p => ITEMS[p].name).join(' and ')}${from.keep.length ? `, next to ${from.keep.map(p => ITEMS[p].name).join(' and ')}` : ''}`)),
+    !opt.brief && from && !d.gland && h('div.uses', icon('fuse'), h('span', `Made from ${names(from.parts)}${from.keep.length ? `, next to ${names(from.keep)}` : ''}`)),
     !opt.brief && recipesWith(it.id, opt.have),
     opt.note && h('div.note', opt.note),
     !keeps(it) && !opt.brief && h('footer', icon('scrap'), `Sells for ${sellValue(it)}`));

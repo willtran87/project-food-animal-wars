@@ -6,6 +6,7 @@ Its pivot is a node named after the item. Parts that move by themselves are node
 """
 import arsenal
 import berry
+import fused
 import guns
 import hs
 import mats
@@ -14,12 +15,12 @@ import sushi
 import toast
 from hs import at, node, part
 
-MAKE = {**melee.HELD, **melee.SLEEVES, **guns.SHOULDER, **guns.HAND,
+MAKE = {**melee.HELD, **melee.SLEEVES, **fused.HELD, **fused.SLEEVES, **guns.SHOULDER, **guns.HAND,
         'cannon': toast.gun_mount, 'gatling': arsenal.gatling_mount, 'drill': arsenal.drill_sleeve, 'baguette': arsenal.baguette,
         'blaster': berry.blaster, 'bramble': berry.thornblade, 'cryo': sushi.cannon, 'swordfish': sushi.swordfish}
 # Moving parts: node, pivot, and the function that models it, unless the weapon's own function does.
 MOVES = {**{k: ('barrel', (0, 0, 0), None) for k in (*guns.SHOULDER, *guns.HAND)}, **{k: (*v, None) for k, v in melee.SPIN.items()},
-         'cannon': ('barrel', (0, -1.7, 0), toast.gun_barrel), 'gatling': ('gatlingSpin', (0, 0, 0), arsenal.gatling_spin), 'drill': ('drillBit', (0, 0, 0), arsenal.drill_bit)}
+         'cannon': ('barrel', (0, -1.7, 0), toast.gun_barrel), 'gatling': ('gatlingSpin', (0, 0, 0), arsenal.gatling_spin), 'drill': ('drillBit', (0, 0, 0), arsenal.drill_bit), 'rotbore': ('rotboreSpin', (0, 0, 0), fused.rotbore_bit)}
 HOME = {'cannon': (5.3, -.9, -7.95)}  # modelled in place on Toast's shoulder
 
 

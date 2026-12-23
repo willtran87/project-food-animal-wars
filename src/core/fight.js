@@ -37,7 +37,8 @@ class Unit {
     this.uid = it.uid; this.it = it; this.def = ITEMS[it.id]; this.side = side;
     this.fx = this.def.fx.map(f => ({ ...f, n: 0 }));
     for (const g of it.gl || []) for (const f of glandFx(this.def, g)) this.fx.push({ ...f, n: 0, gland: g });
-    this.dmg = 0; this.speed = 0; this.acc = 0; this.crit = 0; this.critDmg = 0; this.save = 0;
+    this.dmg = 0; this.speed = 0; this.acc = 0; this.crit = 0; this.critDmg = 0; this.save = 0; this.dmgPct = 0;
+    this.grown = 0; this.free = 0; // damage gained in battle, and empty rack slots under its stars
     this.dyn = [];
     this.stars = []; this.used = false; this.inBag = [];
     this.cd = this.def.cd && (this.def.weapon || this.fx.some(f => f.on === 'every')) ? this.def.cd : 0;
@@ -65,13 +66,14 @@ class Side {
 
   link(items) {
     const boost = (u, m) => {
-      for (const s of ['dmg', 'speed', 'acc', 'crit', 'critDmg', 'save']) if (m[s]) u[s] += m[s];
+      for (const s of ['dmg', 'dmgPct', 'speed', 'acc', 'crit', 'critDmg', 'save']) if (m[s]) u[s] += m[s];
       if (m.hull) this.plusHull += m.hull;
       for (const s of ['dmgPer', 'speedPer', 'critPer']) if (m[s]) u.dyn.push([s.slice(0, -3), m[s], m.cap]);
     };
     for (const u of this.units) {
-      const links = isBag(u.it) ? [] : starLinks(items, u.it).filter(l => l.item);
-      u.stars = links.map(l => this.by.get(l.item.uid));
+      const links = isBag(u.it) ? [] : starLinks(items, u.it);
+      u.stars = links.filter(l => l.item).map(l => this.by.get(l.item.uid));
+      u.free = links.filter(l => l.free).length;
       const held = isBag(u.it) ? inside(items, u.it).map(i => this.by.get(i.uid)) : [];
       held.forEach(h => h.inBag.push(u));
       u.held = held;
@@ -101,9 +103,11 @@ export class Fight {
   foe(s) { return this.sides[1 - s.idx]; }
   emit(k, side, u, extra) { this.events.push({ t: this.t, k, side: side.idx, by: u?.side.idx, uid: u?.uid, id: u?.def.id, ...extra }); }
   pick(arr) { return arr[Math.floor(this.rand() * arr.length)]; }
-  val(v, s) {
+  /** A plain number, [from, to] for a random one, or an amount that grows with something. */
+  val(v, s, u) {
     if (typeof v !== 'object') return v;
-    const n = v.per === 'foeFrost' ? this.foe(s).st.frost : s.st[v.per];
+    if (Array.isArray(v)) return v[0] + Math.floor(this.rand() * (v[1] - v[0] + 1));
+    const n = v.per === 'foeFrost' ? this.foe(s).st.frost : v.per === 'free' ? u.free : v.per === 'stars' ? u.stars.filter(o => matches(o.def, v.of)).length : s.st[v.per];
     return Math.min(v.max ?? Infinity, Math.round((v.base || 0) + n * v.x));
   }
 
@@ -144,6 +148,7 @@ export class Fight {
       u.used = true;
       this.emit('use', s, u);
       for (const b of u.inBag) for (const bf of b.fx) if (bf.on === 'inUsed' && matches(u.def, bf.of)) this.run(b, bf, null, depth);
+      this.near(u, 'starUsed', depth);
     }
     for (const a of f.do || []) this.act(u, a, src, depth);
     return true;
@@ -152,21 +157,30 @@ export class Fight {
   act(u, [k, x, y], src, depth) {
     const s = u.side, foe = this.foe(s);
     switch (k) {
-      case 'gain': return this.setStack(s, x, this.val(y, s), u);
+      case 'gain': return this.setStack(s, x, this.val(y, s, u), u);
       case 'suffer': return this.debuff(s, x, y, u);
-      case 'inflict': return this.debuff(foe, x, this.val(y, s), u);
+      case 'inflict': return this.debuff(foe, x, this.val(y, s, u), u);
       case 'hex': return this.debuff(foe, this.pick(DEBUFFS), x, u);
       case 'random': for (let i = 0; i < x; i++) this.setStack(s, this.pick(BUFFS), 1, u); return;
-      case 'armor': return this.addArmor(s, this.val(x, s), u);
-      case 'heal': return this.heal(s, x, u);
+      case 'top': { const most = Math.max(...BUFFS.map(b => s.st[b])); return this.setStack(s, this.pick(BUFFS.filter(b => s.st[b] === most)), x, u); }
+      case 'armor': return this.addArmor(s, this.val(x, s, u), u);
+      case 'heal': return this.heal(s, this.val(x, s, u), u);
+      case 'bulk': s.maxHp += x; s.hp += x; return this.emit('heal', s, u, { n: x });
+      case 'convert': { // never the last point of hull
+        const n = Math.min(x, s.hp - 1);
+        if (n > 0) { this.hurt(s, n, 'direct', u); this.addArmor(s, Math.round(n * y / x), u); }
+        return;
+      }
       case 'steal': { this.hurt(foe, x, 'effect', u); return this.heal(s, x, u); }
-      case 'dmg': return this.hurt(foe, this.val(x, s), 'effect', u);
+      case 'dmg': return this.hurt(foe, this.val(x, s, u), 'effect', u);
       case 'hurt': return this.hurt(s, x, 'direct', u);
       case 'charge': s.charge = Math.min(s.maxCharge, s.charge + x); return this.emit('charge', s, u, { n: x });
       case 'drain': foe.charge = Math.max(0, foe.charge - x); return this.emit('drain', foe, u, { n: x });
-      case 'shred': { const n = Math.min(foe.armor, x); foe.armor -= n; if (n) this.emit('shred', foe, u, { n }); return; }
+      case 'shred': { const n = Math.min(foe.armor, this.val(x, s, u)); foe.armor -= n; if (n) this.emit('shred', foe, u, { n }); return; }
       case 'stun': foe.stun = Math.max(foe.stun, x * (1 - foe.stunResist)); return this.emit('stun', foe, u, { n: x });
-      case 'grow': u.dmg += x; return this.emit('grow', s, u, { n: x });
+      case 'grow': return this.grow(u, x);
+      case 'hone': for (const o of u.stars) if (o.def.weapon) this.grow(o, x); return;
+      case 'dull': for (const o of foe.units) if (o.grown > 0) this.grow(o, -Math.min(x, o.grown)); return;
       case 'haste': u.speed += x; return;
       case 'resist': s.resist += x; return;
       case 'invuln': s.invuln = Math.max(s.invuln, x); return this.emit('invuln', s, u, { n: x });
@@ -199,6 +213,7 @@ export class Fight {
   }
 
   // ---------------------------------------------------------------- state changes
+  grow(u, n) { u.dmg += n; u.grown += n; this.emit('grow', u.side, u, { n }); }
   setStack(s, k, n, u) {
     const before = s.st[k];
     s.st[k] = Math.max(0, before + n);
@@ -280,8 +295,12 @@ export class Fight {
     if (depth) return; // extra activations never feed further chains
     for (const [l, f] of u.side.with.star || []) {
       if (!l.stars.includes(u) || !matches(u.def, f.of)) continue;
-      if (++f.n >= f.nth) { f.n = 0; this.run(l, f, u, depth); this.emit('act', l.side, l); }
+      if (++f.n >= f.nth) { f.n = 0; if (this.run(l, f, u, depth)) this.emit('act', l.side, l); }
     }
+  }
+  /** Tell the items that have u on a star what it did. */
+  near(u, on, depth) {
+    for (const [l, f] of u.side.with[on] || []) if (!l.used && l.stars.includes(u) && matches(u.def, f.of)) this.run(l, f, u, depth);
   }
 
   attack(u, depth = 0) {
@@ -301,18 +320,25 @@ export class Fight {
     } else {
       const crit = this.rand() < this.critChance(u);
       let n = d.dmg[0] + Math.floor(this.rand() * (d.dmg[1] - d.dmg[0] + 1)) + s.st.spice + u.dmg + this.dyn(u, 'dmg');
+      n *= 1 + u.dmgPct;
       if (crit) n *= 2 + u.critDmg;
       const dealt = this.hurt(foe, Math.max(1, Math.round(n)), d.type, u, { pierce: d.pierce, crit });
       if (melee && dealt > 0) {
         if (s.st.leech) this.heal(s, Math.min(s.st.leech, dealt), u);
         if (foe.st.barbs) this.hurt(s, Math.min(foe.st.barbs, dealt), 'effect', null, { tag: 'barbs' });
       }
-      if (dealt > 0) this.weaponFx(u, 'hit', depth);
+      if (dealt > 0) { this.weaponFx(u, 'hit', depth); this.near(u, 'starHit', depth); }
       if (crit && dealt > 0) this.weaponFx(u, 'crit', depth);
     }
     this.notify(u, depth);
+    if (d.twice && !depth && this.over === null) this.attack(u, 1);
   }
-  weaponFx(u, on, depth) { for (const f of u.fx) if (f.on === on) this.run(u, f, null, depth); }
+  weaponFx(u, on, depth) {
+    for (const f of u.fx) {
+      if (f.on !== on || (f.nth && ++f.n < f.nth)) continue;
+      f.n = 0; this.run(u, f, null, depth);
+    }
+  }
 
   // ---------------------------------------------------------------- clock
   step() {
@@ -337,6 +363,7 @@ export class Fight {
       f.done = true;
       return true;
     });
+    for (const s of this.sides) this.fire(s, 'both', f => this.sides.every(q => q.hp > 0 && q.hp < q.maxHp * f.pct));
     if (this.tick % Math.round(2 / DT) === 0) for (const s of this.sides) {
       if (s.st.rot) this.hurt(s, s.st.rot, 'direct', null, { tag: 'rot' });
       if (s.st.mend && s.hp > 0) this.heal(s, s.st.mend, null);

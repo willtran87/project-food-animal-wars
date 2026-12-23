@@ -140,3 +140,99 @@ test('recorded opponents are legal builds', async () => {
     }
   }
 });
+
+// ---------------------------------------------------------------- rules that came with the fused gear
+/** A fight with items at given places: [id, x, y, r]. The rack is 8 wide and 6 high. */
+const packed = (mine, theirs = [], hp = 500) => {
+  const side = list => ({ cls: 'toast', hp, items: [...racks(), ...list.map(([id, x, y, r = 0], i) => ({ uid: i + 1, id, x, y, r, gl: [] }))] });
+  const f = new Fight(side(mine), side(theirs), 11);
+  f.of = (s, id) => f.sides[s].units.find(u => u.it.id === id);
+  return f;
+};
+
+test('a weapon that attacks twice strikes twice for one charge', () => {
+  const f = packed([['carvers', 0, 0]]), u = f.of(0, 'carvers'), before = f.sides[0].charge;
+  f.events.length = 0; f.attack(u);
+  assert.equal(f.events.filter(e => e.k === 'swing').length, 2);
+  assert.ok(Math.abs(before - f.sides[0].charge - f.cost(u)) < 1e-9);
+});
+
+test('an effect on every fourth hit waits for the fourth hit', () => {
+  const f = packed([['crackers', 0, 0]]), u = f.of(0, 'crackers');
+  const spice = [];
+  for (let i = 0; i < 8; i++) { f.weaponFx(u, 'hit', 0); spice.push(f.sides[0].st.spice); }
+  assert.deepEqual(spice, [0, 0, 0, 1, 1, 1, 1, 2]);
+});
+
+test('damage gained in battle can be taken back, and never more than was gained', () => {
+  const f = packed([['filleter', 0, 0]], [['fork', 0, 0]]), foe = f.of(1, 'fork'), start = foe.dmg;
+  f.grow(foe, 2);
+  for (const want of [1, 0, 0]) { f.weaponFx(f.of(0, 'filleter'), 'hit', 0); assert.equal(foe.dmg - start, want); }
+  assert.equal(f.of(0, 'filleter').grown, 3);
+});
+
+test('the lance destroys armor for each empty rack slot ahead of it', () => {
+  const shred = more => {
+    const f = packed([['rotbore', 0, 0, 1], ...more]); f.sides[1].armor = 100;
+    f.weaponFx(f.of(0, 'rotbore'), 'hit', 0);
+    return 100 - f.sides[1].armor;
+  };
+  assert.equal(shred([]), 24);
+  assert.equal(shred([['hardtack', 5, 0]]), 18);
+  assert.equal(shred([['hardtack', 5, 0], ['chip', 4, 0], ['whetstone', 7, 0]]), 6);
+});
+
+test('hull turned into armor never costs the last point', () => {
+  const f = packed([['bloodplate', 0, 0]], [], 100), s = f.sides[0], u = f.of(0, 'bloodplate');
+  run(f, .1);
+  assert.deepEqual([s.hp, s.armor, s.st.leech], [50, 100, 5]);
+  s.hp = 6; s.armor = 0; f.run(u, u.fx.find(x => x.on === 'every'), null, 0);
+  assert.deepEqual([s.hp, s.armor], [1, 9]);
+  f.run(u, u.fx.find(x => x.on === 'every'), null, 0);
+  assert.deepEqual([s.hp, s.armor], [1, 9]);
+});
+
+test('dumplings count what their neighbours do', () => {
+  const act = (id, times, then) => {
+    const f = packed([[id, 1, 1], ['fork', 0, 1]]), u = f.of(0, id), fork = f.of(0, 'fork');
+    assert.ok(u.stars.includes(fork), `${id} touches the fork`);
+    f.sides[0].hp = 200;
+    for (let i = 0; i < times; i++) { f.notify(fork, 0); if (i < times - 1) assert.equal(f.sides[0].hp, 200, `${id} went off early`); }
+    then(f.sides[0], fork, f);
+  };
+  act('mochi', 6, s => { assert.equal(s.hp, 235); assert.equal(Math.max(...BUFFS.map(b => s.st[b])), 2); });
+  act('fondue', 5, s => { assert.deepEqual([s.maxHp, s.hp], [518, 218]); assert.equal(BUFFS.reduce((n, b) => n + s.st[b], 0), 2); });
+  act('bloodling', 6, (s, _, f) => { assert.equal(s.hp, 210); assert.equal(f.sides[1].hp, 490); });
+  act('ironling', 8, (s, fork) => { assert.equal(s.armor, 12); assert.equal(fork.grown, 2); });
+});
+
+test('more of the buff there is most of', () => {
+  const f = packed([['mochi', 1, 1]]), s = f.sides[0];
+  s.st.mend = 3; s.st.spice = 1; f.act(f.of(0, 'mochi'), ['top', 2], null, 0);
+  assert.deepEqual([s.st.mend, s.st.spice], [5, 1]);
+});
+
+test('the tonic waits until both mechs are hurt, and works once', () => {
+  const f = packed([['tonic', 0, 0]]), [a, b] = f.sides;
+  a.hp = 300; run(f, .5); assert.equal(a.st.leech, 0);
+  b.hp = 300; run(f, 1); assert.equal(a.st.leech, 3); assert.ok(f.of(0, 'tonic').used);
+  run(f, 2); assert.equal(a.st.leech, 3);
+});
+
+test('gauntlets make a weapon heavier and slower, and turn its hits into armor', () => {
+  const plain = packed([['fork', 1, 1]]).of(0, 'fork'), f = packed([['butchers', 0, 0], ['fork', 2, 0]]), u = f.of(0, 'fork');
+  assert.ok(f.of(0, 'butchers').stars.includes(u));
+  assert.ok(Math.abs(u.dmgPct - .2) < 1e-9); assert.ok(u.speed < plain.speed);
+  f.near(u, 'starHit', 0);
+  assert.equal(f.sides[0].armor, 7);
+});
+
+test('the boil heals when a flask beside it is used, more for each food', () => {
+  const heal = more => {
+    const f = packed([['boil', 1, 1], ['thermos', 0, 1], ...more]), s = f.sides[0]; s.hp = 100;
+    f.near(f.of(0, 'thermos'), 'starUsed', 0);
+    return s.hp - 100;
+  };
+  assert.equal(heal([]), 10);
+  assert.equal(heal([['hardtack', 1, 0]]), 13);
+});

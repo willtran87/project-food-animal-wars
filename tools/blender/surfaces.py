@@ -30,6 +30,7 @@ MATS = {
     'furWhite': ('fur', 'f6f1e2', dict(root='b4b3aa')), 'furPlum': ('fur', '6b4a8c', dict(root='352148')), 'furBerry': ('fur', '4d5bb4', dict(root='272c66')), 'furRice': ('fur', 'ece7da', dict(root='a9a597')),
     'pCream': ('paper', 'efe3c2', {}), 'pAmber': ('paper', 'f2ab38', {}), 'pRed': ('paper', 'c23a2c', {}), 'pRedD': ('paper', '7a2320', {}), 'pButter': ('paper', 'ffd76a', {}),
     'dough':  ('gloss', 'f3e2c4', dict(sss=.35, rough=.38, speck=0)),
+    'mochi':  ('gloss', 'f2c3c8', dict(sss=.4, rough=.55, speck=0)), 'snow': ('gloss', 'e8f3f6', dict(sss=.3, rough=.6, speck=0)),
     'butter': ('gloss', 'ffdc72', dict(sss=.35, rough=.3, speck=0)), 'cheese': ('gloss', 'f4b03a', dict(sss=.25, rough=.42, speck=.15)),
     'flesh':  ('flesh', 'd66d66', {}),   'fleshD': ('flesh', '9c3b3c', {}), 'fleshL': ('flesh', 'f2a290', dict(vein=.5)),
     'meat':   ('meat', 'a62f28', {}),    'fat':   ('flesh', 'f4d2ba', dict(vein=.25)),
