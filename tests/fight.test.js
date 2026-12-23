@@ -115,7 +115,7 @@ test('every item runs in battle without breaking state', () => {
 
 test('every gland works in weapons, in armor and loose', () => {
   const glands = Object.values(ITEMS).filter(d => d.gland);
-  assert.equal(glands.length, 29); // five kinds in five sizes, and four stones
+  assert.equal(glands.length, 34); // five kinds in five sizes, and nine stones
   for (const g of glands) for (const host of ['fork', 'plating']) {
     const b = build([host, g.id], 200);
     if (ITEMS[host].sockets) b.items.find(i => i.id === host).gl = [g.id];
@@ -365,4 +365,82 @@ test('gear that waits for an amount does nothing before it is there', () => {
   foe.st.frost = 19; run(f, f.t + .1); assert.equal(s.st.leech, 0);
   foe.st.frost = 20; run(f, f.t + .1); assert.equal(s.st.leech, 12);
   run(f, f.t + .5); assert.equal(s.st.leech, 12, 'once per battle');
+});
+
+test('a mech is cornered once, below half its hull, and only gear that cares about it makes it so', () => {
+  const f = calm(packed([['splitter', 0, 0], ['scorchplate', 3, 0], ['scorchboots', 5, 0]])), [s, foe] = f.sides, axe = f.of(0, 'splitter');
+  const slow = f.speedOf(axe), cost = f.cost(axe); s.armor = 0;
+  f.hurt(s, 240, 'effect', null); assert.equal(f.cornered(s), false);
+  f.hurt(s, 20, 'effect', null); assert.equal(f.cornered(s), true);
+  assert.equal(s.armor, 70); assert.equal(s.st.spice, 1);
+  assert.ok(f.speedOf(axe) < slow * .75); assert.ok(Math.abs(f.cost(axe) - cost / 2) < 1e-9);
+  run(f, f.t + 5.9); assert.equal(f.cornered(s), true); run(f, f.t + .2); assert.equal(f.cornered(s), false);
+  s.armor = 0; f.hurt(s, 50, 'effect', null); assert.equal(f.cornered(s), false, 'once per battle');
+  f.hurt(foe, 300, 'effect', null); assert.equal(f.cornered(foe), false);
+});
+
+test('Second Wind starts it once more, the scorched set makes it longer', () => {
+  const f = calm(packed([['secondwind', 4, 4], ['scorchedearth', 0, 5], ['scorchplate', 0, 0], ['scorchmitts', 2, 0], ['scorchboots', 2, 1]])), [s] = f.sides;
+  assert.equal(s.rageLong, 3); s.armor = 0; s.hp = 249; f.hurt(s, 1, 'effect', null);
+  run(f, 9.2); assert.equal(f.cornered(s), false); run(f, 9.8); assert.equal(f.cornered(s), true);
+  run(f, 19); assert.equal(f.cornered(s), false); assert.equal(s.raged, 2);
+  assert.equal(calm(packed([['scorchedearth', 0, 5], ['scorchplate', 0, 0]])).sides[0].rageLong, 0, 'needs the whole set');
+});
+
+test('the belt serves gold and red in turn and clears what the other colour follows', () => {
+  const f = calm(packed([['kaiten', 1, 1], ['tamago', 1, 0], ['ikura', 2, 0], ['kappa', 3, 0], ['kappa', 0, 1]])), [s, foe] = f.sides, belt = f.of(0, 'kaiten'), serve = () => f.activate(belt);
+  s.armor = 0; serve(); assert.equal(s.st.mend, 2); assert.equal(s.st.lock, 0);
+  serve(); assert.equal(s.st.broth, 3); assert.equal(s.st.lock, 1, 'the gold plate is cleared'); assert.equal(f.of(0, 'tamago').gone, true);
+  serve(); assert.equal(s.armor, 25); assert.equal(foe.st.rot, 2);
+  serve(); assert.equal(s.st.broth, 6); assert.ok(s.guard > .3);
+  serve(); serve(); assert.equal(s.st.broth, 12, 'the last plate goes round and round'); assert.equal(foe.st.rot, 2);
+});
+
+test('Belt Master brings all plates back', () => {
+  const f = calm(packed([['beltmaster', 5, 5], ['kaiten', 1, 1], ['tamago', 1, 0], ['kappa', 3, 0]])), [s] = f.sides, belt = f.of(0, 'kaiten');
+  f.activate(belt); assert.equal(s.st.mend, 4, 'the first plate counts twice'); f.activate(belt); assert.equal(s.st.broth, 3);
+  f.activate(belt); assert.equal(s.st.mend, 6); assert.equal(f.of(0, 'tamago').gone, false);
+});
+
+test('a sachet runs out, and one is torn open at the last moment', () => {
+  const f = calm(packed([['sachetstock', 0, 0], ['sachetice', 2, 0]])), [s, foe] = f.sides, bag = f.of(0, 'sachetstock');
+  s.hp = 100; for (let i = 0; i < 8; i++) f.activate(bag); assert.equal(s.hp, 140); assert.equal(bag.gone, true);
+  s.armor = 0; s.hp = 10; foe.st.frost = 10; f.hurt(s, 25, 'effect', null); assert.equal(s.hp, 10); assert.equal(s.armor, 5); assert.equal(foe.st.frost, 0);
+  s.armor = 0; f.hurt(s, 25, 'effect', null); assert.ok(s.hp <= 0, 'only once');
+  const g = calm(packed([['sachetstock', 0, 0]])), [q] = g.sides; q.hp = 100; q.st.rot = 2; g.activate(g.of(0, 'sachetstock')); assert.equal(q.hp, 100); assert.equal(q.st.rot, 1);
+});
+
+test('longbows feed on the weapon beside them', () => {
+  const f = calm(packed([['nightshadebow', 0, 0], ['fourleafbow', 0, 3], ['fork', 2, 1]])), [, foe] = f.sides, bow = f.of(0, 'nightshadebow'), four = f.of(0, 'fourleafbow'), fork = f.of(0, 'fork');
+  assert.ok(bow.stars.includes(fork));
+  f.tally(f.sides[0], 'starDealt', 13, fork); assert.deepEqual(bow.load, { rot: 2 });
+  bow.acc = 9; f.attack(bow); assert.equal(foe.st.rot, 2); assert.equal(bow.load, null);
+  four.double = 1; four.acc = 9; f.events.length = 0; f.attack(four); assert.equal(f.events.filter(e => e.k === 'swing').length, 2);
+  f.events.length = 0; f.attack(four); assert.equal(f.events.filter(e => e.k === 'swing').length, 1);
+});
+
+test('amounts can count several things, lost hull, own gear and how often', () => {
+  const f = calm(packed([['roasthog', 0, 1], ['mirrorice', 6, 0], ['omakase', 5, 5], ['platedbrioche', 0, 4], ['mochicock', 3, 2]])), [s, foe] = f.sides, hog = f.of(0, 'roasthog');
+  s.st.barbs = 10; s.st.spice = 3; assert.equal(f.val(hog.def.fx[0].do[0][1], s, hog), 13);
+  s.hp = 400; assert.equal(f.val({ per: 'missing', x: .5 }, s, hog), 50);
+  assert.equal(f.val({ per: 'own', of: 'cold', x: 2 }, s, hog), 2);
+  const dog = f.of(0, 'platedbrioche'); s.armor = 0; f.activate(dog); f.activate(dog); assert.ok(s.armor >= 28);
+  foe.st.barbs = 5; const top = s.st.barbs; f.act(f.of(0, 'mochicock'), ['envy', 2], null, 0); assert.equal(foe.st.barbs, 3); assert.equal(s.st.barbs, top + 2);
+  s.hp = 3; f.act(hog, ['hurt', 8], null, 0); assert.equal(s.hp, 1, 'your own gear never takes you down');
+});
+
+test('conditions choose between two effects', () => {
+  const f = calm(packed([['moth', 0, 0], ['mastersticks', 4, 0]])), [s, foe] = f.sides, moth = f.of(0, 'moth');
+  foe.st.frost = 9; f.activate(moth); assert.equal(foe.st.frost, 10); assert.equal(s.st.spice, 0);
+  f.activate(moth); assert.equal(foe.st.frost, 10); assert.equal(s.st.spice, 1);
+  s.st.broth = 20; f.activate(f.of(0, 'mastersticks')); assert.equal(s.st.broth, 16); assert.equal(s.st.spice, 7);
+});
+
+test('jubakos work for what is packed inside', () => {
+  const box = (id, y) => ({ uid: y + 1, id, x: 0, y, r: 0, gl: [] }), it = (uid, id, x, y) => ({ uid, id, x, y, r: 0, gl: [] });
+  const side = { cls: 'sushi', hp: 100, items: [box('jubakothrift', 0), it(20, 'otter', 0, 1), box('jubakocare', 3), it(21, 'sprig', 0, 4), it(22, 'crate', 5, 0), it(23, 'sprig', 5, 0)] };
+  const s = calm(new Fight(side, { cls: 'toast', hp: 100, items: racks() }, 4)).sides[0], u = uid => s.units.find(o => o.uid === uid);
+  assert.ok(Math.abs(u(20).thrift - .25) < 1e-9); assert.ok(Math.abs(u(21).healPct - .2) < 1e-9);
+  assert.equal(u(21).thrift, 0); assert.equal(u(23).healPct, 0); // each box only helps what lies in it
+  assert.equal(s.maxHp, 105);
 });

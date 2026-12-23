@@ -10,6 +10,7 @@ import { sfx } from './sound.js';
 const SPOT = [{ x: 568, y: 590 }, { x: 1032, y: 590 }], SIZE = 460; // pilot centres and drawn size
 const BOARD = { cell: 48, x: [24, 1144], y: 142 };
 const HUE = { hurt: '#ffb08a', crit: '#ffe14d', soak: '#c0cabf', heal: '#cdea84', rot: '#8fbf4f', melt: '#f0774a', barbs: '#d6baea' };
+const CORNERED = 'This mech fell below half its hull. Everything it owns that works while Cornered is switched on.';
 
 export class Battle {
   constructor(app, foe, seed, done) {
@@ -129,11 +130,13 @@ export class Battle {
       u.chFill.style.transform = `scaleX(${Math.min(1, s.charge / s.maxCharge)})`;
       this.text(u.chText, s.charge.toFixed(1));
       u.board.classList.toggle('stunned', s.stun > 0);
+      const heat = f.cornered(s) ? Math.ceil(s.rage - f.t) : 0;
+      u.board.classList.toggle('cornered', heat > 0);
       for (const q of u.units.values()) if (q.bar) q.bar.style.transform = `translateY(${q.unit.used || q.unit.gone ? -101 : -100 * Math.min(1, q.unit.p)}%)`;
-      const sig = [...BUFFS, ...DEBUFFS].map(k => s.st[k]).join();
+      const sig = [...BUFFS, ...DEBUFFS].map(k => s.st[k]).join() + heat;
       if (sig !== u.sig) {
         u.sig = sig;
-        u.chips.replaceChildren(...[...BUFFS, ...DEBUFFS].filter(k => s.st[k] > 0).map(k =>
+        u.chips.replaceChildren(...heat ? [hint(h('span.chip.hot', h('b', `Cornered ${heat}s`)), () => note('Cornered', CORNERED))] : [], ...[...BUFFS, ...DEBUFFS].filter(k => s.st[k] > 0).map(k =>
           hint(h(`span.chip${DEBUFFS.includes(k) ? '.foul' : ''}`, icon(k, 'mid'), h('b', String(s.st[k]))), () => note(STATUS[k][0], STATUS[k][1]))));
       }
     });
@@ -153,6 +156,7 @@ export class Battle {
         : e.n + e.soak === 0 ? `${name} hits ${who(e.side)}, but the damage is stopped`
         : `${name} ${e.crit ? 'crits' : 'hits'} ${who(e.side)} for ${e.n + e.soak}${e.soak ? ` (${e.soak} on armor)` : ''}`),
       miss: () => `${name} misses`, reflect: () => `${does('send')} ${e.n} ${STATUS[e.s][0]} back`, kept: () => `${does('protect')} 1 ${STATUS[e.s][0]}`, denied: () => `${does('gain')} no ${STATUS[e.s][0]}`, empty: () => `${name} has no charge`, use: () => `${name} is used`, prevent: () => `${name} stops ${e.n} damage`,
+      rage: () => `${e.side ? `${this.foe.call} is` : 'You are'} cornered for ${+e.n.toFixed(1)}s`, fresh: () => `${name} goes round again`,
       stun: () => `${name} stuns ${who(e.side)} for ${e.n}s`, meltdown: () => 'Meltdown begins', immune: () => `${e.side ? this.foe.call : 'You'} cannot be hit`,
     }[e.k];
     const by = e.by ?? (e.tag === 'rot' || e.tag === 'barbs' ? 1 - e.side : e.side);
@@ -184,6 +188,8 @@ export class Battle {
       case 'empty': if (src) { this.float(src, 'no charge', '#f0774a', 22, 'charge'); src.el.animate?.([{ filter: 'grayscale(1)' }, { filter: 'none' }], 400); } break;
       case 'act': pop(); break;
       case 'use': if (src) { pop(); src.el.classList.add('spent'); } break;
+      case 'fresh': if (src) { pop(); src.el.classList.remove('spent'); } break;
+      case 'rage': this.float({ x: p.x, y: p.y - 110 }, 'cornered', '#ff9a52', 42, 'sizzle', 1.3); sfx('stun'); break;
       case 'stun': this.float({ x: p.x, y: p.y - 100 }, 'stunned', '#ffe14d', 34, 'stun'); sfx('stun'); break;
       case 'meltdown':
         this.el.classList.add('melting');

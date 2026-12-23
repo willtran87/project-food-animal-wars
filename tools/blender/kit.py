@@ -78,6 +78,20 @@ class under:
         _cur['root'], _cur['xf'] = self.old
 
 
+class dyed:
+    """Swap materials for everything built in this block, to make a relative of an item: with dyed(teal='dark'): REG['plating']()"""
+    now = {}
+
+    def __init__(self, **m):
+        self.m = m
+
+    def __enter__(self):
+        self.old, dyed.now = dyed.now, {**dyed.now, **self.m}
+
+    def __exit__(self, *a):
+        dyed.now = self.old
+
+
 # --------------------------------------------------------------------------
 # Primitives
 # --------------------------------------------------------------------------
@@ -89,7 +103,7 @@ def _emit(bm, material, local, bevel=0, seg=3, name='part', flat=False, sharp=38
     bm.normal_update()
     bm.to_mesh(me)
     bm.free()
-    me.materials.append(mat(material))
+    me.materials.append(mat(dyed.now.get(material, material)))
     if not flat:
         me.shade_smooth()
         me.set_sharp_from_angle(angle=math.radians(sharp))

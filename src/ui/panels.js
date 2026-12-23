@@ -37,6 +37,8 @@ export function openManual(cls) {
         ['Thrown cans', 'A can is thrown once per battle and is back on your rack for the next one. Its {charge} is paid when it flies.'],
         ['Gear that opens or grows', 'A Fortune Cookie and a Snow Cone Stand open the moment you buy them. A Devil Egg hatches after two rounds on your racks.'],
         ['Fusing', 'Put the parts of a recipe next to each other. They become the new item after the battle. Some recipes also need a helper beside them, which is not used up. A rack can be a part too, with the other part standing on it. A fuse mark on an offer means it completes a recipe with your gear.'],
+        ['Cornered', 'Some gear, most of it Toast’s, waits for your hull to fall below 50%. Then you are Cornered for 6 seconds, once per battle, and that gear switches on. Your racks glow while it lasts.'],
+        ['The Kaiten Belt', 'Sushi’s belt serves the plates that touch it, gold and red in turn, from the top left on. A plate is cleared when one of the other colour follows it. Some plates do more when they are cleared. Owning a belt brings plates to the hatch.'],
         ['Glands', 'Drop a gland on gear with an open socket. It does something different in weapons, in armor and loose in a rack. Two of a kind fuse into a stronger one. They come in five sizes. An Organ Cooler brings them to the hatch, and a few other pieces grow one.'],
         ['Meltdown', 'After 17 seconds both reactors fail. Damage starts at 1 per second, grows quickly and ignores {armor}.'],
         ['Packing', 'Ctrl+Z takes back a move and Ctrl+Y makes it again. Store all clears your racks. R turns what you are holding.'],

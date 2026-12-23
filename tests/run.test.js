@@ -33,7 +33,7 @@ test('a run starts with a rack, a weapon, 13 scrap and five offers', () => {
     } else { assert.equal(run.items.length, pack.length); assert.equal(run.stash.length, 0); assert.ok([12, 14].includes(cells)); }
     assert.ok(worn(run.items).some(i => ITEMS[i.id].weapon));
     assert.equal(run.scrap, 13 + run.items.filter(i => i.id === 'tipjar').length); assert.equal(run.shop.length, 5);
-    assert.ok(run.shop.every(o => !ITEMS[o.id].tier && (!ITEMS[o.id].cls || ITEMS[o.id].cls === cls)));
+    assert.ok(run.shop.every(o => (!ITEMS[o.id].tier || run.items.some(i => i.id === 'cooler')) && (!ITEMS[o.id].cls || ITEMS[o.id].cls === cls)));
     legal(run);
   }
 });
@@ -427,4 +427,24 @@ test('ten wins earn a service star for the next run, and deep scrounge asks for 
   const run = R.newRun('sushi', 5, 0, true); assert.deepEqual(run.stash.map(i => i.id), ['servicestar']);
   const seen = magnet => { const s = new Set(); for (let seed = 1; seed < 150; seed++) { const run = bare('toast', seed); run.round = 3; if (magnet) give(run, 'magnet'); R.enterShop(run); run.shop.forEach(o => s.add(o.id)); } return s; };
   assert.ok(!seen(false).has('deepscrounge')); assert.ok(seen(true).has('deepscrounge'));
+});
+
+test('plates come with the belt, and only with the belt', () => {
+  const offers = (cls, belt) => { const ids = new Set(); for (let seed = 1; seed < 25; seed++) { const run = bare(cls, seed); if (belt) rack(run, 'kaiten', 2, 2); until(run, 9); for (let k = 0; k < 12; k++) { run.scrap = 50; R.reroll(run); run.shop.forEach(o => ids.add(o.id)); } } return [...ids].filter(id => ITEMS[id].type === 'plate').length; };
+  assert.equal(offers('sushi', false), 0); assert.ok(offers('sushi', true) > 6);
+  const run = bare('sushi'); stockUp(run, 'kaiten'); assert.deepEqual(run.stash.map(i => i.id).sort(), ['kaiten', 'kappa', 'tamago']);
+});
+
+test('one spirit is enough', () => {
+  const run = bare('sushi'); assert.ok(stockUp(run, 'otter')); assert.equal(R.barred(run, ITEMS.koi), true); assert.equal(stockUp(run, 'koi'), null);
+  until(run, 12); for (let k = 0; k < 200; k++) { run.scrap = 50; R.reroll(run); assert.ok(run.shop.every(o => !ITEMS[o.id].solo)); }
+});
+
+test('jubakos are racks from the hatch, never the starting rack', () => {
+  const run = bare('sushi'); assert.equal(run.items.filter(isMain).length, 1); assert.ok(stockUp(run, 'jubakocare')); assert.equal(isMain(run.stash.at(-1)), false);
+});
+
+test('Quiet Focus is for two pilots', () => {
+  const offered = cls => { for (let seed = 1; seed < 60; seed++) { const run = until(bare(cls, seed), 3); if (R.tunings(run).some(d => (d.id || d) === 'quietfocus')) return true; } return false; };
+  assert.ok(offered('berry')); assert.ok(offered('toast')); assert.ok(!offered('sushi'));
 });

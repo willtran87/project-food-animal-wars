@@ -16,6 +16,8 @@ export const MOVES = {
 };
 // Guns held in the hand: upper arm and forearm hanging, then raised. The gun itself points outwards and down, then at the opponent.
 const RIFLE = { low: [[-.62, -.78, .1], [-.42, -.72, .55], [-.5, -.52, .69]], up: [[-.72, -.6, -.35], [-.1, -.22, .97]] };
+// A longbow: held out upright at arm's length, away from the body, then turned at the opponent.
+const BOW = { low: [[-.7, -.68, .2], [-.5, -.4, .77], [-.46, -.2, .86]], up: [[-.72, -.6, -.1], [-.12, -.16, .98]] };
 const NOZZLE = { worn: true, low: [[-.55, -.8, .1], [-.35, -.62, .7]], up: [[-.66, -.7, .1], [-.1, -.1, 1]] }; // worn: the forearm ends inside it, so gun and forearm are one line
 // Thrown: wound up beside the head, then whipped forward over the shoulder until the hand is empty.
 const THROW = { low: [[-.62, -.78, .1], [-.42, -.6, .68], [-.3, .1, .95]], up: [[-.84, -.22, -.2], [-.34, .78, .5], [-.1, .9, -.3]], toss: [[-.2, .1, .97], [.12, -.22, .97], [.1, -.55, .83]] };
@@ -89,6 +91,15 @@ export const WEAPONS = {
   lighter: { tip: ['', 0, 0, 5.3], move: 'thrust', gap: 8.7, fires: [[0, 0, 5.4, .26]] },
   oyster: { tip: ['', 0, 0, 6.3], move: 'thrust', gap: 9.7 },
   cathedral: { tip: ['', 0, 0, 6.4], move: 'thrust', gap: 9.8 },
+  breadhammer: { tip: ['', 0, -1.9, 3.35], move: 'swing', gap: 8 },
+  splitter: { tip: ['', 0, -2, 4.1], move: 'swing', gap: 8.8 },
+  sausagechain: { tip: ['', 0, 0, 6], move: 'slash', gap: 9.9 },
+  halberd: { tip: ['', 0, -.6, 5], move: 'slash', gap: 9.4 },
+  nullknife: { tip: ['', 0, 0, 5.3], move: 'slash', gap: 9.2 },
+  spikedladle: { tip: ['', 0, -.3, 5.6], move: 'swing', gap: 9.5 },
+  brambleladle: { tip: ['', 0, -.3, 5.6], move: 'swing', gap: 9.5 },
+  mochiladle: { tip: ['', 0, -.3, 5.6], move: 'swing', gap: 9.5 },
+  ...Object.fromEntries(['longbow', 'urchinbow', 'fourleafbow', 'nightshadebow'].map(id => [id, { tip: ['', 0, .14, 2.2], held: BOW, slide: [0, 0, .7] }])),
   can: { tip: ['', 0, 0, 1.6], held: THROW, flight: .36 },
   peabomb: { tip: ['', 0, 0, 1.6], held: THROW, flight: .36 },
   expired: { tip: ['', 0, 0, 1.6], held: THROW, flight: .36 },

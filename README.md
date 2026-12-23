@@ -71,6 +71,8 @@ These are this game's own choices, because the wiki did not settle them:
 - Gear can have two kinds of marked slots, stars and diamonds. An effect says which of the two it looks at.
 - Tags such as Fresh, Brew, Blood, Spoiled and Loud are printed on the card. Effects count neighbours by tag.
 - A can is thrown once per battle and costs no charge.
+- Cornered starts the first time a mech falls below 50% hull and lasts 6 seconds. It only starts if the mech owns gear that uses it.
+- A Kaiten Belt serves the plates that touch it, gold and red in turn. A plate is cleared when one of the other colour follows. Plates are only offered while a belt is racked.
 - Cooldowns vary by up to 7% each time, so identical items drift apart.
 - Rot and meltdown ignore armor.
 - Skipping tunings or frame cores is free.

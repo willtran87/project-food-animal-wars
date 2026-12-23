@@ -30,7 +30,7 @@ ARGS = sys.argv[sys.argv.index('--') + 1:]
 opt = lambda k, d=None: ARGS[ARGS.index(k) + 1] if k in ARGS else d
 OUT, PX, IPX, TURNS = opt('--out'), int(opt('--px', 128)), 64, int(opt('--turns', 4))
 ONLY = opt('--only')  # a few names, to add pictures to a folder that already has the others
-RACKS = ['shellrack', 'quiver', 'bento', 'crate', 'bandolier', 'sling', 'ribcage', 'flaskrack', 'tin', 'pantry', 'belfry', 'icebox']
+RACKS = ['shellrack', 'quiver', 'bento', 'crate', 'bandolier', 'sling', 'ribcage', 'flaskrack', 'tin', 'pantry', 'belfry', 'icebox', 'jubakocare', 'jubakoplenty', 'jubakospoil', 'jubakothrift', 'jubakopatience']
 GEAR = """hardtack colander coil kiln wishbone spore whetstone chip butter peaches mitts battery pepper jam urchin coolant marrow crouton optic sprig hotsauce goggles elder roe wasabi
     kelp phase miso urchinshield plating ossuary gauntlets boots censer tipjar coral aegis capacitor pump stitcher echo bell heart blackbox leechpod messrat scrambler dumpling paste
     kimchi mystery honey thermos stock ironbroth marinade blood1 blood2 blood3 rime1 rime2 rime3 adrenal1 adrenal2 adrenal3 venom1 venom2 venom3 mirror veil bulkhead lattice kingham
@@ -44,7 +44,11 @@ GEAR = """hardtack colander coil kiln wishbone spore whetstone chip butter peach
     feastbird potato jelly thing steamling kingling pricklypear alaska biscuit brothflask consomme storm briquette livecoal rancid gus
     blood4 blood5 rime4 rime5 adrenal4 adrenal5 venom4 venom5 nerve1 nerve2 nerve3 nerve4 nerve5
     fullload redkitchen freshdaily deepscrounge seconds encore seasoned comfort chefskiss fullkit basicissue openbar dumplingweek organdonor stockmaster smashjar graveyard haggler
-    shielddrill stalebread sharpening whisperer cando longsimmer""".split()
+    shielddrill stalebread sharpening whisperer cando longsimmer
+    scorchplate scorchmitts scorchboots ryehound pretzelhound briochehound platedrye platedpretzel platedbrioche goldencrust armoredcock honedstone masteredge
+    oxbrand rambrand kestrelbrand sharkbrand hedgehog roasthog beet moth beetling wildberry firefly orchardcock luckyjar blueberrysight
+    itamae otter koi heron deepsea mochicock booksoup bookseaweed bookink chopsticks crossedsticks mastersticks sachetstock sachetgarlic sachetice mirrorice pearl lotus lanternfish
+    kaiten tamago ebi hotate ikura uni otoro kappa saba tako unagi fugu maguro secondwind scorchedearth quietfocus beltmaster omakase""".split()
 # weapon: cells, camera direction, how far it is turned: 0 points right, 90 points up
 SIDE, FLAT = (-1, -.12, .28), (-1, 0, .10)
 WEAPONS = {
@@ -62,6 +66,8 @@ WEAPONS = {
     'ghostshiv': ((1, 2), FLAT, 90), 'arccutter': ((1, 4), FLAT, 90), 'blackout': ((1, 4), FLAT, 90), 'oyster': ((1, 4), FLAT, 90),
     'cathedral': ((1, 4), FLAT, 90), 'layersaber': ((1, 3), FLAT, 90), 'artichoke': ((2, 3), FLAT, 90), 'carvingstation': ((3, 3), FLAT, 90), 'mutineer': ((1, 2), FLAT, 90),
     'gourd': ((2, 2), (-1, -.3, .2), 45), 'liondance': ((2, 3), FLAT, 80), **{k: ((1, 1), (-1, -.45, .3), 45) for k in ('can', 'peabomb', 'expired', 'flashfry')},
+    'breadhammer': ((1, 2), FLAT, 90), 'nullknife': ((1, 3), FLAT, 90), 'splitter': ((3, 3), FLAT, 90), **{k: ((1, 4), FLAT, 90) for k in ('sausagechain', 'halberd', 'spikedladle', 'brambleladle', 'mochiladle')},
+    **{k: ((2, 3), FLAT, 180) for k in fitting.BOWS},
     'buckler': ((2, 2), None, 40),
 }
 if ONLY:
@@ -243,7 +249,7 @@ def weapons():
                 next(n for n in bpy.data.materials[g].node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Emission Strength'].default_value = .42
         bpy.context.view_layer.update()
         deps = bpy.context.evaluated_depsgraph_get()
-        keep = [o for o in root.children_recursive if o.type == 'MESH']
+        keep = [o for o in root.children_recursive if o.type == 'MESH' and not (k in fitting.BOWS and o.parent.name == 'barrel')]
         for o in set(bpy.data.objects) - stage:
             o.hide_render = o not in keep
         right = (0, -1, 0)

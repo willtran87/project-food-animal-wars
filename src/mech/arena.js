@@ -297,6 +297,12 @@ export class Arena {
   }
   /** Something other than a shield stops the damage. */
   prevented(side) { const m = this.mechs[side]; this.fx.sparks(m.chest.add(V(side ? -1 : 1, 0, 0)), V(side ? -1 : 1, .5, .3), 20, WHITE, { speed: 12, life: .3 }); }
+  cornered(side) { // the reactor runs hot: a burst now, embers for as long as it lasts
+    const m = this.mechs[side], p = m.chest;
+    this.fx.ring(p, V(0, 1, 0), HOT, 3.4, .35); this.fx.sparks(p, V(0, 1, 0), 26, HOT, { speed: 13, spread: 1.2, life: .5 });
+    this.light(p, 140); this.vent(side); this.shake = Math.max(this.shake, .4);
+  }
+  embers(side) { this.fx.motes(this.mechs[side].chest, 2, HOT, 2.6); }
   healed(side) { this.fx.motes(this.mechs[side].chest, 7, GREEN, 2.4); }
   pulse(side, k = .25) { const m = this.mechs[side]; m.kick = Math.max(m.kick, k * .4); }
   vent(side) { const m = this.mechs[side]; for (const s of [-1, 1]) for (let i = 0; i < 4; i++) this.hangar.steam(m.n.torso.localToWorld(V(s * 1.8, 1.8, .4)), V(s * 1.6, 1 + i * .5, .6)); }

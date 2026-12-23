@@ -22,6 +22,7 @@ MATS = {
     'wood':   ('wood', '96602f', {}),    'woodD': ('wood', '5f3a20', {}),
     'leather': ('leather', '80492a', {}), 'suede': ('leather', 'bd8148', dict(crease='7a4a26')), 'leatherD': ('leather', '50301f', {}),
     'cloth':  ('cloth', '948460', {}),   'olive': ('cloth', '71703f', {}),  'oliveD': ('cloth', '484a2a', {}),
+    'feltT':  ('cloth', '2a5a56', {}),   'feltR': ('cloth', '6e2420', {}),   'feltN': ('cloth', '2a3f70', {}),   'feltD': ('cloth', '33444a', {}),
     'rubber': ('rubber', '2a3335', {}),
     # food
     'cookie': ('crust', 'd79a4e', {}),

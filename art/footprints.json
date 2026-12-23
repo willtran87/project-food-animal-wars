@@ -1849,6 +1849,670 @@
   "name": "Wasabi Roe",
   "bag": false
  },
+ "breadhammer": {
+  "w": 1,
+  "h": 2,
+  "name": "Bread Hammer",
+  "bag": false
+ },
+ "sausagechain": {
+  "w": 1,
+  "h": 4,
+  "name": "Sausage Chain",
+  "bag": false
+ },
+ "halberd": {
+  "w": 1,
+  "h": 4,
+  "name": "Baguette Halberd",
+  "bag": false
+ },
+ "spikedladle": {
+  "w": 1,
+  "h": 4,
+  "name": "Spiked Ladle",
+  "bag": false
+ },
+ "splitter": {
+  "w": 3,
+  "h": 3,
+  "name": "Loaf Splitter",
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    2,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    1,
+    2
+   ]
+  ]
+ },
+ "scorchplate": {
+  "w": 2,
+  "h": 3,
+  "name": "Scorched Plating",
+  "bag": false
+ },
+ "scorchmitts": {
+  "w": 2,
+  "h": 1,
+  "name": "Scorched Mitts",
+  "bag": false
+ },
+ "scorchboots": {
+  "w": 2,
+  "h": 1,
+  "name": "Scorched Boots",
+  "bag": false
+ },
+ "ryehound": {
+  "w": 2,
+  "h": 1,
+  "name": "Rye Hound",
+  "bag": false
+ },
+ "pretzelhound": {
+  "w": 2,
+  "h": 1,
+  "name": "Pretzel Hound",
+  "bag": false
+ },
+ "briochehound": {
+  "w": 2,
+  "h": 1,
+  "name": "Brioche Hound",
+  "bag": false
+ },
+ "platedrye": {
+  "w": 2,
+  "h": 1,
+  "name": "Plated Rye Hound",
+  "bag": false
+ },
+ "platedpretzel": {
+  "w": 2,
+  "h": 1,
+  "name": "Plated Pretzel Hound",
+  "bag": false
+ },
+ "platedbrioche": {
+  "w": 2,
+  "h": 1,
+  "name": "Plated Brioche Hound",
+  "bag": false
+ },
+ "goldencrust": {
+  "w": 2,
+  "h": 2,
+  "name": "Golden Crust Dim Sum",
+  "bag": false
+ },
+ "armoredcock": {
+  "w": 3,
+  "h": 2,
+  "name": "Armored Cockatrice",
+  "bag": false
+ },
+ "honedstone": {
+  "w": 1,
+  "h": 1,
+  "name": "Honed Whetstone",
+  "bag": false
+ },
+ "masteredge": {
+  "w": 1,
+  "h": 1,
+  "name": "Master Edge",
+  "bag": false
+ },
+ "oxbrand": {
+  "w": 1,
+  "h": 1,
+  "name": "Ox Brand",
+  "bag": false
+ },
+ "rambrand": {
+  "w": 1,
+  "h": 1,
+  "name": "Ram Brand",
+  "bag": false
+ },
+ "kestrelbrand": {
+  "w": 1,
+  "h": 1,
+  "name": "Kestrel Brand",
+  "bag": false
+ },
+ "sharkbrand": {
+  "w": 1,
+  "h": 1,
+  "name": "Shark Brand",
+  "bag": false
+ },
+ "brambleladle": {
+  "w": 1,
+  "h": 4,
+  "name": "Bramble Ladle",
+  "bag": false
+ },
+ "longbow": {
+  "w": 2,
+  "h": 3,
+  "name": "Thornwood Longbow",
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    1,
+    2
+   ]
+  ]
+ },
+ "urchinbow": {
+  "w": 2,
+  "h": 3,
+  "name": "Urchin Longbow",
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    1,
+    2
+   ]
+  ]
+ },
+ "fourleafbow": {
+  "w": 2,
+  "h": 3,
+  "name": "Fourleaf Longbow",
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    1,
+    2
+   ]
+  ]
+ },
+ "nightshadebow": {
+  "w": 2,
+  "h": 3,
+  "name": "Nightshade Longbow",
+  "bag": false,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    1,
+    2
+   ]
+  ]
+ },
+ "hedgehog": {
+  "w": 2,
+  "h": 1,
+  "name": "Chestnut Hedgehog",
+  "bag": false
+ },
+ "roasthog": {
+  "w": 2,
+  "h": 1,
+  "name": "Roasted Hedgehog",
+  "bag": false
+ },
+ "beet": {
+  "w": 1,
+  "h": 2,
+  "name": "Candied Beet",
+  "bag": false
+ },
+ "moth": {
+  "w": 2,
+  "h": 1,
+  "name": "Frostberry Moth",
+  "bag": false
+ },
+ "beetling": {
+  "w": 2,
+  "h": 2,
+  "name": "Beet Dumpling",
+  "bag": false
+ },
+ "wildberry": {
+  "w": 2,
+  "h": 2,
+  "name": "Wild Berry Dim Sum",
+  "bag": false
+ },
+ "firefly": {
+  "w": 1,
+  "h": 1,
+  "name": "Firefly Gland",
+  "bag": false
+ },
+ "orchardcock": {
+  "w": 3,
+  "h": 2,
+  "name": "Orchard Cockatrice",
+  "bag": false
+ },
+ "luckyjar": {
+  "w": 1,
+  "h": 2,
+  "name": "Lucky Tip Jar",
+  "bag": false
+ },
+ "blueberrysight": {
+  "w": 1,
+  "h": 1,
+  "name": "Blueberry Sight",
+  "bag": false
+ },
+ "jubakocare": {
+  "w": 3,
+  "h": 2,
+  "name": "Jubako of Care",
+  "bag": true,
+  "cells": [
+   [
+    2,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    2,
+    1
+   ]
+  ]
+ },
+ "jubakoplenty": {
+  "w": 3,
+  "h": 2,
+  "name": "Jubako of Plenty",
+  "bag": true,
+  "cells": [
+   [
+    1,
+    0
+   ],
+   [
+    2,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    1
+   ]
+  ]
+ },
+ "jubakospoil": {
+  "w": 3,
+  "h": 2,
+  "name": "Jubako of Spoilage",
+  "bag": true,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    2,
+    1
+   ]
+  ]
+ },
+ "jubakothrift": {
+  "w": 3,
+  "h": 2,
+  "name": "Jubako of Thrift",
+  "bag": true,
+  "cells": [
+   [
+    1,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    2,
+    1
+   ]
+  ]
+ },
+ "jubakopatience": {
+  "w": 3,
+  "h": 2,
+  "name": "Jubako of Patience",
+  "bag": true,
+  "cells": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    2,
+    1
+   ]
+  ]
+ },
+ "mochiladle": {
+  "w": 1,
+  "h": 4,
+  "name": "Mochi Ladle",
+  "bag": false
+ },
+ "nullknife": {
+  "w": 1,
+  "h": 3,
+  "name": "Null Sashimi Knife",
+  "bag": false
+ },
+ "itamae": {
+  "w": 2,
+  "h": 2,
+  "name": "Itamae Hat",
+  "bag": false
+ },
+ "otter": {
+  "w": 2,
+  "h": 1,
+  "name": "Otter Spirit",
+  "bag": false
+ },
+ "koi": {
+  "w": 2,
+  "h": 2,
+  "name": "Koi Spirit",
+  "bag": false
+ },
+ "heron": {
+  "w": 2,
+  "h": 1,
+  "name": "Heron Spirit",
+  "bag": false
+ },
+ "deepsea": {
+  "w": 2,
+  "h": 2,
+  "name": "Deep Sea Dim Sum",
+  "bag": false
+ },
+ "mochicock": {
+  "w": 3,
+  "h": 2,
+  "name": "Mochi Cockatrice",
+  "bag": false
+ },
+ "booksoup": {
+  "w": 1,
+  "h": 2,
+  "name": "Cookbook: First Soups",
+  "bag": false
+ },
+ "bookseaweed": {
+  "w": 1,
+  "h": 2,
+  "name": "Cookbook: Seaweed",
+  "bag": false
+ },
+ "bookink": {
+  "w": 1,
+  "h": 2,
+  "name": "Cookbook: Squid Ink",
+  "bag": false
+ },
+ "chopsticks": {
+  "w": 1,
+  "h": 2,
+  "name": "Tasting Chopsticks",
+  "bag": false
+ },
+ "crossedsticks": {
+  "w": 1,
+  "h": 2,
+  "name": "Crossed Chopsticks",
+  "bag": false
+ },
+ "mastersticks": {
+  "w": 1,
+  "h": 2,
+  "name": "Master's Chopsticks",
+  "bag": false
+ },
+ "sachetstock": {
+  "w": 1,
+  "h": 2,
+  "name": "Sachet: Clear Stock",
+  "bag": false
+ },
+ "sachetgarlic": {
+  "w": 1,
+  "h": 2,
+  "name": "Sachet: Black Garlic",
+  "bag": false
+ },
+ "sachetice": {
+  "w": 1,
+  "h": 2,
+  "name": "Sachet: Shaved Ice",
+  "bag": false
+ },
+ "mirrorice": {
+  "w": 1,
+  "h": 2,
+  "name": "Mirror Ice",
+  "bag": false
+ },
+ "pearl": {
+  "w": 1,
+  "h": 1,
+  "name": "Abyssal Pearl",
+  "bag": false
+ },
+ "lotus": {
+  "w": 2,
+  "h": 1,
+  "name": "Frost Lotus",
+  "bag": false
+ },
+ "lanternfish": {
+  "w": 2,
+  "h": 1,
+  "name": "Lantern Fish",
+  "bag": false
+ },
+ "kaiten": {
+  "w": 3,
+  "h": 1,
+  "name": "Kaiten Belt",
+  "bag": false
+ },
+ "tamago": {
+  "w": 1,
+  "h": 1,
+  "name": "Tamago Plate",
+  "bag": false
+ },
+ "ebi": {
+  "w": 1,
+  "h": 1,
+  "name": "Ebi Plate",
+  "bag": false
+ },
+ "hotate": {
+  "w": 1,
+  "h": 1,
+  "name": "Hotate Plate",
+  "bag": false
+ },
+ "ikura": {
+  "w": 1,
+  "h": 1,
+  "name": "Ikura Plate",
+  "bag": false
+ },
+ "uni": {
+  "w": 1,
+  "h": 1,
+  "name": "Uni Plate",
+  "bag": false
+ },
+ "otoro": {
+  "w": 1,
+  "h": 1,
+  "name": "Otoro Plate",
+  "bag": false
+ },
+ "kappa": {
+  "w": 1,
+  "h": 1,
+  "name": "Kappa Plate",
+  "bag": false
+ },
+ "saba": {
+  "w": 1,
+  "h": 1,
+  "name": "Saba Plate",
+  "bag": false
+ },
+ "tako": {
+  "w": 1,
+  "h": 1,
+  "name": "Tako Plate",
+  "bag": false
+ },
+ "unagi": {
+  "w": 1,
+  "h": 1,
+  "name": "Unagi Plate",
+  "bag": false
+ },
+ "fugu": {
+  "w": 1,
+  "h": 1,
+  "name": "Fugu Plate",
+  "bag": false
+ },
+ "maguro": {
+  "w": 1,
+  "h": 1,
+  "name": "Maguro Plate",
+  "bag": false
+ },
  "siege": {
   "w": 4,
   "h": 2,
@@ -2227,6 +2891,36 @@
   "w": 1,
   "h": 1,
   "name": "Slow Simmer",
+  "bag": false
+ },
+ "secondwind": {
+  "w": 1,
+  "h": 1,
+  "name": "Second Wind",
+  "bag": false
+ },
+ "scorchedearth": {
+  "w": 1,
+  "h": 1,
+  "name": "Scorched Earth",
+  "bag": false
+ },
+ "quietfocus": {
+  "w": 1,
+  "h": 1,
+  "name": "Quiet Focus",
+  "bag": false
+ },
+ "beltmaster": {
+  "w": 1,
+  "h": 1,
+  "name": "Belt Master",
+  "bag": false
+ },
+ "omakase": {
+  "w": 1,
+  "h": 1,
+  "name": "Omakase",
   "bag": false
  }
 }

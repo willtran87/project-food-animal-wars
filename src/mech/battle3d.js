@@ -34,6 +34,7 @@ export class MechBattle extends Battle {
   animate(dt) {
     const d = dt * this.pace;
     this.arena.sync(this.fight, d);
+    if ((this.glow = (this.glow || 0) + d) > .13) { this.glow = 0; this.fight.sides.forEach((s, i) => s.hp > 0 && this.fight.cornered(s) && this.arena.embers(i)); }
     this.arena.tick(d, dt);
     const due = this.wait.filter(w => (w.t -= d) <= 0);
     this.wait = this.wait.filter(w => w.t > 0);
@@ -54,6 +55,7 @@ export class MechBattle extends Battle {
   show(e) {
     const a = this.arena;
     if (['hurt', 'miss', 'prevent', 'immune'].includes(e.k) && e.uid !== undefined) { this.wait.push({ t: this.launch(e), f: () => { if (e.k === 'prevent' && !e.block) a.prevented(e.side); super.show(e); } }); return; }
+    if (e.k === 'rage') a.cornered(e.side);
     if (e.k === 'heal') a.healed(e.side);
     else if (e.k === 'act') a.pulse(e.side);
     else if (e.k === 'use') a.vent(e.side);

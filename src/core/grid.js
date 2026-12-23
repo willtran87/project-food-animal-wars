@@ -39,7 +39,8 @@ export function inBounds(it) {
 }
 
 /** The rack a run starts with. Every pilot has their own, and only one. */
-export const isMain = it => isBag(it) && !!ITEMS[it.id].cls;
+export const isStart = def => def.type === 'bag' && !!def.cls && !def.shop;
+export const isMain = it => isStart(ITEMS[it.id]);
 /** Weapons and shields that touch the starting rack: the mech wears these, and shows them in battle. */
 export function worn(items) {
   const rack = items.find(isMain);
@@ -115,12 +116,12 @@ export function starWants(it, def, c = '*') {
     if (f.lend) return !!f.star && def.id === f.lend;
     if (f.do?.some(([act, x]) => STAR_ACTS[act] && matches(def, STAR_ACTS[act](x)))) return true;
     if (amounts(f).some(v => (v.per === 'stars' || (v.per === 'free' && v.of)) && matches(def, v.of))) return true;
-    if (!(f.retag || f.aura === c || f.per === c || ['star', 'starHit', 'starUsed', 'starArmor'].includes(f.on))) return false;
+    if (!(f.retag || f.aura === c || f.per === c || (f.on?.startsWith('star') && f.on !== 'start'))) return false;
     return matches(def, f.of) && !(f.other && def.id === it.id);
   });
 }
 /** Actions that reach for the neighbours, and which ones they want. */
-const STAR_ACTS = { poke: x => x, pokeAll: x => x, stir: x => x, hone: () => 'weapon', hurryStars: () => 'any', rushStars: () => 'any', restart: () => 'opener' };
+const STAR_ACTS = { poke: x => x, pokeAll: x => x, stir: x => x, hone: () => 'weapon', hurryStars: () => 'any', rushStars: () => 'any', restart: () => 'opener', serve: () => 'plate' };
 
 /** How many cell edges two items share. */
 export function edges(a, b) {

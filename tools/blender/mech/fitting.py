@@ -39,9 +39,16 @@ BANDS = {
     'sporelob': ['x', (0, 1, *G(0, 2), *G(1, 2))], 'cryo': ['x', (0, 1, *G(0, 2), *G(1, 2))],
     'gatling': ['x', (0, .38, GAP, 1.1, *G(0, 2)), (.38, 1, 1.1, 3 - GAP, .3, 1.7)],
 }
+BANDS['breadhammer'] = grip(.7, .92, 2, 1, .2, .8)
+for _k in ('spikedladle', 'brambleladle', 'mochiladle'):
+    BANDS[_k] = BANDS['ladle']
+BANDS['splitter'] = [(0, .42, GAP, 1.0, 1.14, 1.86), (.42, 1, 1.0, 3 - GAP, *G(0, 3))]
+BOWS = 'longbow', 'urchinbow', 'fourleafbow', 'nightshadebow'  # they stand like a C; whatever lies in its middle looks like the arrow
+for _k in BOWS:
+    BANDS[_k] = [(0, .32, GAP, 1.0, *G(0, 2)), (.32, .68, 1.0, 2.0, GAP, .95), (.68, 1, 2.0, 3 - GAP, *G(0, 2))]
 for _k in ('can', 'peabomb', 'expired', 'flashfry'):  # the peg they are held by stays out of sight
     BANDS[_k] = [(0, .42, .10, .14, .4, .6), (.42, 1, .14, 1 - GAP, *G(0, 1))]
-CHUNKY = dict.fromkeys(('blaster', 'peashooter', 'spiker', 'fourleaf', 'nightshade'), 3.2) | dict.fromkeys(('saber', 'glaive', 'lash', 'oyster', 'swordfish', 'ghostshiv', 'mutineer', 'bramble', 'knife', 'siphon', 'filleter'), 2.6) | {'swordfish': 3.6, 'oyster': 3.6}
+CHUNKY = dict.fromkeys(('blaster', 'peashooter', 'spiker', 'fourleaf', 'nightshade', 'nullknife', 'sausagechain', *BOWS), 3.2) | dict.fromkeys(('saber', 'glaive', 'lash', 'oyster', 'swordfish', 'ghostshiv', 'mutineer', 'bramble', 'knife', 'siphon', 'filleter'), 2.6) | {'swordfish': 3.6, 'oyster': 3.6}
 TURN = {k: 90 for k in ('saw', 'gourd', 'splicer', 'cleaver', 'thunder', 'skillet', 'flambe', 'liondance', 'shriek', 'mortar', 'talons', 'can', 'peabomb', 'expired', 'flashfry')} | {'sporelob': 0, 'buckler': 0, 'mortar': 62}
 
 
@@ -133,7 +140,13 @@ def handle(x0, x1, wrap='rubber', cap='steel'):
     box(x1 - .175, -.13, .5, .2, .04, .18, 'butter' if cap == 'steel' else 'coolant', .01)
 
 
-EXTRA = {'cannon': lambda: stand(1.04, 1.96), 'cryocannon': lambda: stand(1.04, 1.96, 'shell', 'tide'), 'siege': lambda: stand(1.04, 2.96, 'dark', 'hazard'),
+def bowstring(mat='gun'):
+    """Thin, and as far from the middle slot as it can be."""
+    from hs import tube
+    tube([(1.93, 0, .42), (1.955, 0, 1.5), (1.93, 0, 2.58)], .016, mat, 6)
+
+
+EXTRA = {**{k: bowstring for k in BOWS}, 'cannon': lambda: stand(1.04, 1.96), 'cryocannon': lambda: stand(1.04, 1.96, 'shell', 'tide'), 'siege': lambda: stand(1.04, 2.96, 'dark', 'hazard'),
          'sporelob': lambda: handle(.05, .95), 'cryo': lambda: handle(.05, .95, 'rubber', 'shell')}
 
 

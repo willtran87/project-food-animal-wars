@@ -427,8 +427,9 @@ export class Bench {
   }
 
   pay(i) {
+    const full = R.barred(this.run, ITEMS[this.run.shop[i].id]);
     const it = R.buy(this.run, i);
-    if (!it) { sfx('bad'); toast('Not enough scrap.', 'bad'); }
+    if (!it) { sfx('bad'); toast(full ? 'You can own only one spirit.' : 'Not enough scrap.', 'bad'); }
     this.tell('gold');
     return it;
   }
