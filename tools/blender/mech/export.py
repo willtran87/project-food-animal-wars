@@ -13,10 +13,12 @@ import numpy as np
 from mathutils import Vector
 
 ARMOUR = ('cream', 'patch', 'teal', 'ochre', 'red', 'dark', 'hazard', 'gap', 'plate', 'plum', 'wine', 'blade', 'shell', 'worn', 'tide',
-          'soot', 'ember', 'scorch', 'olive', 'sand', 'salvage', 'signal', 'iron', 'umber', 'lemon', 'enamel', 'chipped', 'navy')
+          'soot', 'ember', 'scorch', 'olive', 'sand', 'salvage', 'signal', 'iron', 'umber', 'lemon', 'enamel', 'chipped', 'navy',
+          'lacquer', 'scarlet', 'amber', 'acid', 'slate', 'coral', 'jade', 'violet', 'gilt')
 FOOD = ('bread', 'berry', 'blue', 'vine', 'thorn', 'leaf', 'tendon', 'skin', 'salmon', 'rice', 'nori', 'ice', 'bone', 'cap', 'nut', 'pea', 'pod',
-        'chili', 'membrane', 'seed', 'stem', 'jerky', 'oat', 'leather', 'foil', 'rope', 'truffle', 'rind', 'gill', 'moss', 'ivory', 'zest', 'pith', 'pulp', 'clay')
-METAL = {'frame': ((.024, .018, .014), .5), 'gun': ((.13, .10, .08), .42), 'steel': ((.36, .32, .28), .3), 'chrome': ((.62, .62, .64), .14), 'copper': ((.42, .13, .03), .34), 'rubber': ((.014, .011, .010), .7), 'blood': ((.21, .014, .010), .45), 'cable': ((.42, .085, .010), .4), 'pink': ((.52, .10, .14), .36)}
+        'chili', 'membrane', 'seed', 'stem', 'jerky', 'oat', 'leather', 'foil', 'rope', 'truffle', 'rind', 'gill', 'moss', 'ivory', 'zest', 'pith', 'pulp', 'clay',
+        'hide', 'dough', 'doughred', 'mochi', 'cheese', 'beet', 'doughchili', 'doughgreen', 'potato', 'sourdough', 'popcorn', 'brain', 'leech', 'squid', 'jelly', 'berryskin', 'mercury', 'crab', 'pine', 'wart', 'roast', 'rye', 'pretzel', 'brioche', 'ham', 'salted', 'century', 'teaegg', 'pear', 'charcoal', 'fat', 'eggpink', 'eggspeck', 'ginger', 'wicker')
+METAL = {'frame': ((.024, .018, .014), .5), 'gun': ((.13, .10, .08), .42), 'steel': ((.36, .32, .28), .3), 'chrome': ((.62, .62, .64), .14), 'copper': ((.42, .13, .03), .34), 'glaze': ((.58, .30, .06), .26), 'rubber': ((.014, .011, .010), .7), 'blood': ((.21, .014, .010), .45), 'cable': ((.42, .085, .010), .4), 'pink': ((.52, .10, .14), .36)}
 HOSE = ('rubber', 'blood', 'cable', 'pink')  # share the metal tiles but are not metallic
 T0 = time.time()
 

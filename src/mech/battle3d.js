@@ -3,6 +3,7 @@ import { Battle } from '../ui/battle.js';
 import { ITEMS } from '../data/items.js';
 import { worn } from '../core/grid.js';
 import { foretell } from './loadout.js';
+import { escort } from './roster.js';
 import { stage } from '../ui/dom.js';
 
 const BOARD = { cell: 40, x: [24, 1216], y: 596 };
@@ -18,7 +19,7 @@ export class MechBattle extends Battle {
   spot(i) { return this.onStage(this.arena.mechs[i].chest); }
   scenery() {
     const gear = [this.mine, this.foe].map(b => worn(b.items));
-    gear.forEach((g, i) => this.arena.setPack(i, g));
+    gear.forEach((g, i) => this.arena.setPack(i, g, escort([this.mine, this.foe][i].items)));
     this.shields = gear.map(g => g.filter(i => ITEMS[i.id].type === 'shield').map(i => i.uid));
     return [];
   }
@@ -57,14 +58,22 @@ export class MechBattle extends Battle {
     if (['hurt', 'miss', 'prevent', 'immune'].includes(e.k) && e.uid !== undefined) { this.wait.push({ t: this.launch(e), f: () => { if (e.k === 'prevent' && !e.block) a.prevented(e.side); super.show(e); } }); return; }
     if (e.k === 'rage') a.cornered(e.side);
     if (e.k === 'heal') a.healed(e.side);
-    else if (e.k === 'act') a.pulse(e.side);
+    else if (e.k === 'act') this.work(e);
     else if (e.k === 'use') a.vent(e.side);
     else if (e.k === 'meltdown') a.meltGoal = 1;
     super.show(e);
   }
-  /** Seconds until a blow lands. Damage without a swing comes from an accessory, and some mechs have rockets for that. */
+  /** An item works. If it came along as a drone, the drone shows it. */
+  work(e) {
+    const d = this.arena.drone(e.side, e.uid);
+    if (!d) return this.arena.pulse(e.side);
+    d.act(); this.links.push({ u: this.unit(e), side: e.side, drone: d, t: 0 });
+  }
+  /** Seconds until a blow lands. Damage without a swing comes from a drone or an accessory, and some mechs have rockets for that. */
   launch(e) {
     if (e.from !== undefined) return this.arena.flight(1 - e.side, e.from);
+    const d = !e.tag && e.k === 'hurt' && this.arena.drone(e.by, e.uid);
+    if (d) return d.strike(e.block);
     const u = e.tag ? null : this.fight.sides[e.by]?.by.get(e.uid);
     if (u?.def.weapon) return this.arena.flight(e.by, e.uid);
     return u && e.k === 'hurt' ? this.arena.rockets(e.by, (e.n + e.soak) / this.fight.sides[e.side].maxHp, e.block) : .1;
@@ -86,7 +95,7 @@ export class MechBattle extends Battle {
     this.links = this.links.filter(l => (l.t += dt) < .28);
     g.lineCap = 'round';
     for (const l of this.links) {
-      const k = 1 - l.t / .28, p = l.slot ? this.onStage(this.arena.mechs[l.side].root(l.slot)) : l.u; // support fire has no place on the mech
+      const k = 1 - l.t / .28, p = l.drone ? this.onStage(l.drone.eye()) : l.slot ? this.onStage(this.arena.mechs[l.side].root(l.slot)) : l.u; // support fire has no place on the mech
       g.globalAlpha = k * .8; g.strokeStyle = ITEMS[l.u.unit.def.id].type === 'melee' ? '#bfe0ea' : '#ffb347'; g.lineWidth = 1 + 3 * k;
       g.beginPath(); g.moveTo(l.u.x, l.u.y); g.lineTo(p.x, p.y); g.stroke();
       g.beginPath(); g.arc(p.x, p.y, 30 - 18 * k, 0, 7); g.stroke();

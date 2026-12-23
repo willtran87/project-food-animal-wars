@@ -107,6 +107,7 @@ function frame(dt) {
   const a = back.x ** 2 + back.z ** 2, b = 2 * (t.x * back.x + t.z * back.z), c = t.x ** 2 + t.z ** 2 - 23.6 ** 2, D = b * b - 4 * a * c;
   if (D > 0 && a > 0) camera.position.copy(t).addScaledVector(back, Math.min(1, Math.max(.25, (-b + Math.sqrt(D)) / (2 * a))));
   camera.position.add(j); camera.updateMatrixWorld();
+  hangar.reflect(camera);
   composer.render(dt);
   camera.position.copy(free);
 }

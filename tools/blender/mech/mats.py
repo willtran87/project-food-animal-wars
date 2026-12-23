@@ -8,6 +8,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from surfaces import Graph as Base, srgb  # noqa: E402
 
 
+WEAR = 1.  # how far paint wears back from an edge; small machines set it lower, or their thin parts would be all rust
+
+
 class Graph(Base):
     def coords(self, stretch=False):
         """Rig-node space, shifted per part; stretch gives vertical streaks."""
@@ -28,7 +31,7 @@ class Graph(Base):
     def ridge(self, dist=.09):
         """1 on outward edges, rounded ones included: looks from inside the surface for a neighbouring face."""
         if 'ridge' not in self.memo:
-            self.memo['ridge'] = self.step(self.node('AmbientOcclusion', {'Distance': dist}, inside=True, samples=8).outputs['AO'], .97, .55)
+            self.memo['ridge'] = self.step(self.node('AmbientOcclusion', {'Distance': dist * WEAR}, inside=True, samples=8).outputs['AO'], .97, .55)
         return self.memo['ridge']
 
     def ramp(self, x, *stops):
@@ -412,6 +415,63 @@ def clay(g):
     g.finish(g.mix(g.mul(g.cavity(.14), .85), col, srgb('2a0c04')), .82, 0, g.add(n, g.mul(f, .7)), .03)
 
 
+def soft(g, lo, mid, hi, deep, rough=.3, coat=.5, speck=None, much=.66, bump=.012):
+    """Dough, jelly, skin and other smooth food: three tones, darker in its folds. speck: colour of the flecks in it, much: how rare they are."""
+    n, f = g.noise(1.5, 4, .6), g.noise(10, 5, .7)
+    col = g.ramp(g.add(g.mul(n, .72), g.mul(f, .28)), (.33, lo), (.5, mid), (.68, hi))
+    if speck:
+        col = g.mix(g.mul(g.step(g.noise(7.5, 3, .6), much, much + .05), .85), col, srgb(speck))
+    col = g.mix(g.mul(g.cavity(.24), .85), col, srgb(deep))
+    g.finish(col, g.math('ADD', rough, g.mul(f, .2)), 0, g.add(g.mul(f, .6), g.mul(n, .5)), bump, coat=coat)
+
+
+def marbled(g, lo, mid, hi, fat, deep, w=.1, rough=.24):
+    """Meat with fat running through it."""
+    n, f = g.noise(1.9, 5, .62), g.noise(11, 5, .7)
+    v = g.math('ABSOLUTE', g.math('SUBTRACT', g.noise(1.5, 6, .66, 1.1), .5))
+    col = g.ramp(g.add(g.mul(n, .7), g.mul(f, .3)), (.34, lo), (.5, mid), (.68, hi))
+    col = g.mix(g.mul(g.step(v, w * .32, w * .05), .85), col, srgb(fat))
+    col = g.mix(g.mul(g.cavity(.2), .85), col, srgb(deep))
+    g.finish(col, g.math('ADD', rough, g.mul(f, .2)), 0, f, .014, coat=.8)
+
+
+def crazed(g, lo, hi, line, deep, scale=1.7, rough=.32):
+    """An eggshell or a crust with a web of fine cracks."""
+    n, f = g.noise(1.7, 5, .62), g.noise(12, 5, .7)
+    col = g.ramp(g.add(g.mul(n, .72), g.mul(f, .28)), (.36, lo), (.62, hi))
+    col = g.mix(g.mul(g.step(g.voronoi(scale, 'DISTANCE_TO_EDGE'), .05, .012), .88), col, srgb(line))
+    col = g.mix(g.mul(g.cavity(.2), .8), col, srgb(deep))
+    g.finish(col, g.math('ADD', rough, g.mul(f, .22)), 0, f, .012, coat=.4)
+
+
+def lacquer(g):
+    """Koi: white enamel with big patches of vermilion and a few of black, chipped along their edges."""
+    n, f = g.noise(.62, 3, .5), g.noise(9, 5, .7)
+    a = g.add(n, g.mul(g.math('SUBTRACT', g.noise(2.6, 4, .6), .5), .16))
+    b = g.add(g.node('TexNoise', {'Vector': g.node('VectorMath', {0: g.coords(), 1: (7.3, 2.9, 5.1)}, operation='ADD').outputs[0], 'Scale': .7, 'Detail': 3}).outputs[0], g.mul(g.math('SUBTRACT', f, .5), .05))
+    col = g.mix(g.step(a, .53, .545), srgb('e6e0d2'), srgb('c42412'))
+    col = g.mix(g.step(b, .63, .64), col, srgb('141314'))
+    worn = g.step(g.add(g.mul(g.ridge(.045), .95), g.mul(g.math('SUBTRACT', g.noise(6.5, 7, .76), .5), 1.7)), .82, .87)
+    col = g.mix(worn, col, srgb('4a4038'))
+    col = g.mix(g.mul(g.cavity(.22), .75), col, srgb('1c1410'))
+    g.finish(col, g.math('ADD', .24, g.mul(f, .2)), g.mul(worn, .7), g.math('SUBTRACT', g.mul(f, .1), worn), .006, coat=.4)
+
+
+def ginger(g):
+    """Pickled ginger: thin, wet and pink, with long pale fibres. crust: 0 at the root and 1 at the hem."""
+    t, s, f = g.attr('crust'), g.noise(7, 5, .65, stretch=True), g.noise(5, 5, .7)
+    col = g.ramp(g.add(t, g.mul(g.math('SUBTRACT', s, .5), .7)), (.05, 'c4553c'), (.4, 'e88a70'), (.75, 'f6b49a'), (1.05, 'fbd9c4'))
+    col = g.mix(g.mul(g.step(s, .56, .68), .5), col, srgb('ffe6d6'))
+    g.finish(g.mix(g.mul(g.cavity(.12), .6), col, srgb('7a2418')), g.math('ADD', .2, g.mul(f, .16)), 0, s, .02, coat=.9)
+
+
+def wicker(g):
+    """Bamboo strips, honey-coloured and dark between the weave."""
+    n, s = g.noise(2.2, 4, .6), g.noise(12, 5, .7, stretch=True)
+    col = g.tone(g.ramp(g.add(g.mul(n, .5), g.mul(s, .5)), (.34, '7a4a20'), (.5, 'b07a3c'), (.66, 'd6a864')), .3)
+    g.finish(g.mix(g.mul(g.cavity(.12), .92), col, srgb('2a1408')), .5, 0, s, .016)
+
+
 def glow(g, lo, hi, k, edge='8a2f00', soft=(.42, .62)):
     n = g.noise(3.4, 5, .65, 1.4)
     rim = g.node('LayerWeight', {'Blend': .35}).outputs['Facing']
@@ -495,12 +555,37 @@ DEF = {
     'chili': chili, 'membrane': membrane, 'seed': seed, 'jerky': jerky, 'oat': oat, 'leather': leather, 'foil': foil, 'rope': rope,
     'truffle': truffle, 'rind': rind, 'gill': gill, 'moss': moss, 'ivory': ivory, 'zest': zest, 'pith': pith, 'pulp': pulp,
     'clay': clay,
+    # food that only drones are made of
+    'dough': lambda g: soft(g, 'c4a880', 'dcc8a4', 'ecdcc0', '6e4e30', .42, .18), 'doughred': lambda g: marbled(g, '6a100e', '96231c', 'b8463a', '3a0608', '2a0304', .07),
+    'mochi': lambda g: soft(g, 'd68f94', 'eab0b2', 'f6cfcd', '8a4248', .5, .1), 'cheese': lambda g: soft(g, 'b87018', 'd89a30', 'ecbe5c', '7a3c06', .3, .6),
+    'beet': lambda g: soft(g, '3c0a2c', '66184c', '8c2c68', '1c0414', .24, .8), 'doughchili': lambda g: soft(g, 'b85e1c', 'd8822e', 'eca658', '6a2a0a', .38, .3, 'a81808', .6),
+    'doughgreen': lambda g: soft(g, '365e16', '588622', '80aa3c', '1c3408', .34, .4), 'potato': lambda g: soft(g, '94683a', 'be9254', 'd8b47c', '4a2c12', .55, .1, '5a3818', .62, .03),
+    'sourdough': lambda g: soft(g, 'c8b490', 'e2d2b2', 'f2e8d0', '7c6440', .24, .8, None, 0, .03), 'popcorn': lambda g: soft(g, 'e6cc84', 'f4e8c4', 'fcf8ea', 'a86a18', .5, .1, 'e0a838', .64, .03),
+    'brain': lambda g: soft(g, 'b05a56', 'd4847a', 'eaaa9c', '6a1c1e', .2, 1.), 'leech': lambda g: soft(g, '3c0606', '6a0e0e', '96201a', '180202', .12, 1.),
+    'squid': lambda g: soft(g, '3e2060', '66388e', '9060b4', '1a0a2c', .18, 1.), 'jelly': lambda g: soft(g, '1e5a08', '3c8c10', '6cb828', '0c2c04', .08, 1.),
+    'berryskin': lambda g: soft(g, '2c1c50', '4e3480', '7a58a8', '140a28', .3, .6, 'c8c4e0', .6), 'mercury': lambda g: soft(g, '6c80a4', '94a8c4', 'c4d2e2', '2c3a58', .06, 1.),
+    'crab': lambda g: soft(g, '8a1a10', 'b83420', 'd85c3c', '3a0806', .3, .7, 'e8a080', .64, .03), 'pine': lambda g: soft(g, '9a5a14', 'c88a24', 'e4b448', '4a2408', .45, .3, '6a3a10', .62, .04),
+    'wart': lambda g: soft(g, '2e3018', '4c4c28', '6e6a3c', '141408', .5, .3, '8a8450', .62, .06), 'roast': lambda g: soft(g, '6a2a0c', 'a04c18', 'c87a30', '2a0c04', .16, 1., '3c1406', .64, .02),
+    'rye': lambda g: crazed(g, '341a0c', '6e4020', '120804', '0c0502', 1.1, .7), 'pretzel': lambda g: soft(g, '4a1c08', '83380f', 'b0601e', '200a04', .18, .9),
+    'hide': lambda g: soft(g, '2a1009', '54230f', '7e3d1f', '140703', .34, .35, bump=.02),
+    'brioche': lambda g: soft(g, '8a4210', 'b8661c', 'dc9a4a', '4a1f06', .3, .5), 'ham': lambda g: marbled(g, 'a8403c', 'd0706a', 'e89c92', 'f8dcd0', '4a1212', .12),
+    'salted': lambda g: marbled(g, 'c4b4a4', 'e0d4c6', 'f2ebe2', 'f8a890', '6a5044', .07), 'century': lambda g: soft(g, '0e0a06', '24160a', '4a2c0e', '040302', .06, 1.),
+    'teaegg': lambda g: crazed(g, 'a4672e', 'dca868', '3c1a08', '4a200a', 1.6), 'pear': lambda g: soft(g, '64801c', '94aa34', 'c0c868', '2c3a08', .26, .6, '4c5c14', .64),
+    'charcoal': lambda g: crazed(g, '0c0a09', '262120', '4a4440', '040303', 2.2, .7), 'fat': lambda g: marbled(g, 'd8b488', 'eccfa6', 'f8e6cc', 'e09880', '8a5230', .06),
+    'eggpink': lambda g: soft(g, 'cc8284', 'e4a4a2', 'f2c4be', '7a3438', .45, .2, 'b0484c', .67), 'eggspeck': lambda g: soft(g, 'cdd0cc', 'e4e6e2', 'f4f5f2', '7c8c8c', .42, .2, '1c5c58', .6),
+    'lacquer': lacquer, 'ginger': ginger, 'wicker': wicker, 'glaze': lambda g: metal(g, 'c8923a', .26),
+    # paint for their blades and shells
+    'scarlet': lambda g: painted(g, 'a81c12', '6a4a3c', .34, .7, '4a100a', .04, '180504', .6, rust='7a2c10', pits=.69), 'amber': lambda g: painted(g, 'd4840f', '6a4a2c', .36, .7, '7a440c', .04, '1c0d04', .6, rust='8a4210', pits=.69),
+    'acid': lambda g: painted(g, '6f9c1c', '4a4a30', .34, .7, '34500e', .04, '0c1404', .6, rust='6a5010', pits=.69), 'slate': lambda g: painted(g, '37506e', '7c8494', .36, .7, '22303f', .04, '080c14', .7, rust='6a3c1c', pits=.68),
+    'coral': lambda g: painted(g, 'cc6a48', '6a4a3c', .4, .7, '7a3420', .04, '1c0a06', .6, rust='8a4210', pits=.69), 'jade': lambda g: painted(g, '1c7a68', '6a7a70', .3, .64, '0f4238', .04, '041410', .7, rust='6a4a1c', pits=.69),
+    'violet': lambda g: painted(g, '5a2c86', '8a7c9c', .32, .6, '2c1444', .04, '0c0514', .8, rust='6a3c1c', pits=.69), 'gilt': lambda g: painted(g, 'c08a24', 'e4c47c', .26, .5, '6a440c', .04, '1c1004', .7, .9, rust='7a4a10', pits=.7),
     'stem': lambda g: green(g, '1e3a0c', '40691a', '7d9c3c', .42),
     'berry': berry, 'blue': blueberry, 'vine': vine, 'thorn': thorn, 'leaf': leaf, 'tendon': tendon, 'skin': skin,
 }
 GLOW = ('butter', 'lamp', 'juice', 'coolant', 'roe', 'siren', 'spore', 'heat', 'flame', 'chilioil', 'beam', 'volt')
 FOOD = ('bread', 'berry', 'blue', 'vine', 'thorn', 'leaf', 'tendon', 'skin', 'salmon', 'rice', 'nori', 'ice', 'bone', 'cap', 'nut', 'pea', 'pod',
-        'chili', 'membrane', 'seed', 'stem', 'jerky', 'oat', 'leather', 'foil', 'rope', 'truffle', 'rind', 'gill', 'moss', 'ivory', 'zest', 'pith', 'pulp', 'clay')  # share one atlas
+        'chili', 'membrane', 'seed', 'stem', 'jerky', 'oat', 'leather', 'foil', 'rope', 'truffle', 'rind', 'gill', 'moss', 'ivory', 'zest', 'pith', 'pulp', 'clay',
+        'hide', 'dough', 'doughred', 'mochi', 'cheese', 'beet', 'doughchili', 'doughgreen', 'potato', 'sourdough', 'popcorn', 'brain', 'leech', 'squid', 'jelly', 'berryskin', 'mercury', 'crab', 'pine', 'wart', 'roast', 'rye', 'pretzel', 'brioche', 'ham', 'salted', 'century', 'teaegg', 'pear', 'charcoal', 'fat', 'eggpink', 'eggspeck', 'ginger', 'wicker')  # share one atlas
 
 
 def get(name):

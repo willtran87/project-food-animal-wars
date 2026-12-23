@@ -26,7 +26,7 @@ export function createView(fov = 34) {
     renderer.setRenderTarget(null);
     return Promise.all([glow, renderer.compileAsync(quads([output.material]), camera)]);
   }
-  let post;
+  let post; const settled = new WeakSet();
   return {
     renderer, scene, camera, composer,
     resize(w = innerWidth, h = innerHeight) {
@@ -40,6 +40,22 @@ export function createView(fov = 34) {
       renderer.setRenderTarget(null);
       await Promise.all([done, post ??= warmPost()]);
     },
+    /** The same for the shader that draws the shadow of a skinned model. Its settings are those that three.js gives its own shadow material: no fog, the model's picture, the other side. */
+    async warmShadow(model) {
+      const kinds = new Map(), fog = scene.fog, all = new THREE.Group();
+      model.traverse(o => { if (o.isSkinnedMesh) kinds.set(o.material.side + !!o.material.map, o); });
+      for (const o of kinds.values()) { const { side, map } = o.material, m = new THREE.SkinnedMesh(o.geometry, new THREE.MeshDepthMaterial({ map, side: side === THREE.FrontSide ? THREE.BackSide : side === THREE.BackSide ? THREE.FrontSide : side })); m.bind(o.skeleton, o.bindMatrix); all.add(m); }
+      scene.fog = null; renderer.setRenderTarget(composer.renderTarget1);
+      const done = renderer.compileAsync(all, camera, scene);
+      renderer.setRenderTarget(null); scene.fog = fog;
+      await done;
+    },
+    /** The graphics card finishes a shader when it is first used, which can take a tenth of a second. Do that one per frame, before a battle needs them all at once. */
+    async settle() {
+      for (const p of [...renderer.info.programs]) if (!settled.has(p) && p.isReady()) { settled.add(p); const s = performance.now(); p.getUniforms(); if (performance.now() - s > 4) await new Promise(requestAnimationFrame); }
+    },
+    /** Draw the scene where nobody sees it. The graphics card only really finishes a shader when something is drawn with it. */
+    rehearse() { renderer.setRenderTarget(composer.renderTarget1); renderer.render(scene, camera); renderer.setRenderTarget(null); },
     /** Explain a slow first visit in the element that `el()` returns, if it is there yet: the computer has to build each shader once, and then remembers it. Returns a function that stops. */
     progress(el) {
       const start = performance.now(), id = setInterval(() => {

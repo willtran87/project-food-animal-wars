@@ -63,8 +63,8 @@ test('the cryo cannon goes on the left arm, and on the right one behind a shield
   assert.deepEqual(ids(mounts(pack('cannon', 'cryo'))), { shoulderR: 'cannon', handL: 'cryo' });
 });
 
-test('every pilot has a mech with four test packs, and every mech has its models and hands that can hold things', () => {
-  for (const f in CLASSES) assert.ok(FRAMES[f] && Object.values(PACKS).filter(p => p.frame === f).length === 4, f);
+test('every pilot has a mech with at least four test packs, and every mech has its models and hands that can hold things', () => {
+  for (const f in CLASSES) assert.ok(FRAMES[f] && Object.values(PACKS).filter(p => p.frame === f).length >= 4, f);
   for (const f in FRAMES) assert.ok(FRAMES[f].grip.length === 3 && FRAMES[f].wrist.length === 3, f);
   for (const f in FRAMES) for (const file of [f, FRAMES[f].file]) assert.ok(existsSync(new URL(`../assets/mechs/${file}.glb`, import.meta.url)), file);
 });

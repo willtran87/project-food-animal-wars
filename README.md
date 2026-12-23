@@ -154,11 +154,13 @@ Two test pages show the mechs without playing a run. Run `npm start`, then open:
 | Page | What it shows |
 | --- | --- |
 | http://localhost:8174/mech.html | The Toast mech up close; `mech.html?mech=` with `berry`, `sushi`, `gecko`, `hare`, `boar` or `eel` shows the others. Add `&light` for the lighter model that battles use |
-| http://localhost:8174/mech-battle.html | A test battle: any of the six mechs on each side, with four ready-made packs for each mech |
+| http://localhost:8174/mech-battle.html | A test battle: any of the six mechs on each side, with at least four ready-made packs for each mech, in any of the places. Toast's *Cannon and three hounds* and Sushi's *three spirits* show the drones. `?place=` with hangar, canteen, docks, carnival, nursery or scar starts there |
 
 Each mech carries the weapons and shields that touch its starting rack: up to two guns on the shoulders and two weapons, or a weapon and a shield, in the hands. All 96 weapons have a model. Cans are thrown: the mech lifts one, lets go, and the hand stays empty. The Returning Rib and Returning Shiv are thrown too, and fly back to the hand. A worn shield always looks like the mech's own, whichever shield is packed. Sushi also has rocket pods on its shoulders. They fire when an item that isn't a weapon does damage, such as wasabi, and a shoulder gun takes a pod's place.
 
 A shield's own block works against every weapon, guns included. In the picture, a worn shield is raised for every blow it helps to stop: damage taken off by its own block, and damage taken off by armor. Whatever gets past still hits the body. Toast holds its shield by a bar in the fist; Berry's shield grows out of its forearm; Sushi grips a slice of maki roll in a steel hoop. The other four mechs hold theirs by a bar in the fist, like Toast. The arm poses are in `frames.js`, under `guard`.
+
+The three spirits and the 67 critters are drones that fight beside their mech, in the air or on the ground. A mech brings at most three: spirits first, then the rarest. They come along wherever they sit in the pack, and the weapon limit does not count them. Each acts when its item works: it bites, breathes fire, mends the hull, marks the opponent and so on. They go down with their mech.
 
 | File in `src/mech/` | Contents |
 | --- | --- |
@@ -170,8 +172,16 @@ A shield's own block works against every weapon, guns included. In the picture, 
 | `shots.js` | What each gun looks like when it fires, and what each weapon leaves where it hits |
 | `mech.js` | One mech: walking, boosting, aiming, recoil, melee, shield, damage and status effects. `trail` moves what only some mechs have: tails, masts, tracks, a turning ring and sparks |
 | `tracks.js`, `belt.js` | Tank tracks: one link and one road wheel from the model, repeated and moved along as the mech drives |
-| `arena.js` | Two mechs in the hangar: footwork, camera, shots, hits, blocks, meltdown, knockout |
+| `arena.js` | Two mechs facing each other: footwork, camera, shots, hits, blocks, meltdown, knockout |
+| `roster.js` | Every drone: how it moves, how it hits or helps, its size and colour, and who comes along. A new critter needs a line here and a model |
+| `drones.js` | How drones keep their place, move their parts, strike and help |
+| `weld.js` | Joins the many parts of a drone into one mesh per material when it is loaded. The joints still move, and six drones cost almost nothing to draw |
+| `places.js` | The six places and the round each one is used in. A new place needs a name here, a file in `places/` and a line in `hangar.js` |
+| `places/` | One file for each place: its layout, floor, sky and light. `kit.js` has the shared building blocks |
+| `hangar.js` | The lights and one-shot effects around the mechs, and the change from one place to another |
 | `battle3d.js` | The normal battle screen (`src/ui/battle.js`) with the arena in place of the pilots |
+
+Rounds 1 to 9 go through the hangar, the Ash Canteen, the Flooded Protein Docks, the Blackout Carnival and the Cryo Nursery, and then start over. From round 10, when a run can be won, every second round is fought on the Lattice Scar. Places change how a battle looks, not its rules. They are built in code, without files to download, the first time a battle needs them.
 
 The first visit after a shader changes is slower, because the computer has to build every shader once.
 
@@ -195,6 +205,8 @@ The first visit after a shader changes is slower, because the computer has to bu
 | `ember.py` | What the Chili Gecko sets alight: blades, drills, a lash, a ladle and a mortar |
 | `haul.py` | What the Ration Hare ties together: the long drill, shears, two that fly back, a ladle and a thorn cannon |
 | `blight.py` | What the Truffle Boar grows and hexes: a sickle and its war version, a ladle and a knife |
+| `drones.py` | Parts that all drones share: sensor heads, legs, blade feathers, thrusters, segmented tails. It also lists the family files |
+| `spirits.py`, `dumplings.py`, `swarm.py`, `roost.py`, `hounds.py`, `flock.py`, `vermin.py`, `heavies.py`, `oddities.py` | The drones, one file for each family of the concept pictures. `roost.py` has the eggs and the cockatrices |
 | `export.py` | Bakes the materials to textures and writes the model |
 | `build.py` | Runs all of it |
 | `pack_art.py` | Item pictures, icons and the shop room, in the same style as the mechs |
@@ -208,6 +220,7 @@ The first visit after a shader changes is slower, because the computer has to bu
 | Do a quicker, blurrier bake | add `--texture 2048` |
 | Rebuild the lighter mech for battles (for the others, change both names) | `blender -b --factory-startup -P tools/blender/mech/build.py -- toast --export --texture 2048 --lite --as toast-battle` |
 | Rebuild a weapon (any weapon's id from `items.js`) | `blender -b --factory-startup -P tools/blender/mech/build.py -- armoury:saber --export --lite --texture 1024` |
+| Rebuild a drone (the id of any spirit or critter) | `blender -b --factory-startup -P tools/blender/mech/build.py -- drones:koi --export --lite --texture 1024` |
 | Save all weapons as one Blender file | `blender -b --factory-startup -P tools/blender/mech/build.py -- armoury` |
 | Render a still in Blender | `blender -b --factory-startup -P tools/blender/mech/build.py -- toast --look output/toast --views hero,back` (add `--hide cryo` to leave a part out) |
 

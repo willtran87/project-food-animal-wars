@@ -140,7 +140,7 @@ t = time.time()
 MOD = importlib.import_module(NAME)
 MOD.build(*filter(None, [ITEM]))
 VIEWS.update(getattr(MOD, 'VIEWS', {}))
-if hs.S.lite and NAME != 'armoury':
+if hs.S.lite and not ITEM:
     import armoury
     armoury.disarm()
 tris = hs.finish(mats.get)

@@ -1,4 +1,4 @@
-// Two mechs facing each other in the hangar. It knows how blows look; the fight itself is decided in core/fight.js.
+// Two mechs facing each other. It knows how blows look; the fight itself is decided in core/fight.js.
 import * as THREE from 'three';
 import { Hangar } from './hangar.js';
 import { Mech, bare, clad, loadMech } from './mech.js';
@@ -9,6 +9,9 @@ import { mounts } from './loadout.js';
 import { WEAPONS } from './weapons.js';
 import { SHOTS, LANDS, shell, HOT, WHITE, SICK, ARC, CORN } from './shots.js';
 import { FRAMES } from './frames.js';
+import { DRONES } from './roster.js';
+import { Drone } from './drones.js';
+import { twin, weld } from './weld.js';
 
 const V = (...a) => new THREE.Vector3(...a);
 const RGB = (r, g, b) => new THREE.Color(r, g, b);
@@ -17,25 +20,22 @@ const APART = 7.5, TURN = 1.18, VIEW = 47 / 2 * Math.PI / 180; // half the dista
 const BACK = 24.6; // how far back the camera can go before it is among the hangar's columns
 const SUPPORT = .16; // seconds that support fire is in the air
 const COLD = RGB(2.4, 3.6, 5), ICE = RGB(.7, 1.05, 1.5), GLINT = RGB(3.2, 2.7, 1.9), GREEN = RGB(1.1, 3.2, .5), WASABI = RGB(2.6, 5.2, .7);
-const gearFile = id => `gear/${id}`; // every weapon has a model file of its own
+const gearFile = id => `gear/${id}`; // every weapon and drone has a model file of its own
 
 const WARM = ['sporelob', 'siphon', 'cryo']; // between them these use every kind of material
 
 export class Arena {
-  /** frames: the mechs to have ready at the start, one for each side. */
-  constructor(frames = ['toast', 'toast']) {
-    this.files = {}; this.kit = {}; this.crew = [{}, {}]; this.mechs = []; this.thrown = []; this.queue = Promise.resolve();
+  /** frames: the mechs to have ready at the start, one for each side. place: where they meet, a key of PLACES. */
+  constructor(frames = ['toast', 'toast'], place = 'hangar') {
+    this.files = {}; this.kit = {}; this.crew = [{}, {}]; this.mechs = []; this.drones = [[], []]; this.thrown = []; this.queue = Promise.resolve();
     for (const n of [...frames.map(f => FRAMES[f].file), ...WARM.map(gearFile)]) this.file(n); // these download while the hangar is built
     this.view = createView(42);
     this.scene = this.view.scene; this.camera = this.view.camera;
-    this.hangar = new Hangar(this.scene, this.view.renderer);
+    this.hangar = new Hangar(this.scene, this.view.renderer, { place, battle: true });
     this.fx = new Particles(this.scene);
-    this.hangar.key.position.set(-3, 17, 20); this.hangar.key.intensity = 900; this.scene.environmentIntensity = .55; // both mechs are lit from the camera's side
     this.foeGlow = this.hangar.glow.clone(); this.scene.add(this.foeGlow); // all lights exist before the first shader is built, or they would all be built again
-    for (const l of this.hangar.lamps) l.color.multiplyScalar(.2); // so that nothing in the background looks like a shot
     this.shake = 0; this.push = 0; this.roll = 0; this.ko = null; this.live = false; this.freeze = 0; this.melt = 0; this.meltGoal = 0; this.t = 0; this.intro = 0; this.focus = V();
     this.calm = false; // set for people who ask for less motion
-    this.tone = { key: this.hangar.key.color.clone(), sky: this.hangar.sky.color.clone(), fog: this.scene.fog.color.clone() };
     this.ready = this.load(frames);
   }
   file(name) { return this.files[name] ??= loadMech(`assets/mechs/${name}.glb`).catch(e => { delete this.files[name]; throw e; }); } // a failed download can be tried again
@@ -57,27 +57,42 @@ export class Arena {
     this.fx.clear();
   }
 
-  /** Get mechs and weapons ready, downloading what is missing. frames: one for each side. ids: items that may be mounted. Calls wait for each other. */
-  prepare(frames, ids) { return this.queue = this.queue.catch(() => {}).then(() => this.stage(frames, [...new Set(ids)].filter(id => MODELS[id]))); }
-  async stage(frames, gear) {
+  /** Get mechs and weapons ready, downloading what is missing. frames: one for each side. ids: weapons that may be mounted, and drones. place: where they will meet. Calls wait for each other. */
+  prepare(frames, ids, place) { return this.queue = this.queue.catch(() => {}).then(() => this.stage(frames, [...new Set(ids)].filter(id => MODELS[id] || DRONES[id]), place)); }
+  async stage(frames, gear, place) {
     const names = [...frames.map(f => FRAMES[f].file), ...gear.map(gearFile)], fresh = [];
     const files = await Promise.all(names.map(n => this.file(n)));
     this.metal ??= bare(files[0]);
     for (const [i, id] of gear.entries()) if (!this.kit[id]) {
       const root = files[frames.length + i], o = root.getObjectByName(id);
       clad(root, this.metal);
-      o.removeFromParent(); this.kit[id] = o; fresh.push(o);
+      o.removeFromParent(); this.kit[id] = DRONES[id] ? weld(o) : o; fresh.push(o);
     }
     for (const [i, f] of frames.entries()) if (!this.crew[i][f]) { this.crew[i][f] = this.recruit(files[i].clone(true), f, i); fresh.push(this.crew[i][f].model); }
-    if (this.staged) { await this.view.warm(); for (const o of fresh) await this.view.upload(o); }
+    if (place) this.hangar.visit(place);
+    if (this.staged) {
+      const trial = gear.filter(id => DRONES[id] && fresh.includes(this.kit[id])).map(id => this.painted(this.crew[0][frames[0]], id)); // under the floor for a moment, so that their shaders are built now
+      for (const o of trial) o.position.y = -60;
+      await Promise.all([this.view.warm(), trial.length && this.view.warmShadow(trial[0])]);
+      await this.view.settle();
+      const acts = trial[0]?.children.filter(o => o.isSkinnedMesh) ?? [];
+      if (!this.rehearsed) for (const o of acts) { // one material at a time, so that the page keeps up
+        for (const q of trial) q.traverse(m => { if (m.isMesh) { m.visible = m === o; m.frustumCulled = false; } });
+        this.hangar.reflect(this.camera); this.view.rehearse(); this.rehearsed = true;
+        await new Promise(requestAnimationFrame);
+      }
+      for (const o of trial) { o.removeFromParent(); o.userData.skeleton.dispose(); }
+      for (const o of fresh) await this.view.upload(o);
+    }
     this.staged = true;
     this.cast(frames);
     this.retire(gear);
   }
-  /** Weapons that nobody packs any more give their memory back. */
+  /** Weapons and drones that nobody packs any more give their memory back. */
   retire(gear) {
     const shared = new Set(Object.values(this.metal).flatMap(m => Object.values(m)));
     for (const id in this.kit) if (!gear.includes(id)) {
+      this.drones = this.drones.map(l => l.filter(d => d.id !== id || d.leave()));
       this.kit[id].traverse(o => {
         if (!o.isMesh) return;
         o.geometry.dispose();
@@ -112,8 +127,8 @@ export class Arena {
     this.view.resize();
   }
 
-  /** Dress a mech and stand it back up. items: the gear it wears. */
-  setPack(side, items) {
+  /** Dress a mech and stand it back up. items: the gear it wears. escort: the items that come along as drones. */
+  setPack(side, items, escort = []) {
     const m = this.mechs[side], plan = mounts(items), key = JSON.stringify(Object.values(plan.slots).map(i => i?.id));
     m.reset();
     m.yaw = (side ? -1 : 1) * TURN; m.next = .15 + side * .5; m.dodged = 0;
@@ -121,9 +136,29 @@ export class Arena {
     m.plan = plan;
     if (m.wears !== key) { m.wears = key; m.equip(this.kit, plan.slots); this.fx.sparks(m.chest, V(0, 1, 0), 30, HOT, { speed: 9 }); this.hangar.puff(m.chest, { size: 3, grow: 1.4, life: .7, alpha: .22 }); }
     this.meltGoal = 0; this.block = [0, 0];
+    this.launch(side, escort);
     for (const q of this.thrown) this.scene.remove(q.p);
     this.thrown = [];
   }
+  /** Put a mech's drones in their places. Those in the air and those on the ground each fill their own. */
+  launch(side, items) {
+    const m = this.mechs[side], taken = [0, 0];
+    for (const d of this.drones[side]) d.leave();
+    this.drones[side] = items.map(({ id, uid }) => {
+      const d = new Drone(this, side, id, this.painted(m, id), taken[+DRONES[id].low]++);
+      d.uid = uid;
+      return d;
+    });
+  }
+  /** A copy of a drone's model on stage, in the colours of its mech. */
+  painted(m, id) {
+    const model = twin(this.kit[id]);
+    model.position.set(0, 0, 0); model.quaternion.identity(); this.scene.add(model);
+    m.dress(model, undefined, m.droneFx ??= { ...m.fx, Flash: { value: 0 } }, undefined, false);
+    return model;
+  }
+  /** The drone that an item brought along, if it did. */
+  drone(side, uid) { return this.drones[side]?.find(d => d.uid === uid); }
   /** Where on the mech an item is. Nothing for a weapon that the mech does not wear. */
   slot(side, uid) { return this.mechs[side].plan.of.get(uid); }
 
@@ -176,9 +211,18 @@ export class Arena {
   skid(m, dir, k) {
     for (const l of m.feet) {
       const p = l.at.clone().add(m.slide).setY(.2 + m.air);
+      if (this.hangar.site.skid) { this.wash(p, dir, k); continue; }
       this.fx.sparks(p, dir, Math.round(12 * k), HOT, { speed: 13, spread: .5, life: .32 });
       this.hangar.puff(p, { size: 1.2, grow: 2.6, life: .8, alpha: .18 * k, v: dir.clone().multiplyScalar(4) });
     }
+  }
+
+  /** The same on ground that gives no sparks: water, ash or ice. */
+  wash(p, dir, k) {
+    const { site } = this.hangar;
+    if (p.y > 1.5) return;
+    site.skid(p, dir, k);
+    if (site.drops) this.fx.sparks(p, dir.clone().setY(.9), Math.round(9 * k), RGB(...site.drops), { speed: 10, spread: .6, life: .5, g: 20 });
   }
 
   /** An item goes off. Returns seconds until the blow lands. */
@@ -331,20 +375,22 @@ export class Arena {
       const v = m.vel.length();
       if (dt && v > 4 && m.air < .3) for (const l of m.feet) if (Math.random() < dt * v * 1.6) { // floor spray while boosting
         const p = l.at.clone().add(m.slide).setY(.15), back = m.vel.clone().multiplyScalar(-1 / v).setY(.35);
+        if (this.hangar.site.skid) { this.wash(p, back, .3); continue; }
         this.fx.sparks(p, back, 2, HOT, { speed: v * .7, spread: .45, life: .25 });
         this.hangar.puff(p, { size: .9, grow: 3, life: .8, alpha: .1, v: back.multiplyScalar(2.5) });
       }
     });
-    this.fx.jets(this.mechs);
-    this.fly(dt); this.hangar.tick(dt); this.fx.tick(dt);
+    const drones = this.drones.flat();
+    for (const d of drones) d.tick(dt, this.calm);
+    this.fx.jets([...this.mechs, ...drones.flatMap(d => d.burners)]);
+    this.fly(dt); this.hangar.tick(dt, this.calm); this.fx.tick(dt);
     this.melt = lerp(this.melt, this.meltGoal, 1 - Math.exp(-real * 1.2));
-    this.hangar.key.color.copy(this.tone.key).lerp(RGB(1, .3, .16), this.melt * .75);
-    this.hangar.sky.color.copy(this.tone.sky).lerp(RGB(1, .2, .1), this.melt * .8);
-    this.scene.fog.color.copy(this.tone.fog).lerp(RGB(.12, .022, .012), this.melt * .85); this.scene.background.copy(this.scene.fog.color);
+    this.hangar.melt(this.melt);
     this.frame(real);
     this.shake *= Math.exp(-real * 6);
     if (!this.calm) this.camera.position.add(V(Math.random() - .5, Math.random() - .5, 0).multiplyScalar(this.shake * .3));
     this.camera.lookAt(this.focus); this.camera.rotateZ(this.roll); this.camera.updateMatrixWorld();
+    this.hangar.reflect(this.camera);
     this.view.composer.render(real);
   }
   /** Camera work: keep both mechs in view, lean in on heavy hits, then the knockout and the winner. */

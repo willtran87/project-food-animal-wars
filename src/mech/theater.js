@@ -4,24 +4,26 @@ import { fit } from '../ui/dom.js';
 import { Arena } from './arena.js';
 import { MechBattle } from './battle3d.js';
 import { FRAMES } from './frames.js';
+import { placeOf } from './places.js';
+import { escort } from './roster.js';
 
 let arena, canvas;
 
 function size() { fit(); arena?.resize(Math.min(innerWidth / 1600, innerHeight / 900)); }
 addEventListener('resize', size);
 
-/** Load whatever these two builds need and don't have yet. */
+/** Load whatever these two builds need and don't have yet. The round decides where they meet. */
 export async function prepare(mine, foe) {
-  const frames = [mine.cls, foe.cls];
+  const frames = [mine.cls, foe.cls], place = placeOf(mine.round);
   if (!arena) {
-    arena = new Arena(frames);
+    arena = new Arena(frames, place);
     canvas = arena.view.renderer.domElement;
     size();
   }
   const current = arena;
   try {
     await current.ready;
-    await current.prepare(frames, [mine, foe].flatMap(b => worn(b.items)).map(i => i.id));
+    await current.prepare(frames, [mine, foe].flatMap(b => [...worn(b.items), ...escort(b.items)]).map(i => i.id), place);
   } catch (e) { // give the graphics card back, so that the next try starts clean
     if (arena === current) { arena.view.renderer.dispose(); arena.view.renderer.forceContextLoss(); arena = null; }
     throw e;

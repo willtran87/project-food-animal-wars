@@ -23,8 +23,8 @@ export class Particles {
     this.solid.castShadow = true;
     // thruster flames: three nested cones per nozzle, sharing the sparks' shader
     const cone = new THREE.ConeGeometry(.5, 1, 14, 1, true); cone.translate(0, .5, 0);
-    this.flames = new THREE.InstancedMesh(cone, this.glow.material, 108);
-    this.flames.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(324), 3); this.flames.frustumCulled = false; this.flames.count = 0;
+    this.flames = new THREE.InstancedMesh(cone, this.glow.material, 216);
+    this.flames.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(648), 3); this.flames.frustumCulled = false; this.flames.count = 0;
     scene.add(this.flames);
     // shock rings, for blows a shield stops
     this.rings = pool(new THREE.RingGeometry(.88, 1, 48), this.glow.material, 36);

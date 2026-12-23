@@ -21,6 +21,11 @@ export const PACKS = {
     ['bandolier', 5, 1, 0], ['baguette', 5, 3, 3], ['gatling', 3, 0, 1], ['buckler', 5, 1, 1], ['spore', 5, 4, 1], ['colander', 1, 2, 0], ['coolant', 7, 4, 0],
     ['kiln', 1, 5, 3], ['butter', 4, 5, 2], ['pepper', 6, 5, 2], ['whetstone', 7, 2, 0], ['urchin', 5, 5, 0],
   ] },
+  kennel: { frame: 'toast', name: 'Cannon and three hounds', gear: [
+    ['shellrack', 3, 2, 0], ['shellrack', 3, 4, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 6, 2, 0], ['crate', 6, 4, 0], ['crate', 3, 0, 0],
+    ['bandolier', 5, 1, 0], ['cannon', 4, 3, 1], ['coil', 4, 1, 2], ['ryehound', 7, 2, 3], ['briochehound', 1, 2, 2], ['pretzelhound', 3, 1, 3], ['kiln', 6, 4, 0],
+    ['marrow', 3, 0, 1], ['whetstone', 3, 4, 2], ['sprig', 7, 5, 3],
+  ] },
   rifle: { frame: 'berry', name: 'Rifle and blade', gear: [
     ['quiver', 3, 2, 0], ['quiver', 3, 4, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 6, 2, 0], ['crate', 6, 4, 0], ['crate', 3, 0, 0],
     ['bandolier', 5, 1, 0], ['blaster', 2, 3, 0], ['bramble', 1, 2, 3], ['whetstone', 5, 3, 3], ['hardtack', 5, 1, 0], ['whetstone', 4, 5, 3], ['mitts', 1, 5, 0],
@@ -62,6 +67,11 @@ export const PACKS = {
     ['bento', 3, 2, 0], ['bento', 3, 4, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 6, 2, 0], ['crate', 6, 4, 0], ['crate', 3, 0, 0],
     ['bandolier', 5, 1, 0], ['cannon', 4, 0, 3], ['swordfish', 3, 0, 0], ['urchin', 7, 5, 1], ['colander', 1, 2, 0], ['peaches', 2, 4, 0], ['wishbone', 1, 4, 0],
     ['roe', 6, 5, 3], ['kiln', 1, 3, 1], ['mitts', 4, 5, 2], ['whetstone', 4, 3, 1], ['hotsauce', 3, 4, 2], ['sprig', 4, 4, 0],
+  ] },
+  spirits: { frame: 'sushi', name: 'Saber, cryo cannon and three spirits', gear: [
+    ['bento', 3, 2, 0], ['bento', 3, 4, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 6, 2, 0], ['crate', 6, 4, 0], ['crate', 3, 0, 0],
+    ['bandolier', 5, 1, 0], ['swordfish', 1, 2, 3], ['koi', 4, 4, 1], ['miso', 1, 3, 0], ['miso', 5, 1, 0], ['cryo', 5, 3, 1], ['otter', 3, 4, 3],
+    ['heron', 7, 2, 1], ['sprig', 3, 0, 0], ['urchin', 7, 5, 0], ['roe', 2, 5, 1],
   ] },
   ember: { frame: 'gecko', name: 'Drill and shiv', gear: [
     ['bbqpit', 3, 2, 0], ['offertray', 6, 2, 0], ['crate', 1, 2, 0], ['crate', 1, 4, 0], ['crate', 3, 0, 0], ['crate', 6, 4, 0],
