@@ -47,6 +47,29 @@
 .offer .pin { padding: 4px 10px 5px; background: #f6ecd0; color: #2b1d16; font: 15px/1 "Scissor"; box-shadow: 1px 3px 3px #0009; clip-path: none; rotate: 2deg; }
 .offer .pin:hover { background: #fffaea; }
 .held .pin { background: #ffd35f; }
+
+/* an offer that merges with your gear, and the gear it needs: src/ui/merge.js */
+.match { position: absolute; left: -10px; top: -11px; z-index: 2; width: 128px; height: 118px; background: url(assets/title/merge.webp) 0 0 / 100% 100%; pointer-events: none; transform-origin: 50% 42%; animation: beckon 3.2s 1.4s infinite; }
+.offer:has(.flag) .match { left: auto; right: -14px; } /* the cut price hangs where it would be */
+.offer:nth-of-type(2) .match, .offer:nth-of-type(4) .match { animation-delay: 2.3s; }
+.match span { position: absolute; left: 34px; top: 20px; width: 60px; height: 60px; display: grid; place-content: center; }
+.match .long { rotate: 45deg; }
+.match b { position: absolute; left: 0; right: 0; top: 86px; text-align: center; font: 400 19px/1 "Scissor"; color: #2b1d16; }
+.pair { position: absolute; z-index: 4; background: url(assets/title/merge-pin.webp) 0 0 / 100% 100%; pointer-events: none; animation: beckon 3.2s 1.4s infinite; }
+.match.called { scale: 1.08; }
+.pair.called { scale: 1.45; }
+.called { animation: beckon .8s infinite; }
+@keyframes beckon { 0%, 100% { rotate: 0deg; animation-timing-function: steps(1); } 4% { rotate: -9deg; animation-timing-function: steps(1); } 8% { rotate: 8deg; animation-timing-function: steps(1); } 12% { rotate: -6deg; animation-timing-function: steps(1); } 16% { rotate: 4deg; animation-timing-function: steps(1); } 20% { rotate: 0deg; } }
+.bench:has(.room.still) :is(.match, .pair), .rip :is(.match, .pair) { animation: none; }
+.twine { position: absolute; inset: 0; z-index: 17; width: 1600px; height: 900px; fill: none; stroke-linecap: round; pointer-events: none; }
+.twine .shade { stroke: #0a141680; stroke-width: 7; translate: 2px 6px; }
+.twine .cord { stroke: #fff6dc; stroke-width: 6; }
+.twine .twist { stroke: #4f8a34; stroke-width: 5; stroke-dasharray: 9 11; stroke-linecap: butt; animation: appear .1s .24s backwards; }
+.twine :is(.shade, .cord) { stroke-dasharray: 1; animation: run-out .26s steps(5) backwards; }
+@keyframes run-out { 0% { stroke-dashoffset: 1; } }
+@keyframes appear { 0% { opacity: 0; } }
+.tip .uses li.ready { width: fit-content; margin: 2px 0; padding: 1px 8px 2px; background: #cfe0a4; }
+
 .bench button.swap { z-index: 19; background: url(assets/title/slip-on.webp) center / 100% 100%; clip-path: none; } /* in front of the rat's pipe */
 .bench button.swap:hover { filter: brightness(1.06); }
 .bench button.swap b { font: 23px/1 "Scissor"; }
@@ -93,6 +116,8 @@
 .butterfly { position: absolute; left: 0; top: 0; width: 40px; height: 28px; background: url(assets/title/butterfly.webp) 0 0 / 300% 100%; }
 
 /* ---- a new run: the shop is put up piece by piece. These use translate and scale, because the room sets transform */
+.arrive.behind, .arrive.behind * { animation-play-state: paused; }
+.bench.empty .standee :is(.stick, .bubble) { visibility: hidden; } /* the pilot is still walking: src/ui/walk.js */
 .arrive .awning { animation: from-above .34s backwards; }
 .arrive .odds { animation: unroll .3s .22s backwards; transform-origin: 50% 0; }
 .arrive .fight { animation: from-above .4s .1s backwards; }

@@ -3,13 +3,14 @@ import { CLASSES, ITEMS } from '../data/items.js';
 import { FRAME } from '../data/poses.js';
 import { shape } from '../core/grid.js';
 import { describe, list } from '../core/text.js';
-import { h, rich, modal } from './dom.js';
+import { h, rich, modal, boxOf } from './dom.js';
 import { itemImg, SKINS, tiled } from './art.js';
 import { openManual, openSettings } from './panels.js';
 import { sfx } from './sound.js';
+import { hold } from '../mech/gate.js';
 import { Troupe } from './dance.js';
 import { playMusic, stopMusic } from './music.js';
-import { Crowd, Show, Puppet, layer, unpack } from './theatre.js';
+import { Crowd, Show, Puppet, layer, unpackEach } from './theatre.js';
 
 const NAME = 'Harvest Friends', LETTERS = [229, 327, 424, 516, 605, 686, 775, 896, 981, 1053, 1113, 1197, 1288, 1376]; // the middle of each letter
 const LAYERS = ['rays', 'sun', 'clouds', 'cloud1', 'cloud2', 'far', 'mid', 'near', 'floor', 'ribbon', 'drape-l', 'drape-r', 'panel', 'valance'];
@@ -17,7 +18,7 @@ const PAPER = ['puff', 'tag', 'tag-on', 'foot', 'go', 'stub', 'bill', 'page', 's
 const FLOOR = 648, ROOM = [92, 1508]; // where the pilots stand, and how much of the stage is theirs
 
 /** Everything is loaded before the curtain opens. A missing picture leaves a gap, not a dead game. */
-export const loadTitle = () => Promise.all([document.fonts.load('20px Scissor'), unpack([...LAYERS, ...new Set(NAME.toLowerCase().replace(' ', ''))].map(n => n.length > 1 ? n : `letter-${n}`), PAPER)])
+export const loadTitle = (watch = list => Promise.all(list)) => watch([document.fonts.load('20px Scissor'), ...unpackEach([...LAYERS, ...new Set(NAME.toLowerCase().replace(' ', ''))].map(n => n.length > 1 ? n : `letter-${n}`), PAPER)])
   .catch(e => console.warn('The title screen is missing a picture.', e));
 
 // ------------------------------------------------------------------ starting packs
@@ -70,11 +71,20 @@ export class Title extends Show {
     this.choose(this.pups.find(p => p.id === saved?.cls) || this.pups[0]);
     this.raise(el, long, new Promise(done => setTimeout(done, melt)));
     setTimeout(() => this.pups.forEach(p => p.warmUp().catch(() => {})), shut ? long + 1000 : 300); // without those pictures they dance facing right
+    this.early = setTimeout(() => app.rehearse(this.star.id), shut ? long + 500 : 500);
     opened = true;
     playMusic(melt ? 6 : 0);
   }
   raised() { if (this.melt) for (const a of this.el.getAnimations({ subtree: true })) a.playbackRate = .5; }
-  unmount() { stopMusic(); super.unmount(); }
+  unmount() { clearTimeout(this.early); stopMusic(); super.unmount(); }
+  /** A pilot steps off the stage to walk to the shop. Where it stood, and its outline. */
+  release(cls) {
+    const p = this.pups.find(q => q.id === cls), b = p && boxOf(p.btn);
+    if (!p) return null;
+    p.stick.style.visibility = 'hidden';
+    const { k, left, top } = p.at, { x0, x1, y1 } = p.box;
+    return { box: p.box, x: b.x + left + (x0 + x1) / 2 * k, y: b.y + top + y1 * k, k };
+  }
 
   /** The pilots side by side with equal gaps, smaller once they no longer fit. */
   cast() {
@@ -105,6 +115,7 @@ export class Title extends Show {
     this.star = p;
     this.pups.forEach(q => q.btn.classList.toggle('on', q === p));
     const c = CLASSES[p.id];
+    this.packs = c.packs.flat().map(([id, , , r]) => { const el = itemImg(id, r, 1); el.decode().catch(() => {}); return el; }); // for the dialog that a click opens
     this.bill.replaceChildren(h('div', h('h2', c.name), h('p', c.blurb)), h('div.starts', h('h3', `${c.packs.length} starting packs`), h('div', ...c.packs.map(([[id]]) => h('span', itemImg(id, 0, 64 / Math.max(shape(id).w, shape(id).h)))))));
     if (this.el && !this.app.settings.still && !this.el.classList.contains('opening')) this.bill.animate([{ transform: 'scaleX(.06) rotate(-1deg)' }, { transform: 'scaleX(.7) rotate(-.6deg)' }, { transform: 'scaleX(1.02) rotate(.4deg)' }, { transform: 'none' }], { duration: 300, easing: 'steps(3)' }); // turned over
   }
@@ -130,9 +141,11 @@ export class Title extends Show {
   start(cls) {
     const { app, saved } = this, seed = parseInt(new URLSearchParams(location.search).get('seed'), 16) || undefined;
     const going = saved && ['shop', 'fight', 'next'].includes(saved.phase);
+    clearTimeout(this.early); this.early = setTimeout(() => app.rehearse(cls), 700);
+    setTimeout(hold(), 500); // first the dialog, then more of the arena
     const shut = modal(h('div.choose.paper', h('h2', `${CLASSES[cls].name}: choose a starting pack`),
       h('p', going ? `This replaces your saved ${CLASSES[saved.cls].name} run in round ${saved.round}.` : 'The rack with the gold outline is what your mech wears its weapons from. It stays with you for the whole run.'),
-      h('div.duo.trio', ...CLASSES[cls].packs.map((pack, k) => h('button.core', { onclick: () => { sfx('click'); shut(); app.begin(cls, seed, k); } }, spread(pack), h('h3', ITEMS[pack[0][0]].name),
+      h('div.duo.trio', ...CLASSES[cls].packs.map((pack, k) => h('button.core', { onclick: () => { sfx('click'); app.begin(cls, seed, k, shut); } }, spread(pack), h('h3', ITEMS[pack[0][0]].name),
         h('div.text', ...pack.length < 2 ? [h('p', 'One of the other two starting racks, more racks around it and gear, all by chance. Everything lands ready to fight.')] : [
           ...describe(pack[0][0]).slice(2).map(([name, t]) => h('p', name && h('b', `${name}: `), ...rich(t))),
           h('p', h('b', 'Comes with '), list([...pack.slice(1).filter(([id]) => ITEMS[id].type !== 'bag').map(([id]) => ITEMS[id].name), pack.filter(([id]) => id === 'crate').length === 2 ? 'two crates' : 'a crate']))])))),

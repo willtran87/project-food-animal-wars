@@ -22,12 +22,13 @@ export function layer(name, cls = '') {
   return el;
 }
 /** Unpacks pictures before they are needed. Those in `paper` are used by the style sheet, so only the browser keeps them. */
-export const unpack = (names, paper = []) => Promise.all([...names, ...paper].map(name => {
+export const unpack = (names, paper) => Promise.all(unpackEach(names, paper));
+export const unpackEach = (names, paper = []) => [...names, ...paper].map(name => {
   if (kept.has(name)) return null;
   const el = picture(name);
   if (!paper.includes(name)) kept.set(name, el);
   return el.decode();
-}));
+});
 
 // ------------------------------------------------------------------ pilots
 export const canvas = (n, willReadFrequently = false) => { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently }); g.imageSmoothingEnabled = false; return [c, g]; };
@@ -123,6 +124,7 @@ function extent(d) {
   return { x0, x1, y0, y1 };
 }
 
+const known = new Map(); // the idle picture and the outline of each pilot: reading a picture back is slow while the graphics card is busy
 const HIT = ['wind', 'wind', 'strike', 'strike', 'follow', 'follow'];
 const FLIP = [1, .7, .2, .7]; // how wide the card looks while it is turned round, counted down
 
@@ -131,7 +133,8 @@ export class Puppet {
     this.id = id;
     this.view = new PilotView(id);
     [this.el, this.g] = canvas(FRAME * 2);
-    this.box = extent(this.first = pixels(this.view, 'idle0'));
+    if (!known.has(id)) { const first = pixels(this.view, 'idle0'); known.set(id, { first, box: extent(first) }); }
+    Object.assign(this, known.get(id));
     this.heat = 0; this.wink = 20 + Math.random() * 40;
     this.way = 1; this.flip = 0; // which way it faces, and how far it is with turning round
     for (let i = 3; i >= 0; i--) this.show(`idle${i}`); // all made now, before anything moves

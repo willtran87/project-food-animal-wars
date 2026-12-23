@@ -86,8 +86,8 @@ def save(arr, path):
     im.alpha_mode = 'STRAIGHT'
     im.pixels.foreach_set(arr[::-1].astype(np.float32).ravel())
     im.filepath_raw = path
-    im.file_format = 'PNG'
-    im.save()
+    im.file_format = 'WEBP' if path.endswith('.webp') else 'PNG'
+    im.save(quality=100)  # without loss
     bpy.data.images.remove(im)
 
 

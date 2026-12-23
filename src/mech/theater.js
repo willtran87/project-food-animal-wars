@@ -4,22 +4,29 @@ import { fit } from '../ui/dom.js';
 import { Arena } from './arena.js';
 import { MechBattle } from './battle3d.js';
 import { FRAMES } from './frames.js';
+import { turn } from './gate.js';
+import { createView } from './render.js';
 import { placeOf } from './places.js';
 import { escort } from './roster.js';
 
-let arena, canvas;
+let arena, canvas, opening;
+
+async function open(frames, place) {
+  const view = createView(42), maps = await view.reflections();
+  await turn();
+  arena = new Arena(frames, place, view, maps);
+  canvas = view.renderer.domElement;
+  size();
+}
 
 function size() { fit(); arena?.resize(Math.min(innerWidth / 1600, innerHeight / 900)); }
 addEventListener('resize', size);
 
 /** Load whatever these two builds need and don't have yet. The round decides where they meet. */
 export async function prepare(mine, foe) {
+  await turn();
   const frames = [mine.cls, foe.cls], place = placeOf(mine.round);
-  if (!arena) {
-    arena = new Arena(frames, place);
-    canvas = arena.view.renderer.domElement;
-    size();
-  }
+  if (!arena) await (opening ??= open(frames, place).finally(() => { opening = null; }));
   const current = arena;
   try {
     await current.ready;

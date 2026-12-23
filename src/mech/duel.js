@@ -1,7 +1,7 @@
 // Test page: pick a mech and a pack for each side and a place to meet, watch them fight by the real rules, fight again.
 import { worn } from '../core/grid.js';
 import { h, stage, fit, modal, hideTip } from '../ui/dom.js';
-import { loadArt } from '../ui/art.js';
+import { loadArt, loadFoes } from '../ui/art.js';
 import { sfx, setVolume } from '../ui/sound.js';
 import { Arena } from './arena.js';
 import { MechBattle } from './battle3d.js';
@@ -66,7 +66,7 @@ function result(b) {
 }
 
 try {
-  await Promise.all([arena.ready, loadArt(), document.fonts.load('600 20px "Barlow Semi Condensed"'), document.fonts.load('20px "Jersey 10"')]);
+  await Promise.all([arena.ready, loadArt(), loadFoes(), document.fonts.load('600 20px "Barlow Semi Condensed"'), document.fonts.load('20px "Jersey 10"')]);
   if (query.has('debug')) window.duel = { arena, app, pick, choose, begin, get battle() { return battle; } };
   performance.mark('art');
   await arena.prepare(frames(), arms(), place);

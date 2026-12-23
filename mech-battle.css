@@ -2,7 +2,7 @@
 .fighting { --panel: #11171cd9; --line: #4a545c; --glow: #e08a1e; }
 .fighting > canvas { position: fixed; inset: 0; display: block; }
 .fighting #stage { overflow: visible; }
-.fighting #boot, .waiting { font: 600 24px "Barlow Semi Condensed"; }
+.fighting p#boot, .waiting { font: 600 24px "Barlow Semi Condensed"; }
 .waiting { display: grid; place-content: center; background: #0b1014; box-shadow: 0 0 0 100vmax #0b1014; }
 .battle.mech { background: none; image-rendering: auto; }
 .mech .night { inset: -50vh -50vw; background: radial-gradient(closest-side, transparent 55%, #7a1a1266); }

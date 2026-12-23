@@ -27,13 +27,13 @@ const gearFile = id => `gear/${id}`; // every weapon and drone has a model file 
 const WARM = ['sporelob', 'siphon', 'cryo']; // between them these use every kind of material
 
 export class Arena {
-  /** frames: the mechs to have ready at the start, one for each side. place: where they meet, a key of PLACES. */
-  constructor(frames = ['toast', 'toast'], place = 'hangar') {
+  /** frames: the mechs to have ready at the start, one for each side. place: where they meet, a key of PLACES. view, maps: from render.js, if they were made in advance. */
+  constructor(frames = ['toast', 'toast'], place = 'hangar', view = createView(42), maps) {
     this.files = {}; this.kit = {}; this.crew = [{}, {}]; this.mechs = []; this.drones = [[], []]; this.thrown = []; this.queue = Promise.resolve();
     for (const n of [...frames.map(f => FRAMES[f].file), ...WARM.map(gearFile)]) this.file(n); // these download while the hangar is built
-    this.view = createView(42);
+    this.view = view;
     this.scene = this.view.scene; this.camera = this.view.camera;
-    this.hangar = new Hangar(this.scene, this.view.renderer, { place, battle: true });
+    this.hangar = new Hangar(this.scene, this.view.renderer, { place, battle: true, maps });
     this.fx = new Particles(this.scene);
     this.foeGlow = this.hangar.glow.clone(); this.scene.add(this.foeGlow); // all lights exist before the first shader is built, or they would all be built again
     this.shake = 0; this.push = 0; this.roll = 0; this.ko = null; this.live = false; this.freeze = 0; this.melt = 0; this.meltGoal = 0; this.t = 0; this.intro = 0; this.focus = V();

@@ -99,7 +99,7 @@ function recipesWith(id, have = []) {
     return { r, parts, missing: parts.filter(x => !x.own).length };
   }).sort((a, b) => a.missing - b.missing);
   return all.length > 0 && h('div.uses', icon('fuse'), h('ul', ...all.slice(0, 5).map(({ r, parts }) =>
-    h('li', 'With ', ...parts.flatMap(({ p, own }, i) => [i ? ' and ' : null, h(own ? 'b' : 'span', ITEMS[p].name)]), `: ${ITEMS[r.out].name}${r.keep.includes(id) ? ', and this stays' : ''}`)),
+    h(`li${parts.length && parts.every(x => x.own) ? '.ready' : ''}`, 'With ', ...parts.flatMap(({ p, own }, i) => [i ? ' and ' : null, h(own ? 'b' : 'span', ITEMS[p].name)]), `: ${ITEMS[r.out].name}${r.keep.includes(id) ? ', and this stays' : ''}`)),
     all.length > 5 && h('li', `and ${all.length - 5} more in the field manual`)));
 }
 

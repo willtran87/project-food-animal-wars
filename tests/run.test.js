@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ITEMS, CLASSES } from '../src/data/items.js';
+import { ITEMS, CLASSES, RECIPES } from '../src/data/items.js';
 import * as R from '../src/core/run.js';
 import { shape, isBag, isMain, floating, findSpot, worn } from '../src/core/grid.js';
 import { carried, placeOf, LIMIT } from '../src/core/arms.js';
@@ -541,4 +541,20 @@ test('a Gear Drawer brings a Clock Gear, and nothing fuses until you sell one', 
 test('a Stock Cube Block comes apart, and a Copper Coil leaves a Lemon Cell behind', () => {
   const run = bare('eel', 3); run.stash = []; run.menu = null; run.scrap = 60; run.shop = [{ id: 'coppercoil', sale: false, held: false }]; assert.equal(R.buy(run, 0).id, 'coppercoil'); assert.equal(run.shop[0].id, 'lemoncell');
   run.stash = []; run.shop = [{ id: 'cubeblock', sale: false, held: false }]; R.buy(run, 0); assert.deepEqual(run.stash.map(i => i.id).sort(), ['beefcube', 'fishcube', 'goldcube', 'vegcube']);
+});
+
+test('an offer knows the gear it would merge with, on the racks and in storage', () => {
+  const run = bare('toast'), into = id => R.merges(run, id).map(m => [m.out, m.with.map(i => i.uid)]);
+  assert.deepEqual(into('skillet'), []);
+  const spare = give(run, 'buckler');
+  assert.deepEqual(into('skillet'), [['boil', [spare.uid]]]); // gear in storage counts
+  const worn = rack(run, 'buckler', 3, 2);
+  assert.deepEqual(into('skillet'), [['boil', [worn.uid]]]); // but what hangs on the racks comes first
+  worn.hold = spare.hold = true;
+  assert.deepEqual(into('skillet'), []); // the pilot said no
+  for (const r of RECIPES) { // every part is needed, and two of a kind need two
+    const last = r.all.at(-1), stash = r.all.slice(0, -1).map((id, uid) => ({ id, uid })), found = own => R.merges({ items: [], stash: own }, last).find(m => m.out === r.out);
+    assert.deepEqual(found(stash)?.with, stash, r.out);
+    assert.equal(found(stash.slice(1)), undefined, r.out);
+  }
 });

@@ -22,9 +22,9 @@ const RIM = [[0xe2e8ea, 560, 13, 17, -12], [0xe6eaea, 400, -15, 13, -12]], SKY =
 const VIEWER = { key: [0xffe9cf, 580, -11, 17, 14], rim: RIM, sky: SKY }, BATTLE = { ...VIEWER, key: [0xffe9cf, 900, -3, 17, 20] };
 
 export class Hangar {
-  /** battle: lit for two mechs seen from the side, with dim lamps, so that nothing in the background looks like a shot. */
-  constructor(scene, renderer, { place = 'hangar', battle = false } = {}) {
-    this.scene = scene; this.renderer = renderer; this.battle = battle; this.maps = new THREE.PMREMGenerator(renderer);
+  /** maps: what reflections() in render.js made. battle: lit for two mechs seen from the side, with dim lamps, so that nothing in the background looks like a shot. */
+  constructor(scene, renderer, { place = 'hangar', battle = false, maps = new THREE.PMREMGenerator(renderer) } = {}) {
+    this.scene = scene; this.renderer = renderer; this.battle = battle; this.maps = maps;
     this.t = 0; this.live = []; this.sites = {}; this.tex = puff();
     scene.background = new THREE.Color(); scene.fog = new THREE.FogExp2(0, .02); // the same kind of fog everywhere, or every shader would be built again
     this.lights();

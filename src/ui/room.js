@@ -47,6 +47,13 @@ const CUT = `<svg width="0" height="0" style="position:absolute"><filter id="cut
 <feFlood flood-color="#0a1416" flood-opacity=".62"/><feComposite in2="wide" operator="in"/><feGaussianBlur stdDeviation="2"/><feOffset dx="4" dy="5" result="shadow"/>
 <feMerge><feMergeNode in="shadow"/><feMergeNode in="edge"/><feMergeNode in="card"/><feMergeNode in="print"/></feMerge></filter>
 <filter id="ink"><feTurbulence type="fractalNoise" baseFrequency=".35" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -7 4.6" result="worn"/><feComposite in="SourceGraphic" in2="worn" operator="in"/></filter>${Object.entries(BACKING).map(backing).join('')}</svg>`; // ink: the stamp has not taken everywhere
+/** One small piece of everything the shop filters, too faint to see. The graphics card builds a filter when it is first drawn, which stops
+    the picture for half a second; with this it happens while the first curtain is still shut. */
+export function primer() {
+  const el = h('div.primer', { 'aria-hidden': 'true' }, ...['url(#cut-card)', 'url(#back-c)', 'url(#ink)', 'drop-shadow(3px 5px 3px #160d08b0)', 'brightness(1.18) drop-shadow(0 3px 4px #000a)', 'grayscale(.75) drop-shadow(0 0 2px #101a1d)', 'brightness(.84) sepia(.12) drop-shadow(0 3px 3px #000a)'].map(filter => h('i', { style: `filter:${filter}` }, h('b'))));
+  el.insertAdjacentHTML('beforeend', CUT);
+  return el;
+}
 
 export class Room {
   /** @param still says whether motion is reduced */

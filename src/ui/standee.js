@@ -4,17 +4,22 @@
 import { PilotView } from './art.js';
 import { Puppet, unpack } from './theatre.js';
 import { h } from './dom.js';
+import { FRAME } from '../data/poses.js';
 
 const MOODS = ['heart', 'star', 'alarm', 'broke', 'sweat', 'tune', 'hungry']; // as they lie in assets/title/moods.webp
 const GROW = [.35, .85, 1.14, 1], SHRINK = [1.1, .7, .3];
-const SIZE = 330, SHEETS = ['foot', 'flame', 'curl', 'gas', 'flake', 'wave', 'note', 'drop', 'bolt', 'burst'];
+export const PLACE = { x: 309, y: 582 }; // the corner of its card in the shop
+const SIZE = 330, DOWN = 4, SHEETS = ['foot', 'flame', 'curl', 'gas', 'flake', 'wave', 'note', 'drop', 'bolt', 'burst'];
 const LEFT = { back0: 'idle0', back1: 'idle1' }; // over its shoulder is where the racks are: it turns round instead
+
+/** Where a pilot with this outline stands in the shop, for walk(). */
+export const spot = ({ x0, x1, y1 }) => { const k = SIZE / FRAME; return { x: PLACE.x + (x0 + x1) / 2 * k, y: PLACE.y + DOWN + y1 * k, k }; };
 
 export class Standee {
   constructor(id) {
     this.mind = new PilotView(id, 0, SIZE).settle();
     this.pup = new Puppet(id);
-    this.stick = this.pup.dress(SIZE, 0, 4);
+    this.stick = this.pup.dress(SIZE, 0, DOWN);
     this.word = h('div.bubble', { hidden: true }, h('i')); this.said = 0; this.beats = 0;
     this.el = h('div.standee', h('i.foot'), this.stick, this.word);
     this.clock = 0; this.n = Math.floor(Math.random() * 50); this.heat = 0; this.air = 0; this.age = 0;

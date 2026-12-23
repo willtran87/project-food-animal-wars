@@ -1,5 +1,5 @@
 // Run rules: economy, shop odds, buying, selling, fusing, rounds. Pure state in, state changed in place.
-import { ITEMS, CLASSES, FLAVOURS, matches } from '../data/items.js';
+import { ITEMS, CLASSES, FLAVOURS, RECIPES, matches } from '../data/items.js';
 import { test, findSpot, fusions, cellsOf, isBag, isMain, floating, contents, inside, worn, starLinks, edges, ROWS, COLS, shape } from './grid.js';
 import { placeOf, surplus } from './arms.js';
 import { rng } from './fight.js';
@@ -469,6 +469,16 @@ export function eject(run, uid) {
   return !!id;
 }
 
+/** Every recipe that one more item would complete, with the gear you own that goes into it, wherever it lies: [{out, with: [items]}]. Gear on the racks comes first; gear that must not fuse stays out. */
+export function merges(run, id) {
+  const own = [...run.items, ...run.stash].filter(i => !i.hold);
+  return RECIPES.filter(r => r.all.includes(id)).flatMap(r => {
+    const need = [...r.all], found = [];
+    need.splice(need.indexOf(id), 1);
+    for (const k of need) { const it = own.find(i => i.id === k && !found.includes(i)); if (it) found.push(it); }
+    return found.length === need.length ? [{ out: r.out, with: found }] : [];
+  });
+}
 /** Gear waits until you sell a Clock Gear before it fuses. */
 export const manual = run => run.items.some(i => ITEMS[i.id].fx.some(f => f.manual));
 /** Merge every touching recipe. Runs when the shop opens after a battle, unless the pilot wants to choose the moment. */

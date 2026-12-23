@@ -1,5 +1,5 @@
 // Between-battle screen: the shop room. Racks hang on the peg board, offers stand on the shelves, spare gear lies in the crate.
-import { ITEMS, CLASSES, RARITY, RECIPES } from '../data/items.js';
+import { ITEMS, CLASSES, RARITY } from '../data/items.js';
 import * as R from '../core/run.js';
 import { COLS, ROWS, shape, cellsOf, test, starLinks, relations, chain, fusions, contents, isBag, isMain, worn, findSpot } from '../core/grid.js';
 import { LIMIT, carried, placeOf } from '../core/arms.js';
@@ -7,9 +7,10 @@ import { Fight, BUFFS } from '../core/fight.js';
 import { STATUS, pct } from '../core/text.js';
 import { h, icon, rich, card, tastes, note, showTip, hideTip, hint, at, boxOf, toast, stage } from './dom.js';
 import { itemImg, itemUrl, tiled, socketSpot } from './art.js';
-import { Standee } from './standee.js';
+import { Standee, PLACE } from './standee.js';
 import { winFlags, stamp } from './shop.js';
 import { mend, MEND } from './tear.js';
+import { burst, pin, tell, twine } from './merge.js';
 import { sfx } from './sound.js';
 import { openManual, openSettings } from './panels.js';
 import { GULP, facing, gulp, nameOf, outline, ties, touches, wires } from './links.js';
@@ -43,9 +44,9 @@ export function rationCard(run) {
 }
 
 export class Bench {
-  /** @param how it comes into view: 'arrive', piece by piece, or 'mend', from the two halves that the battle left */
-  constructor(app, how = 'arrive') {
-    this.how = app.settings.still ? null : how; this.hush = { arrive: 420, mend: MEND }[this.how] || 0; // until then nobody sees what happens
+  /** @param how it comes into view: 'arrive', piece by piece, or 'mend', from the two halves that the battle left. behind: it is put up behind the curtain and starts with open(); its pilot is still on the way */
+  constructor(app, how = 'arrive', behind = false) {
+    this.how = app.settings.still ? null : how; this.behind = behind; this.hush = { arrive: behind ? 560 : 420, mend: MEND }[this.how] || 0; // until then nobody sees what happens
     this.app = app; this.run = app.run; this.drag = null; this.hover = null;
     this.past = []; this.next = []; this.now = R.layout(this.run);
     this.pilot = new Standee(this.run.cls); this.calm = 0; this.zzz = 0; this.glance = 0;
@@ -66,7 +67,7 @@ export class Bench {
     addEventListener('keydown', this.key); addEventListener('wheel', this.wheel, { passive: false }); addEventListener('contextmenu', this.menu);
     this.draw();
     if (this.how === 'mend') mend(this.el);
-    if (this.how === 'arrive') { this.el.classList.add('arrive'); sfx('rustle'); }
+    if (this.how === 'arrive') { this.el.classList.add('arrive', ...this.behind ? ['behind', 'empty'] : []); if (!this.behind) sfx('rustle'); }
     this.hush ? this.room.later(this.hush, () => this.welcome()) : this.welcome();
     let last = performance.now();
     const loop = now => {
@@ -78,6 +79,10 @@ export class Bench {
     };
     requestAnimationFrame(loop);
   }
+  /** The curtain opens. */
+  open() { this.el.classList.remove('behind'); sfx('rustle'); }
+  /** The pilot steps on its card foot. */
+  arrived() { this.el.classList.remove('empty'); this.pilot.hop(); sfx('land'); }
   welcome() {
     const last = this.run.history.at(-1);
     this.hush = 0;
@@ -249,7 +254,8 @@ export class Bench {
       if (!this.go(pic, { frames: [up(-92), up(-92), { ...up(17), offset: .5 }, { ...up(-8), offset: .72 }, { ...up(3), offset: .88 }, up(0)], ms: 420 }, k)) return; // stands up like a page of a pop-up book
       room.later(k + 200, () => { sfx('drop'); const b = SHELF[i]; room.dust(b[0] + 200, b[1] - 4, 120, 4); if (rarity !== 'c' && rarity !== 'r') { const c = getComputedStyle(el).getPropertyValue('--rc'); room.sparks(b[0] + 200, b[1] - 60, rarity === 'e' ? 12 : 24, c); room.confetti(b[0] + 200, b[1] - 60, rarity === 'e' ? 8 : 16, { colours: [c, '#f6ecd0'] }); } });
       this.go(el.querySelector('.tag'), { frames: [{ transform: 'perspective(300px) rotateX(-88deg)', transformOrigin: '50% 100%' }, { transform: 'perspective(300px) rotateX(16deg)', transformOrigin: '50% 100%', offset: .7 }, { transform: 'none', transformOrigin: '50% 100%' }], ms: 240 }, k + 90);
-      const flag = el.querySelector('.flag');
+      const flag = el.querySelector('.flag'), match = el.querySelector('.match');
+      if (match) { this.go(match, { frames: [0, 0, 1.7, 1.25, .88, 1.06, 1].map(a => ({ scale: a, easing: 'steps(1)' })), ms: 430 }, k + 330); room.later(k + 480, () => { sfx('stamp'); room.confetti(SHELF[i][0] + 48, SHELF[i][1] - 96, 7, { colours: ['#7fb34e', '#f6ecd0'], up: 150 }); }); } // slapped on last
       if (flag) this.go(flag, { frames: [-24, 17, -11, 7, -4, 2, 0].map((a, i) => ({ transform: `rotate(${a}deg) scale(${i ? 1 : 0})`, transformOrigin: '50% 8%', easing: 'ease-in-out' })), ms: 1300 }, k + 60);
       this.go(pic.querySelector('.backing'), { frames: [.3, .3, .7, 1.16, .95, 1.03, 1].map(a => ({ transform: `scale(${a})`, easing: 'steps(1)' })), ms: 430 }, k + 170); // slides out from behind
     });
@@ -279,8 +285,9 @@ export class Bench {
   draw() {
     const run = this.run, was = this.seen(), old = new Map([...this.body.querySelectorAll('.offer[data-slot]')].map(el => [+el.dataset.slot, el])), rows = [...this.body.querySelectorAll('.clipboard .row b')].map(b => b.textContent), first = !this.body.firstChild;
     this.have = [...run.items, ...run.stash].map(i => i.id);
+    this.merges = run.shop.map(o => o ? R.merges(run, o.id) : []); // for every offer
     this.body.replaceChildren(
-      winFlags(run.wins), h('div.stand', this.pilot.el),
+      winFlags(run.wins), h('div.stand', { style: `left:${PLACE.x}px;top:${PLACE.y}px` }, this.pilot.el),
       this.board(), this.hatch(), this.tray(), this.clipboard(), this.advice(),
       h('button.fight', { onpointerdown: () => this.room.hold('fight'), onpointerenter: () => { if (!this.stats.guns) this.pilot.say('alarm'); }, onclick: () => this.app.fight() }, h('span.swing', h('b', 'Fight'), h('small', `Round ${run.round}`))),
       h('div.chute', { 'aria-label': 'Sell chute' }, h('b', 'Sell'), h('span', 'for half its price')),
@@ -302,7 +309,7 @@ export class Bench {
       if (!o) return h('div.offer.sold', { ...place, 'aria-label': 'Sold' }, !menu && h(`i.sold-card${this.bought === i ? '.fresh' : ''}`, 'Sold'));
       const d = ITEMS[o.id], r = laid(o.id), s = shape(o.id, r), cell = Math.min(C, 204 / s.w, TALL / s.h), price = R.priceOf(o), salvage = R.isSalvage(o.id);
       const el = h(`div.offer.r-${d.rarity}${o.held ? '.held' : ''}${price > run.scrap ? '.dear' : ''}${menu ? '.special' : ''}`, { ...place,
-        tabindex: 0, role: 'button', 'aria-label': `${d.name}, ${price} scrap`, data: { slot: i },
+        tabindex: 0, role: 'button', 'aria-label': `${d.name}, ${price} scrap${this.merges[i].length ? `. ${tell(this.merges[i])}` : ''}`, data: { slot: i },
         onpointerdown: e => this.down(e, { from: 'shop', slot: i, it: { uid: -1, id: o.id, x: 0, y: 0, r, gl: [] } }),
         ondblclick: () => this.quickBuy(i),
         onkeydown: e => { if (e.key === 'Enter') this.quickBuy(i); },
@@ -310,11 +317,12 @@ export class Bench {
         h('div.pic', h('i.backing', { style: `--w:${s.w * cell}px;--h:${s.h * cell}px` }, h('i', { style: `background-image:url(${itemUrl(o.id, r)});filter:url(#back-${menu ? 'u' : d.rarity})` })), itemImg(o.id, r, cell)),
         h('div.tag', o.sale ? h('s', String(d.cost)) : h('b', String(price)), icon('scrap')),
         (o.sale || salvage) && h(`div.flag${salvage ? '.salvage' : ''}`, h('span', salvage ? 'Salvage' : 'Half'), o.sale && h('b', String(price))),
-        this.completes(o.id) && h('div.match', { role: 'img', 'aria-label': 'Completes a recipe with your gear' }, icon('fuse')),
+        this.merges[i].length > 0 && burst(this.merges[i]),
         h('div.name', d.name),
         !menu && h('button.pin', { 'aria-pressed': o.held, 'aria-label': o.held ? 'Release this offer' : 'Hold this offer for next round',
           onpointerdown: e => e.stopPropagation(), ondblclick: e => e.stopPropagation(), onclick: () => this.hold(i) }, o.held ? 'Held' : 'Hold'));
       if (isAlive(o.id) && !this.app.settings.still) { enliven(el.querySelector('.pic'), { id: o.id, r, uid: i }); el.addEventListener('pointerenter', () => { if (!this.drag) act(el.querySelector('.pic'), 'hop', { k: 1.2 }); }); }
+      if (this.merges[i].length) { for (const on of ['pointerenter', 'focus']) el.addEventListener(on, () => this.tie(slot => slot === i)); for (const off of ['pointerleave', 'blur']) el.addEventListener(off, () => this.untie()); }
       return this.tipOn(el, () => card({ id: o.id, gl: [] }, { have: this.have }), () => ({ ...boxOf(el), x: 962, w: 616 })); // beside the shelves, so no offer is covered
     });
     const cost = R.rerollCost(run);
@@ -332,14 +340,20 @@ export class Bench {
           p.lift > 0 && h('div.fx', h('p', 'Your punch card moves one offer up a rarity.')))));
   }
 
-  /** Would this offer finish a recipe with gear you already own? */
-  completes(id) {
-    return RECIPES.some(r => {
-      if (!r.all.includes(id)) return false;
-      const need = [...r.all], left = [...this.have];
-      need.splice(need.indexOf(id), 1);
-      return need.every(k => left.includes(k) && left.splice(left.indexOf(k), 1));
-    });
+  /** Runs twine from offers to the gear they would merge with. which(slot, item): whether this pair is meant. */
+  tie(which) {
+    if (this.drag || this.hush) return;
+    this.untie();
+    const ends = this.merges.flatMap((list, i) => list.flatMap(m => m.with.filter(it => which(i, it)).map(it => [this.body.querySelector(`.offer[data-slot="${i}"] .match`), this.at(it.uid)?.querySelector('.pair')]))).filter(([a, b]) => a && b);
+    if (!ends.length) return;
+    ends.flat().forEach(e => e.classList.add('called'));
+    this.cord = twine(ends);
+    this.body.append(this.cord.el);
+  }
+  untie() {
+    if (this.drag?.live) return; // what an offer goes with stays marked while it is in the hand
+    this.cord?.el.remove(); this.cord = null;
+    this.body.querySelectorAll('.called').forEach(e => e.classList.remove('called'));
   }
 
   /** Someone at the hatch wants one of your items and offers another for it. */
@@ -380,6 +394,7 @@ export class Bench {
     const turn = from === 'grid' ? this.turns.indexOf(it.uid) + 1 : 0;
     if (turn) el.append(h('b.turn', { title: `Served ${turn}${['th', 'st', 'nd', 'rd'][turn] || 'th'}` }, String(turn)));
     if (from === 'grid') this.pieces.set(it.uid, el);
+    if (this.merges.some(list => list.some(m => m.with.includes(it)))) { el.append(pin(it, cell)); el.addEventListener('pointerenter', () => this.tie((i, o) => o === it)); el.addEventListener('pointerleave', () => this.untie()); }
     el.addEventListener('pointerenter', () => { if (this.drag) return; this.hover = { it, from }; if (isAlive(it.id) && !this.app.settings.still && !el.classList.contains('flying')) act(el, 'hop', { k: cell / C }); if (from === 'grid') this.showStars(it); });
     el.addEventListener('pointerleave', () => { if (this.drag) return; this.hover = null; if (from === 'grid') this.showStars(null); });
     const has = list => list.some(p => p.uid === it.uid), recipe = from === 'grid' && this.fus?.find(f => has(f.parts) || has(f.kept));
@@ -611,6 +626,7 @@ export class Bench {
   follow() {
     const d = this.drag;
     d.el.style.transform = `translate(${d.p.x - d.ox}px,${d.p.y - d.oy}px)`;
+    if (d.from === 'shop') { const s = shape(d.it.id, d.it.r); this.cord?.hang({ x: d.p.x - d.ox + s.w * C / 2, y: d.p.y - d.oy + s.h * C / 2 }); }
     this.showDrop();
   }
   rotate() {

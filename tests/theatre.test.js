@@ -122,3 +122,43 @@ test('the recording is clean and joins up at its ends', () => {
     assert.ok(Math.abs(side[0] - side[n - 1]) <= jump, 'it clicks where the loop starts again');
   }
 });
+
+test('the first curtain is there before any code, with everything its script moves', () => {
+  const page = read('index.html'), css = read('curtain.css'), boot = page.match(/<div id="boot"[\s\S]+?<\/div>/)[0];
+  for (const part of ['c-floor', 'c-half', 'c-half right', 'c-pilot', 'c-gloom', 'c-fringe', 'c-sign']) assert.ok(boot.includes(`class="${part}"`), part);
+  for (const used of read('src/ui/curtain.js').matchAll(/querySelector\('([^']+)'\)/g)) assert.ok(boot.includes(used[1][0] === '.' ? `class="${used[1].slice(1)}"` : `<${used[1]}`), used[1]);
+  for (const [, file] of [...css.matchAll(/url\(([^)]+)\)/g), ...page.matchAll(/rel="preload"[^>]+href="([^"]+)"/g)]) assert.ok(existsSync(new URL(`../${file}`, import.meta.url)), file);
+  assert.ok(page.indexOf('<div id="boot"') < page.indexOf('src/main.js'));
+});
+
+test('every pilot and every look of an opponent has its picture', () => {
+  const looks = [...read('src/ui/art.js').match(/export const SKINS = \{([\s\S]+?)\};/)[1].matchAll(/'(\w+)'/g)].map(m => m[1]);
+  assert.ok(looks.length > 10);
+  for (const name of looks) for (const end of ['', '-bench']) assert.ok(existsSync(new URL(`../assets/pilots/${name}${end}.webp`, import.meta.url)), name + end);
+});
+
+test('what a merge is shown with is on its sheet of paper', () => {
+  assert.deepEqual(missing(['merge', 'merge-pin']), []);
+});
+
+test('the shop finds every picture it unpacks while the curtain is shut', () => {
+  const [, list] = read('src/ui/shop.js').match(/const PICTURES = (\[.+\]);/), names = new Function(`return ${list}`)();
+  assert.ok(names.length > 20);
+  for (const name of names) assert.ok(existsSync(new URL(`../assets/${name}.webp`, import.meta.url)), name);
+});
+
+test('the arena waits while a screen is being changed, and goes on afterwards', async () => {
+  const { hold, turn } = await import('../src/mech/gate.js');
+  await turn(); // nothing is in the way
+  const free = hold(); let went = false;
+  const next = turn().then(() => { went = true; });
+  await new Promise(setImmediate);
+  assert.equal(went, false);
+  const again = hold(); // a second change before the first is over
+  free();
+  await new Promise(setImmediate);
+  assert.equal(went, false);
+  again();
+  await next;
+  assert.equal(went, true);
+});

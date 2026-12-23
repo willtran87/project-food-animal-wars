@@ -1,0 +1,64 @@
+/* The closed curtain while something loads: index.html and src/ui/curtain.js. It hangs where the curtain of the storybook hangs, so that the
+   book can take over without a seam; for the title it moves to that place first. The colours are there before the pictures. */
+@font-face { font-family: "Scissor"; src: url(assets/fonts/scissor.woff2) format("woff2"); }
+
+.curtain { position: absolute; inset: 0; z-index: 45; overflow: hidden; background: #0d1a22; color: #2b1d16; }
+.curtain > * { position: absolute; }
+.c-floor { left: -40px; top: 770px; width: 1680px; height: 330px; background: url(assets/title/floor.webp) 0 0 / 100% 100%; }
+.c-half { left: -10px; top: -30px; width: 860px; height: 850px; transform-origin: 0 50%; background: url(assets/title/panel.webp) 0 0 / 100% 100%, linear-gradient(#0000 802px, #e6b04a 802px) 0 0 / 850px 826px no-repeat, repeating-linear-gradient(90deg, #a92c24 0 25px, #7c2420 25px 49px) 0 0 / 850px 826px no-repeat; }
+.c-half.right { left: 750px; transform: translateX(0) scaleX(-1); transform-origin: 50% 50%; }
+.c-pilot { left: 0; top: 0; translate: -170px 0; }
+.c-pilot canvas { position: absolute; filter: drop-shadow(4px 6px 3px #0008); }
+.c-gloom { inset: 0; background: radial-gradient(620px 640px at 800px 470px, #0d1a2200 45%, #0d1a22a6 100%); }
+.c-fringe { left: -40px; top: -16px; width: 1680px; height: 130px; background: url(assets/title/valance.webp) 0 0 / 100% 100%; }
+.c-lamp { top: 16px; width: 40px; height: 40px; margin: -20px 0 0 -20px; background: url(assets/book/bulb.webp) 0 0 / 200% 100%; }
+.c-lamp.on { background-position: 100% 0; }
+.c-lamp.on::before { content: ""; position: absolute; inset: -16px; border-radius: 50%; background: radial-gradient(closest-side, #ffd867d9 20%, #ffb93a5c 50%, #ffb93a00); mix-blend-mode: screen; }
+/* the sign comes down only if somebody has to wait */
+.c-sign { left: 570px; top: 246px; width: 460px; height: 196px; display: grid; place-content: center; padding: 0 60px 14px; background: url(assets/title/restock.webp) 0 0 / 100% 100%; rotate: -1.4deg; animation: c-down .5s .3s backwards; }
+.c-sign::before, .c-sign::after { content: ""; position: absolute; left: 105px; top: -420px; width: 3px; height: 456px; background: linear-gradient(90deg, #fff3cf, #b9a679); }
+.c-sign::after { left: 347px; }
+.c-sign p { text-align: center; font: 44px/1.05 "Scissor"; text-wrap: balance; }
+.small .c-sign p { font: 600 20px/1.2 "Barlow Semi Condensed"; overflow-wrap: anywhere; }
+@keyframes c-down { 0% { translate: 0 -470px; animation-timing-function: steps(4); } 62% { translate: 0 16px; animation-timing-function: steps(1); } 78% { translate: 0 -6px; animation-timing-function: steps(1); } 90% { translate: 0 2px; animation-timing-function: steps(1); } }
+.leaving .c-sign { animation: none; translate: 0 -470px; transition: translate .3s steps(4); }
+.leaving .c-gloom { opacity: 0; transition: opacity .3s; }
+/* the filters of the shop, drawn once in advance: primer() in src/ui/room.js */
+.primer { left: 600px; top: 480px; width: 400px; opacity: .01; pointer-events: none; }
+.primer i { float: left; width: 90px; height: 90px; padding: 20px; box-sizing: border-box; }
+.primer b { display: block; width: 50px; height: 50px; border-radius: 9px; background: #9a7; }
+/* it falls shut in front of a screen: src/main.js, enter() */
+.curtain.falling { background: none; }
+.falling .c-half { animation: c-shut .36s cubic-bezier(.35, 0, .3, 1) backwards; }
+.falling .c-half.right { animation-name: c-shut-right; }
+.falling :is(.c-fringe, .c-lamp) { animation: c-fringe .3s backwards; }
+.falling .c-floor { animation: c-floor .3s backwards; }
+.falling .c-gloom { animation: c-gloom .36s backwards; }
+.fell .c-sign { animation-delay: 1.1s; } /* most of the time it is open again by then */
+@keyframes c-shut { 0% { transform: scaleX(0); } }
+@keyframes c-shut-right { 0% { transform: translateX(430px) scaleX(0); } }
+@keyframes c-fringe { 0% { translate: 0 -150px; animation-timing-function: steps(4); } }
+@keyframes c-floor { 0% { translate: 0 340px; animation-timing-function: steps(4); } }
+@keyframes c-gloom { 0% { opacity: 0; } }
+.c-walker { position: absolute; left: 0; top: 0; z-index: 46; pointer-events: none; }
+.c-walker canvas { position: absolute; left: 0; top: 0; filter: drop-shadow(4px 6px 3px #0008); }
+/* to where the curtain of the title hangs */
+.leaving.for-title .c-floor { top: 600px; transition: top .3s steps(4); }
+.leaving.for-title .c-pilot { top: -170px; transition: top .3s steps(4); }
+.leaving.for-title .c-half { height: 740px; transition: height .3s steps(4); }
+.leaving.for-title .c-fringe { top: -30px; transition: top .3s steps(4); }
+.leaving.for-title .c-lamp { top: 2px; transition: top .3s steps(4); }
+/* when nobody knows how long it takes */
+.chase .c-lamp { animation: c-chase .9s steps(1) infinite; }
+.chase .c-lamp:nth-child(3n + 1) { animation-delay: -.3s; }
+.chase .c-lamp:nth-child(3n + 2) { animation-delay: -.6s; }
+@keyframes c-chase { 0% { background-position: 0 0; } 67% { background-position: 100% 0; } }
+.parting { background: none; pointer-events: none; }
+.parting .c-pilot { visibility: hidden; }
+.parting :is(.c-fringe, .c-lamp) { translate: 0 -150px; transition: translate .3s steps(4); }
+.parting .c-floor { translate: 0 340px; transition: translate .3s steps(4); }
+.parting .c-half { transform: scaleX(0); transition: transform .8s cubic-bezier(.6, 0, .25, 1); }
+.parting .c-half.right { transform: translateX(430px) scaleX(0); } /* towards its outer edge */
+.curtain.still, .curtain.still * { animation: none; transition: none; }
+.curtain.still .c-pilot { translate: none; }
+@media (prefers-reduced-motion: reduce) { .c-sign { animation: none; } }

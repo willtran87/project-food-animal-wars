@@ -1096,6 +1096,28 @@ def plaster():
         strip((752, 18 + i * 10), (848, 18 + i * 10), .8, .02, 'amber', .005, 0)
 
 
+def green_burst(cx, cy, r, window):
+    """Something in the shop goes with something you own. No rarity and no price is green."""
+    card(rounded(cx, cy, r, 14, .84), 0, 'cream', .05, .3), card(rounded(cx, cy, r * .9, 14, .84), .05, 'leaf', .05, .3)
+    if window:
+        disc(cx, cy, window + 3.5, .10, 'teal1', .04), disc(cx, cy, window, .14, 'cream', .02)
+
+
+def merge():
+    """On an offer: a window for what comes out, over a folded strip for a word."""
+    for s in (-1, 1):
+        f = lambda x: 800 + s * x
+        card([(f(40), 88), (f(61), 86), (f(54), 98), (f(61), 110), (f(40), 110)], .06, 'creamD', .04, .4)
+    green_burst(800, 48, 46, 30)
+    card([(750, 82), (850, 80), (851, 104), (749, 106)], .22, 'butter', .05, .5)
+
+
+def merge_pin():
+    """On your gear: a small one with a plus."""
+    green_burst(800, 24, 21, 0)
+    card([(796, 13), (804, 13), (804, 20), (811, 20), (811, 28), (804, 28), (804, 35), (796, 35), (796, 28), (789, 28), (789, 20), (796, 20)], .11, 'butter', .04, 0)
+
+
 # name: model, the pixels it covers, how high it floats over what is behind it (0: no shadow), ink line
 VIEW = (-40, -30, 1640, 930)
 LAYERS = {
@@ -1121,6 +1143,7 @@ LAYERS = {
     'sheet': (clipped, (16, 548, 356, 888), 8, 1), 'memo': (memo, (676, -10, 924, 150), 7, 1),
     'bubble': (bubble, (744, 0, 856, 104), 6, 1), 'moods': (moods, (590, 0, 1010, 60), 2, 0), 'wins': (wins, (670, 0, 930, 56), 4, 1), 'won': (won, (740, 0, 860, 44), 4, 1),
     'butterfly': (butterfly, (680, 0, 920, 56), 4, 1), 'sold': (sold, (728, -4, 872, 62), 5, 1), 'plaster': (plaster, (734, 0, 866, 56), 3, 0),
+    'merge': (merge, (736, -2, 864, 116), 6, 1), 'merge-pin': (merge_pin, (776, 0, 824, 48), 4, 1),
     'ham': (ham, (750, 0, 850, 160), 6, 1), 'garlic': (garlic, (750, 0, 850, 160), 6, 1), 'chilli': (chilli, (750, 0, 850, 160), 6, 1),
     'rose': (rose, (740, 0, 870, 150), 6, 1), 'carrots': (carrots, (740, 0, 870, 150), 6, 1), 'posy': (posy, (735, 0, 865, 150), 6, 1),
 }

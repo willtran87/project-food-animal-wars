@@ -21,8 +21,9 @@ export class Storybook {
     Object.assign(this, { still, volume, music, done, jobs: [] });
     this.el = h('section.book', { 'aria-label': 'The Loaf That Never Ran Out', onclick: e => { if (!e.target.closest('button') && this.running) this.next(); } });
     this.build();
-    this.ready = Promise.all([document.fonts.load('20px Scissor'), ...[...Object.keys(SIZE).map(n => `assets/book/${n}.webp`), ...Object.keys(OLD).map(n => `assets/title/${n}.webp`)]
-      .map(src => { const i = new Image(); i.src = src; return i.decode().catch(() => i.complete && i.naturalWidth || console.error('No picture', src)); })]);
+    this.loads = [document.fonts.load('20px Scissor'), ...[...Object.keys(SIZE).map(n => `assets/book/${n}.webp`), ...Object.keys(OLD).map(n => `assets/title/${n}.webp`)]
+      .map(src => { const i = new Image(); i.src = src; return i.decode().catch(() => i.complete && i.naturalWidth || console.error('No picture', src)); })];
+    this.ready = Promise.all(this.loads);
     this.keys = e => {
       if (!this.running) return;
       if (e.key === 'Escape') this.finish();

@@ -18,10 +18,16 @@ export const SKINS = {
   toast: ['toast', 'butterback', 'cinder'], berry: ['berry', 'bramble'], sushi: ['sushi', 'maki'], gecko: ['gecko'], hare: ['hare'], boar: ['boar'], eel: ['eel'],
 };
 
-export async function loadArt() {
+const both = list => Promise.all(list), sheets = names => names.map(s => load(s, `assets/pilots/${s}.webp`));
+export const loadPilot = id => sheets([id])[0];
+/** The icons, and the pilots you can choose. watch: waits for a list of promises, see Curtain.watch(). */
+export async function loadArt(watch = both) {
   document.head.append(Object.assign(document.createElement('style'), { textContent: ICONS.map(name => `.ic-${name}{background-image:url(assets/mechs/pack/icon-${name}.webp)}`).join('\n') }));
-  await Promise.all(Object.values(SKINS).flat().map(s => load(s, `assets/pilots/${s}.png`)));
+  await watch(sheets(Object.keys(SKINS)));
 }
+let foes;
+/** The other looks, which only opponents have. Nobody has to wait for them before the first battle. Without its picture an opponent looks like the pilot. */
+export const loadFoes = () => foes ||= both(Object.entries(SKINS).flatMap(([id, looks]) => looks.filter(s => s !== id).map(s => sheets([s])[0].catch(() => { img[s] = img[id]; }))));
 
 /** The picture of an item at a rotation. Each rotation was lit separately in Blender. */
 export const itemUrl = (id, r = 0) => `assets/mechs/pack/${id}-${r}.webp`;
