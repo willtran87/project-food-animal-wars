@@ -73,7 +73,7 @@ export class Title extends Show {
       h('h1', { 'aria-label': 'Harvest Friends: Food Wars' }, ...this.letters, this.ribbon), // the sign is wider than the opening, so it hangs in front of the curtain
       this.pool,
       h('div.cast', ...cast),
-      layer('panel', 'left'), layer('panel', 'right'), wings(), this.pelmet(), sheets.valance, this.lamps,
+      layer('panel', 'right'), layer('panel', 'left'), wings(), this.pelmet(), sheets.valance, this.lamps,
       this.bill,
       h('div.tickets',
         saved ? h('button.cut-ticket', { onclick: () => { sfx('click'); app.resume(saved); } }, h('b', 'Continue'), h('span', `${CLASSES[saved.cls].name}, drill ${saved.round}`))

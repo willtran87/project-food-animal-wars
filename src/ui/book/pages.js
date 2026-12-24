@@ -167,7 +167,7 @@ function shelves(p) {
 // ------------------------------------------------------------------ 5: the lesson
 /** The card is turned to frame k at the first beat, the paw taps it at the second; the biscuit lands at the third. */
 export const LESSON = [[10, 20, 30], [38, 45, 55], [60, 78, 98]].map(l => l.map(v => S[5] + v)), FOUND = S[5] + 88;
-export const GEAR = S[5] + 33, SEA = S[5] + 62;
+export const GEAR = S[5] + 33, SEA = S[5] + 62, BRAINY = 24; // it has got another name as soon as the book has said that it could think
 function lesson(p) {
   p.stand('globe', 208, 128, 3); p.stand('cards', 412, 138, 5);
   const target = p.stand('target', 990, 96, SEA - p.S, 410); target.sound = null; target.move = b => [0, 0, b >= FOUND ? 0 : 3 * Math.sin(b / 3)];
@@ -197,7 +197,7 @@ function lesson(p) {
   });
   for (const [, , eats] of LESSON) p.add(p.every(cut('biscuit', 582, 470), (el, b) => { const t = (b - eats + 6) / 6; show(el, t >= 0 && t < 1); put(el, { transform: `translate(${(322 * t).toFixed(0)}px, ${(-20 * t - 250 * Math.sin(Math.PI * t)).toFixed(0)}px) rotate(${Math.round(t * 400)}deg)` }); }));
   p.halo(920, 425, 70, 1, b => b >= GEAR ? b < GEAR + 3 ? 1 : .55 : 0);
-  p.board(3, ['slip', 'battery']);
+  p.board(3, ['slip', 'battery'], 'brains', BRAINY);
 }
 
 // ------------------------------------------------------------------ 6: the machine folds shut
@@ -231,7 +231,7 @@ function machine(p) {
     const waves = p.every(cut('flag', who > 2 ? 14 : 153, -26, colour), (el, b) => put(el, { transformOrigin: '12px 96px', transform: `rotate(${p.still ? 0 : 16 * Math.sin(b * .9 + i * 2)}deg)` }));
     p.pop(x, 408, 200, 270, 38 + i * 2, cut('w' + who), waves).move = b => [0, b < p.S + 50 ? 0 : hop(b, p.S + 50 + i, 15, 6, STEP)];
   });
-  p.board(10, ['slip', 'battery'], 'pilot', CALLED);
+  p.board(10, ['slip', 'battery', 'brains'], 'pilot', CALLED);
   p.confetti(BANG, 40, 7);
 }
 
@@ -255,7 +255,7 @@ function ashes(p) {
   p.puffs(420, 390, SHOTS[2] + 2, p.E, 1);
   const lies = (name, x, y, t, r, wide) => { const one = p.stand(name, x, y, t, wide); one.el.classList.add('burnt'); one.move = () => [0, 0, r]; one.loose = 0; };
   lies('cap', 236, 590, 18, -6); lies('scarf', 1246, 592, 20, 5); lies('dish', 410, 634, 22, -3); lies('dish', 500, 606, 23, 4, 80); lies('dish', 1080, 632, 24, 3); lies('dish', 1186, 606, 25, -5, 80);
-  const sign = p.board(15, ['slip', 'battery', 'pilot']); sign.el.classList.add('burnt'); sign.loose = .3; // it hangs from one nail
+  const sign = p.board(15, ['slip', 'battery', 'brains', 'pilot']); sign.el.classList.add('burnt'); sign.loose = .3; // it hangs from one nail
   sign.move = b => [0, key(b, [SHOTS[2], 0], [SHOTS[2] + 2, 14]), key(b, [SHOTS[2], 0], [SHOTS[2] + 2, 15], [SHOTS[2] + 4, 6], [SHOTS[2] + 6, 11], [SHOTS[2] + 8, 9])];
   if (!p.still) for (let i = 0; i < 26; i++) { const [a, c, d] = [i, i + 40, i + 90].map(chance); // ash comes down
     p.sign.append(p.every(h('div.cut', { style: `left:${200 + 1200 * a}px;top:90px;width:${5 + 6 * c}px;height:${4 + 5 * d}px;background:${['#9aa7a4', '#c9c3ae', '#6d7f82'][i % 3]}` }), (el, b) => { const t = (b - p.S + d * 90) % 90; show(el, b >= p.S + 6 && b < p.E); put(el, { transform: `translate(${(18 * Math.sin(t / 7 + c * 9)).toFixed(1)}px, ${(t * 6).toFixed(0)}px) rotate(${Math.round(t * 9 * (c - .5))}deg)` }); }));

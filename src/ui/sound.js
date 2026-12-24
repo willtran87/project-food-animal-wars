@@ -1,5 +1,5 @@
 // Small synthesised effects. Nothing is loaded, and nothing plays until the first click.
-let ctx, master, lastAt = {};
+let ctx, master, field, to, lastAt = {}; // to: where the sound that is being made goes
 export const audio = { volume: .5 };
 
 export function setVolume(v) { audio.volume = v; if (master) master.gain.value = v * .5; }
@@ -24,7 +24,7 @@ function tone(type, f0, f1, len, vol = .3, delay = 0) {
   o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + len);
   g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(.001, t + len);
-  o.connect(g).connect(master);
+  o.connect(g).connect(to);
   o.start(t); o.stop(t + len);
 }
 function noise(len, freq, vol = .3, q = 1, delay = 0) {
@@ -32,9 +32,49 @@ function noise(len, freq, vol = .3, q = 1, delay = 0) {
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
   const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
   s.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = vol;
-  s.connect(f).connect(g).connect(master);
+  s.connect(f).connect(g).connect(to);
   s.start(t);
 }
+/** Noise whose colour moves: from one frequency to the next, all in equal times. swell: it comes and goes instead of starting at once. */
+function sweep(type, len, path, vol, { q = .7, delay = 0, swell = false } = {}) {
+  const t = ctx.currentTime + delay, n = Math.floor(ctx.sampleRate * len), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (swell ? Math.sin(Math.PI * i / n) ** 2 : (1 - i / n) ** 2);
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = buf; f.type = type; f.Q.value = q; g.gain.value = vol;
+  f.frequency.setValueAtTime(path[0], t); path.slice(1).forEach((hz, i) => f.frequency.exponentialRampToValueAtTime(hz, t + len * (i + 1) / (path.length - 1)));
+  s.connect(f).connect(g).connect(to);
+  s.start(t);
+}
+const blast = (len, from, down, vol, delay) => sweep('lowpass', len, [from, down], vol, { delay });
+const whoosh = (len, low, high, vol) => sweep('bandpass', len, [low, high, low * 1.3], vol, { q: 1.1, swell: true });
+const thud = (f, len, vol, delay) => tone('sine', f, f * .35, len, vol, delay);
+/** A plate that is struck. Its overtones are no multiples of each other, that is what makes it metal. */
+const metal = (f, len, vol, delay) => [1, 1.47, 2.09, 2.76, 3.9].forEach((r, i) => tone(i % 2 ? 'sine' : 'triangle', f * r, f * r * .985, len * (1 - i * .15), vol / (1 + i * .7), delay));
+
+// The battle. x: how heavy it is, from 0 to 1
+const ARMS = {
+  shot: x => { noise(.03, 3800, .8, .8); blast(.18 + .2 * x, 5200 - 2200 * x, 320 - 60 * x, 1.3 - .3 * x); thud(170 - 70 * x, .18 + .14 * x, 1); },
+  lob: x => { thud(230 - 70 * x, .2 + .1 * x, .9); tone('sine', 340, 120, .15, .3); blast(.2, 1500, 200, .7); },
+  bolt: x => { tone('sawtooth', 1500 - 500 * x, 170, .2, .26); tone('square', 2300, 260, .13, .1); blast(.1, 6000, 900, .35); thud(140, .12, .45); },
+  frost: () => { blast(.34, 7500, 2400, .45); noise(.3, 5200, .3, 2); tone('sine', 1900, 2600, .16, .09); thud(120, .12, .4); },
+  bow: () => { tone('triangle', 240, 150, .22, .6); noise(.05, 2600, .4, 2); whoosh(.2, 900, 2200, .5); },
+  toss: x => { whoosh(.26 + .1 * x, 420, 1500, .9); tone('sawtooth', 70, 110, .12, .2); },
+  swing: x => { whoosh(.2 + .14 * x, 380, 1900 - 700 * x, 1); tone('sawtooth', 62, 96, .16, .22); },
+  motor: x => { tone('sawtooth', 130 - 30 * x, 190, .34, .3); tone('square', 97, 140, .34, .15); noise(.3, 3100, .4, 1.5); },
+  hit: x => { blast(.14 + .26 * x, 3000, 150, .55 + .4 * x); thud(130 - 40 * x, .14 + .2 * x, .7 + .3 * x); metal(430 - 170 * x, .12 + .14 * x, .15); },
+  clash: x => { metal(530 - 240 * x, .2 + .25 * x, .26 + .12 * x); blast(.07 + .1 * x, 5200, 700, .6); thud(125 - 45 * x, .14 + .16 * x, .7 + .3 * x); },
+  block: x => { metal(900 - 200 * x, .3 + .15 * x, .24); noise(.04, 4200, .4); thud(190 - 50 * x, .1 + .06 * x, .45); },
+  crit: () => { blast(.5, 2400, 90, 1); thud(85, .5, 1); metal(300, .5, .18); },
+  miss: () => whoosh(.2, 900, 3000, .5),
+  heal: () => { tone('sine', 520, 780, .16, .26); tone('sine', 780, 1170, .18, .17, .07); },
+  stun: () => { tone('square', 1200, 300, .2, .18); tone('square', 900, 200, .22, .15, .03); noise(.2, 5000, .25, 3); },
+  zap: () => { noise(.06, 4400, 1, 2); tone('sawtooth', 1900, 480, .06, .2); },
+  melt: () => { tone('sawtooth', 110, 55, .9, .4); tone('sawtooth', 116, 58, .9, .35); blast(.9, 1200, 120, .6); },
+  wreck: () => {
+    blast(1.2, 2600, 60, 1); thud(72, 1, 1); metal(190, .9, .26); blast(.8, 900, 70, .7, .4); thud(55, .5, .8, .42);
+    for (let i = 0; i < 8; i++) metal(280 + Math.random() * 520, .12, .1, .3 + i * .12 + Math.random() * .05); // pieces come down
+  },
+};
 
 const FX = {
   pick: () => tone('triangle', 420, 640, .06, .2),
@@ -45,14 +85,6 @@ const FX = {
   sell: () => { tone('square', 990, 990, .05, .08); tone('square', 660, 660, .1, .08, .05); },
   roll: () => { for (let i = 0; i < 4; i++) noise(.04, 1400 + i * 300, .25, 3, i * .045); },
   fuse: () => { [392, 523, 659, 784].forEach((f, i) => tone('triangle', f, f, .22, .2, i * .08)); noise(.3, 2600, .12, 2, .1); },
-  melee: () => { noise(.09, 1900, .35, 1.4); tone('sawtooth', 190, 70, .09, .16); },
-  ranged: () => { tone('square', 640, 120, .09, .13); noise(.07, 900, .3); },
-  crit: () => { noise(.16, 1200, .5); tone('sawtooth', 320, 60, .2, .24); },
-  miss: () => noise(.1, 3200, .1, .7),
-  block: () => tone('triangle', 900, 500, .07, .18),
-  heal: () => tone('sine', 520, 780, .14, .12),
-  stun: () => { tone('square', 1200, 300, .2, .08); tone('square', 900, 200, .22, .07, .03); },
-  melt: () => { tone('sawtooth', 110, 55, .9, .3); tone('sawtooth', 116, 58, .9, .25); },
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone('square', f, f, .2, .1, i * .11)),
   lose: () => [330, 277, 220, 165].forEach((f, i) => tone('triangle', f, f * .97, .28, .22, i * .15)),
   land: () => { noise(.1, 260, .5); tone('triangle', 150, 80, .09, .28); },
@@ -63,7 +95,6 @@ const FX = {
   chirp: size => { const f = 1500 / Math.sqrt(size); tone('sine', f, f * 1.5, .07, .13); tone('sine', f * 1.25, f * 1.8, .08, .1, .09); },
   squeak: () => { tone('sine', 2100, 3300, .07, .13); tone('sine', 2500, 1700, .11, .11, .08); },
   nibble: () => noise(.03, 2600 + Math.random() * 900, .09, 4),
-  zap: () => { noise(.05, 4400, .12, 3); tone('sawtooth', 1900, 480, .05, .035); },
   rip: () => { for (let i = 0; i < 13; i++) noise(.075, 1500 + i * 190 + Math.random() * 500, .2 + .02 * i, .9, i * .034 + Math.random() * .012); },
   tape: () => { noise(.05, 2900, .22, 2.2); noise(.03, 900, .2, 1, .03); },
   stamp: () => { noise(.07, 300, .55); tone('triangle', 130, 70, .09, .3); },
@@ -73,10 +104,23 @@ const FX = {
   rustle: () => { noise(.06, 2300, .1, 1.1); noise(.07, 3100, .08, 1.3, .05); },
   gulp: () => { tone('sine', 300, 130, .1, .2); tone('sine', 170, 330, .07, .12, .1); },
 };
-export function sfx(name, x = 1) {
+/** The battle has a channel of its own, loud enough for the music. A compressor keeps many blows at once from becoming too loud. side: your mech stands on the left. */
+function stand(side) {
+  if (!field) {
+    const press = ctx.createDynamicsCompressor(), gain = ctx.createGain();
+    press.threshold.value = -16; press.ratio.value = 6; press.attack.value = .002; press.release.value = .14; gain.gain.value = 1;
+    press.connect(gain).connect(master);
+    field = [-.4, .4, 0].map(p => { const pan = ctx.createStereoPanner(); pan.pan.value = p; pan.connect(press); return pan; });
+  }
+  return field[side ?? 2];
+}
+/** x: for some sounds, how big or heavy it is. side: whose it is in a battle. */
+export function sfx(name, x = 1, side) {
   if (!ctx || !audio.volume || document.hidden) return; // a sleeping engine would keep it all, and play it at once on waking
   const now = performance.now();
-  if (now - (lastAt[name] || 0) < 45) return; // busy fights stay readable
-  lastAt[name] = now;
-  FX[name]?.(x);
+  const who = name + (side ?? '');
+  if (now - (lastAt[who] || 0) < 45) return; // busy fights stay readable
+  lastAt[who] = now;
+  to = ARMS[name] ? stand(side) : master;
+  (ARMS[name] || FX[name])?.(x);
 }

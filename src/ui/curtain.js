@@ -76,6 +76,15 @@ export class Curtain {
     this.el.classList.add('leaving');
     await new Promise(done => setTimeout(done, LEAVE));
   }
+  /** For the book, which hangs the same curtain and a sign of its own. If the sign hangs here already it turns its edge to us, and the book goes on with the back of it.
+      Returns whether it did. */
+  async turn() {
+    const hangs = !this.still && this.sign.getBoundingClientRect().bottom > 0;
+    await this.leave(hangs ? 'turns' : '');
+    return hangs;
+  }
+  /** The book is there. Only the lamps are left, and they go out softly in front of its own. */
+  fade() { this.gone = true; if (this.still) return this.remove(); this.el.classList.add('fading'); setTimeout(() => this.remove(), 900); }
   /** It opens on what is behind it now. */
   part() { this.gone = true; if (this.still) return this.remove(); this.el.classList.add('leaving', 'parting'); setTimeout(() => this.remove(), 850); }
   remove() { this.gone = true; this.el.remove(); }

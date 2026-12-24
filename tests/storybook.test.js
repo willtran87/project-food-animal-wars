@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { S, E, END, PAGES, TEXT, SIZE, OLD, GLOW, BULBS, FULL, DYING, LAST, SHUT, FALL, BULB, BANG, lights, dies, pageAt, says } from '../src/ui/book/kit.js';
-import { CUTS, SAWN, FED, DAYS, night, LESSON, FOUND, ROWS, TOP, NAMED, wakes, GEAR, SEA, FOLDS, CALLED, DOORS, SHOTS } from '../src/ui/book/pages.js';
+import { CUTS, SAWN, FED, DAYS, night, LESSON, FOUND, BRAINY, ROWS, TOP, NAMED, wakes, GEAR, SEA, FOLDS, CALLED, DOORS, SHOTS } from '../src/ui/book/pages.js';
 import { CUES, Sounds, score } from '../src/ui/book/sound.js';
 import { STILLS, CLOSED } from '../src/ui/storybook.js';
 
@@ -39,7 +39,8 @@ test('what happens on a page of the storybook happens while it is open', () => {
   inside(3, GLOW, BULBS, FULL);
   inside(4, ...ROWS.flatMap((_, r) => [0, 1, 2, 3, 4, 5, 6, 7].map(c => wakes(r, c))));
   inside(4, S[4] + TOP, S[4] + NAMED);
-  inside(5, ...LESSON.flat(), GEAR, SEA, FOUND);
+  inside(5, ...LESSON.flat(), GEAR, SEA, FOUND, S[5] + BRAINY);
+  assert.ok(TEXT[4][2].split(' ')[5] === 'think.' && S[5] + BRAINY > says(5, 5) && S[5] + BRAINY < says(5, 6), 'it is called Brains when the book says that it could think');
   inside(6, BANG, S[6] + CALLED, ...Object.values(FOLDS).map(t => S[6] + t), ...DOORS.map(t => S[6] + t + 3));
   inside(7, ...SHOTS, DYING, LAST, SHUT);
   assert.ok(SHUT - LAST >= 10, 'it stays dark for a moment before the curtain falls');

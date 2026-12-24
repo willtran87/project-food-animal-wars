@@ -1530,7 +1530,7 @@ LAYERS = {
     'legs': (legs, (430, 400, 1170, 670), 10, 1, 7), 'cabin': (cabin, (676, 288, 924, 474), 0, 0, 0), 'hull': (hull, (530, 230, 1070, 550), 10, 1, 7), 'dome': (dome, (520, 96, 1080, 366), 10, 1, 7), 'plates': (plates, (450, 136, 1150, 366), 10, 1, 7),
     'cannon': (cannon, (140, 100, 670, 450), 10, 1, 7), 'guard': (guard, (950, 176, 1270, 616), 10, 1, 7), 'door': (door, (732, -4, 868, 180), 6, 1, 0), 'flag': (flag(), (770, 0, 770 + 240, 100), 5, 1, 4), 'plane': (plane, (730, 0, 860, 100), 7, 1, 5), 'bunt': (bunt, (590, 0, 1010, 90), 5, 0, 0),
     'ash': (ash, (80, 60, 1520, 680), 8, 0, 0), 'rubble': (rubble, (80, 340, 1520, 680), 10, 0, 0), 'cap': (cap, (724, 14, 880, 102), 8, 1, 5), 'scarf': (scarf, (724, 14, 876, 106), 8, 1, 5),
-    'battery': (label('Battery', 286, 50, 'red', 'redD'), (640, 0, 960, 110), 8, 1, 0), 'pilot': (label('Pilot', 262, 54, 'cream', 'creamD', 'red'), (650, 0, 950, 110), 8, 1, 0),
+    'battery': (label('Battery', 286, 50, 'red', 'redD'), (640, 0, 960, 110), 8, 1, 0), 'brains': (label('Brains', 274, 52, 'teal2', 'teal0'), (645, 0, 955, 110), 8, 1, 0), 'pilot': (label('Pilot', 262, 54, 'cream', 'creamD', 'red'), (650, 0, 950, 110), 8, 1, 0),
     'board': (board, (610, 0, 990, 110), 11, 1, 0), 'slip': (slip, (660, 0, 940, 110), 8, 1, 0), 'spark': (spark, (730, 0, 870, 80), 4, 1, 0),
 }
 SOFT = {'wall': .5, 'land': .8, 'clouds': .62, 'dusk': .7, 'bushes': .8, 'cover': .7, 'bank': .8, 'coast': .75, 'ash': .7, 'rubble': .8}  # pictures that lie at the back can be smaller

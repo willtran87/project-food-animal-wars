@@ -67,7 +67,7 @@ export class Finale extends Show {
 
     const set = lost ? [] : [this.harbour()];
     if (lost) this.sheets = this.set('drape-l', 'drape-r', 'valance');
-    const { sheets } = this, halves = [layer('panel', 'left'), layer('panel', 'right')];
+    const { sheets } = this, halves = [layer('panel', 'right'), layer('panel', 'left')];
     this.toss = lost ? [] : FLOWERS.map(([name, x, y, rot], i) => ({ el: layer(name, 'toss'), x, y, rot, at: 24 + i * 5 + i % 3 * 2 }));
     this.bits = lost ? [] : Array.from({ length: 46 }, (_, i) => ({ el: h('i.bit', { style: `background:${COLOURS[i % 5]}` }), x: 90 + (i * 379) % 1420, at: (i * .618) % 1, speed: .13 + i % 4 * .022, spin: 50 + i % 7 * 22 }));
     const boards = [rationCard(run), lastPack(run.items)].map((inner, i) => h(`div.placard.${i ? 'right' : 'left'}`, layer(i ? 'pack' : 'ration'), inner));

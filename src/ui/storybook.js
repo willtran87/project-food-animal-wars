@@ -29,7 +29,7 @@ export class Storybook {
     this.build();
     const fetch = names => names.map(src => { const i = new Image(); i.src = src; return i.decode().catch(() => i.complete && i.naturalWidth || console.error('No picture', src)); });
     const all = [...Object.keys(SIZE).map(n => `assets/book/${n}.webp`), ...Object.keys(OLD).map(n => `assets/title/${n}.webp`)], closed = CLOSED.map(n => `assets/${SIZE[n] ? 'book' : 'title'}/${n}.webp`);
-    this.loads = [document.fonts.load('20px Scissor'), ...fetch(closed)]; // what the closed book shows; the pages follow while it waits to be opened
+    this.loads = [document.fonts.load('20px Scissor'), ...fetch([...closed, 'assets/title/opener.webp'])]; // what the closed book shows; the pages follow while it waits to be opened
     this.ready = Promise.all(this.loads);
     this.pictures = this.ready.then(() => Promise.all(fetch(all.filter(src => !closed.includes(src))))).then(() => { this.fetched = true; });
     this.keys = e => {
@@ -54,7 +54,7 @@ export class Storybook {
       return every(h('div.lampion', { style: `left:${i * 50}px;top:16px` }, one), (el, b) => { const lit = b >= on && b < off && b !== off - 2 - i % 3; frame(one, lit ? 1 : 0); el.classList.toggle('on', lit); }); });
     // the curtain opens on the book and falls after page 7, when the front of the stage is dark too. It stays dark: the title begins behind the same curtain and brings the light back
     const house = b => `brightness(${key(b, [LAST - 9, 1], [LAST, .45]).toFixed(2)})`, width = b => b < 14 ? key(b, [1, 1], [3, .9], [9, .06], [10, .03], [11, 0]) : (1 - Math.cos(Math.PI * key(b, [SHUT - 1, 0], [SHUT + FALL, 1]))) / 2;
-    const curtain = [-1, 1].map(s => every(cut('panel', s < 0 ? -10 : 750, -30), (el, b) => { const w = width(b); show(el, w > 0); put(el, { filter: house(b), transformOrigin: s < 0 ? '0 50%' : '100% 50%', transform: `scaleX(${(s < 0 ? w : -w).toFixed(3)})${s < 0 ? '' : ' translateX(100%)'}` }); }));
+    const curtain = [1, -1].map(s => every(cut('panel', s < 0 ? -10 : 750, -30), (el, b) => { const w = width(b); show(el, w > 0); put(el, { filter: house(b), transformOrigin: s < 0 ? '0 50%' : '100% 50%', transform: `scaleX(${(s < 0 ? w : -w).toFixed(3)})${s < 0 ? '' : ' translateX(100%)'}` }); }));
 
     // the strip with the story
     const lines = TEXT.map(([n, , text]) => {
@@ -132,15 +132,24 @@ export class Storybook {
 
   // ---------------------------------------------------------------- showing it
   button(cls, text, click) { const b = h('button.' + cls, { type: 'button', onclick: click }, text); this.el.append(b); return b; }
-  clear() { this.el.querySelectorAll('button').forEach(b => b.remove()); }
+  /** The sign on two threads that opens the book. turned: it hung here while the pictures came, and this is its back. Otherwise it comes down. */
+  hang(text, click, turned) { const b = h('button.begin', { type: 'button', onclick: click }, text); this.el.append(h(`div.hanger${turned ? '.over' : ''}`, b)); return b; }
+  clear() {
+    this.el.querySelectorAll('button:not(.begin)').forEach(b => b.remove());
+    const sign = this.el.querySelector('.hanger:not(.up)');
+    if (!sign) return;
+    if (this.still) return sign.remove();
+    sign.inert = true; sign.classList.add('up'); setTimeout(() => sign.remove(), 400); // it goes up as the curtain opens
+  }
   /** Browsers allow no sound before a click, so somebody has to open the book. */
-  invite() { this.clear(); this.draw(0); if (this.done) this.button('skip', 'Skip the story', () => this.finish()); this.button('begin', 'Open the book', () => this.open()).focus(); if (!this.still) this.rehearse(); }
+  invite(turned) { this.clear(); this.draw(0); if (this.done) this.button('skip', 'Skip the story', () => this.finish()); this.hang('Open the book', () => this.open(), turned).focus({ preventScroll: true }); if (!this.still) this.rehearse(); }
   /** The first time a browser draws a page it stops for up to half a second to prepare for it. So every page is drawn once behind a closed curtain, while the book waits to be opened. */
   async rehearse() {
     const asked = this.asked = {};
     await this.pictures;
+    await new Promise(done => setTimeout(done, 1200)); // the sign hangs still by then
     if (this.asked !== asked) return; // opened or left in the meantime
-    const cover = this.cover = h('div.all.cover', cut('floor', -40, 770), cut('panel', -10, -30), flipped(cut('panel', 750, -30)), wings(), pelmet(), cut('valance', -40, -16), ...row(i => cut('bulb', i * 50 - 20, -4))), rest = () => new Promise(done => requestAnimationFrame(() => setTimeout(done, 30)));
+    const cover = this.cover = h('div.all.cover', cut('floor', -40, 770), flipped(cut('panel', 750, -30)), cut('panel', -10, -30), wings(), pelmet(), cut('valance', -40, -16), ...row(i => cut('bulb', i * 50 - 20, -4))), rest = () => new Promise(done => requestAnimationFrame(() => setTimeout(done, 30)));
     this.el.append(cover);
     for (const b of [0, OPEN + 4, ...[1, 2, 3, 4, 5, 6, 7].flatMap(n => [S[n], S[n] + 1, S[n] + 3, S[n] + 12, E[n] - 12, E[n] + 2, E[n] + 10]), FULL + 6, FOUND + 1, BANG + 1, S[7] + 6, SHOTS[0] + 1, SHUT + 4, 0]) {
       await rest();

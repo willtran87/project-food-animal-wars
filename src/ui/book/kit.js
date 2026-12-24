@@ -43,7 +43,7 @@ export const SIZE = {
   tram: [200, 140, 2], bridge: [476, 132], wheel: [220, 220, 2], gondola: [50, 56, 2], stand: [180, 184], lamp: [70, 226, 2], clamp: [48, 40], bulb: [40, 40, 2], board: [380, 110], slip: [280, 110], spark: [140, 80],
   ...each([0, 1, 2, 3, 4, 5].flatMap(i => ['v' + i, 'w' + i]), [200, 270]),
   dial: [520, 520], ring: [640, 580], bank: [1440, 360], town: [290, 274], doze: [340, 320, 2], stitch: [245, 245], zed: [74, 70],
-  cell: [112, 116, 2], pets: [120, 104, 6], skyline: [960, 180], ladder: [120, 280], clerk0: [200, 270], clerk1: [200, 270], battery: [320, 110],
+  cell: [112, 116, 2], pets: [120, 104, 6], skyline: [960, 180], ladder: [120, 280], clerk0: [200, 270], clerk1: [200, 270], battery: [320, 110], brains: [310, 110],
   wise: [340, 320, 6], prof: [200, 270, 2], coast: [1440, 480], cards: [360, 170], globe: [210, 200], easel: [160, 220, 3], target: [440, 440], warship: [456, 296], waves: [480, 130], blast: [200, 200], biscuit: [60, 52],
   legs: [740, 270], cabin: [248, 186], hull: [540, 320], dome: [560, 270], plates: [700, 230], cannon: [530, 350], guard: [320, 440], door: [136, 184], flag: [80, 100, 3], plane: [130, 100], bunt: [420, 90], pilot: [300, 110],
   ash: [1440, 620], rubble: [1440, 340], cap: [156, 88], scarf: [152, 92],
@@ -139,7 +139,7 @@ export class Page {
   ground() { this.add(this.every(cut('ground', 110, 560), (el, b) => show(el, b >= this.S))); }
   /** The board under the tortoise. The words in `old` are stuck over FOOD already; `word` is slapped on t beats after the page opens. */
   board(from, old = [], word, t) {
-    const at = this.S + t, slips = [...old, word].filter(Boolean).map((name, i) => { const el = cut(name, (380 - SIZE[name][0]) / 2, -5), r = [-4, 3, -3][i]; if (name !== word) { el.style.rotate = `${r}deg`; return el; }
+    const at = this.S + t, slips = [...old, word].filter(Boolean).map((name, i) => { const el = cut(name, (380 - SIZE[name][0]) / 2, -5), r = [-4, 3, -3, 2][i]; if (name !== word) { el.style.rotate = `${r}deg`; return el; }
       return this.every(el, (e, b) => { show(e, b >= at); put(e, { transform: b === at ? 'rotate(9deg) scale(1.5)' : b === at + 1 ? `rotate(${r - 3}deg) scale(.95)` : `rotate(${r}deg)` }); }); });
     const p = this.pop(610, 612, 380, 110, from, cut('board'), ...slips);
     p.sound = 'thud';

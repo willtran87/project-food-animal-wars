@@ -1,7 +1,7 @@
 // What is heard while the storybook plays: a music box that has the tunes of the title, and the noises of paper.
 import { TUNE, CHORDS, bars, pitch } from '../scores.js';
 import { S, E, END, BEAT, OPEN, FOLD, CABLE, PLUG, TOAST, DING, GLOW, BULBS, FULL, BANG, BULB, SHUT, dies } from './kit.js';
-import { CUTS, SAWN, DAYS, reaches, ROWS, PLUGGED, TOP, NAMED, wakes, LESSON, GEAR, SEA, FOUND, FOLDS, CALLED, DOORS, SHOTS } from './pages.js';
+import { CUTS, SAWN, DAYS, reaches, ROWS, PLUGGED, TOP, NAMED, wakes, LESSON, GEAR, SEA, BRAINY, FOUND, FOLDS, CALLED, DOORS, SHOTS } from './pages.js';
 
 // ------------------------------------------------------------------ the noises: [beat, sound, how]
 /** One for everything that stands up from the pages, each a little higher than the one before. */
@@ -14,7 +14,7 @@ export const CUES = [
   [CABLE, 'swish'], [CABLE + 3, 'clack'], [PLUG, 'clack'], [PLUG, 'buzz'], [TOAST, 'sizzle'], [DING, 'ding'], [DING + 7, 'plop'], [DING + 13, 'thud'],
   ...[...new Set([470, 585, 685, 160, 915, 1020, 1120, 1255, 296].map(reaches))].map((b, i) => [b, 'click', i]), ...Array.from({ length: 16 }, (_, i) => [BULBS + Math.round(i * (FULL - BULBS) / 16), 'spark', i]),
   [S[4] + PLUGGED, 'clack'], [S[4] + PLUGGED, 'buzz'], ...ROWS.flatMap((t, r) => [[S[4] + t, 'page', .4], [S[4] + t + 3, 'thud'], ...[3, 2, 1, 0].map(c => [wakes(r, c), 'click', 3 - c + r * 3])]), [S[4] + TOP, 'page', .5], [S[4] + TOP + 6, 'ding'], [S[4] + NAMED, 'thud'],
-  [S[5] + PLUGGED, 'clack'], ...LESSON.flatMap(([turn, tap, eats], i) => [[turn, 'swish'], [tap, 'clack'], [tap + 1, 'click', 6 + i], [eats - 6, 'swish'], [eats, 'crunch'], [eats + 2, 'crunch']]), [GEAR, 'clack'], [SEA, 'page', .5], [SEA + 3, 'swish'], ...[0, 1, 2, 3].map(i => [LESSON[2][1] + 1 + i * 2, 'blip', i]), [FOUND, 'boom', .8], [FOUND + 1, 'ding'],
+  [S[5] + PLUGGED, 'clack'], ...LESSON.flatMap(([turn, tap, eats], i) => [[turn, 'swish'], [tap, 'clack'], [tap + 1, 'click', 6 + i], [eats - 6, 'swish'], [eats, 'crunch'], [eats + 2, 'crunch']]), [S[5] + BRAINY, 'thud'], [GEAR, 'clack'], [SEA, 'page', .5], [SEA + 3, 'swish'], ...[0, 1, 2, 3].map(i => [LESSON[2][1] + 1 + i * 2, 'blip', i]), [FOUND, 'boom', .8], [FOUND + 1, 'ding'],
   ...Object.values(FOLDS).flatMap((t, i) => [[S[6] + t, 'page', .3], [S[6] + t + 3, 'clank', i]]), [S[6] + CALLED, 'thud'], [BANG, 'boom', 1.2], ...DOORS.map((t, i) => [S[6] + t + 3, 'clank', 7 + i]),
   ...SHOTS.map((b, i) => [b, 'boom', .7 - i * .16]), ...Array.from({ length: BULB }, (_, i) => dies(i)).filter((b, i, all) => all.indexOf(b) === i).map((b, i) => [b, 'tick', i]),
   [SHUT, 'cloth', 2],

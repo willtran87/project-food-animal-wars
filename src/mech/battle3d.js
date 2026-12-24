@@ -12,7 +12,7 @@ const SPARE = { x: 260, y: 210 }; // how far the bars and racks move out of the 
 export class MechBattle extends Battle {
   constructor(app, foe, seed, done, arena) {
     super(app, foe, seed, done);
-    this.arena = arena; this.hold = true; this.wait = []; this.links = [];
+    this.arena = arena; this.hold = true; this.wait = [];
   }
   tray(i) {
     if (!this.trays) {
@@ -85,8 +85,7 @@ export class MechBattle extends Battle {
   /** An item works. If it came along as a drone, the drone shows it. */
   work(e) {
     const d = this.arena.drone(e.side, e.uid);
-    if (!d) return this.arena.pulse(e.side);
-    d.act(); this.links.push({ u: this.unit(e), side: e.side, drone: d, t: 0 });
+    if (d) d.act(); else this.arena.pulse(e.side);
   }
   /** Seconds until a blow lands. Damage without a swing comes from a drone or an accessory, and some mechs have rockets for that. */
   launch(e) {
@@ -100,25 +99,9 @@ export class MechBattle extends Battle {
   swing(e) {
     const u = this.unit(e), gap = this.fight.speedOf(u.unit) / this.speed * this.pace; // until this weapon goes off again, as the mechs see it
     this.arena.attack(e.side, e.uid, { ...e, gap, quick: gap < .65 || this.app.settings.still });
-    this.links.push({ u, side: e.side, slot: this.arena.slot(e.side, e.uid), t: 0 });
   }
   struck(e) { this.arena.impact(e.side, e, (e.n + e.soak + (e.stop || 0)) / this.fight.sides[e.side].maxHp); }
   stopSpot(e, p) { if (!e.block) return p; const q = this.onStage(this.arena.face(e.side)); return { x: q.x + (e.side ? -56 : 56), y: q.y - (e.k === 'prevent' ? 80 : 20) }; }
   fallen(i) { this.el.classList.add('ko'); this.wait.push({ t: .1, f: () => this.arena.fall(i) }); }
   get outro() { return this.app.settings.still ? 1200 : 2900; }
-
-  /** A line from the item in the pack to the part of the mech that fired. */
-  effects(dt) {
-    super.effects(dt);
-    const g = this.g;
-    this.links = this.links.filter(l => (l.t += dt) < .28);
-    g.lineCap = 'round';
-    for (const l of this.links) {
-      const k = 1 - l.t / .28, p = l.drone ? this.onStage(l.drone.eye()) : l.slot ? this.onStage(this.arena.mechs[l.side].root(l.slot)) : l.u; // support fire has no place on the mech
-      g.globalAlpha = k * .8; g.strokeStyle = ITEMS[l.u.unit.def.id].type === 'melee' ? '#bfe0ea' : '#ffb347'; g.lineWidth = 1 + 3 * k;
-      g.beginPath(); g.moveTo(l.u.x, l.u.y); g.lineTo(p.x, p.y); g.stroke();
-      g.beginPath(); g.arc(p.x, p.y, 30 - 18 * k, 0, 7); g.stroke();
-    }
-    g.globalAlpha = 1;
-  }
 }

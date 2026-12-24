@@ -9,6 +9,7 @@ import { outline, pulse, wires } from './links.js';
 import { spark, strike } from './arcs.js';
 import { sfx } from './sound.js';
 import { holdMusic, playMusic, stopMusic } from './music.js';
+import { heft, voice } from '../mech/voices.js';
 import { RISE, partner, place, rise } from './floats.js';
 
 const SPOT = [{ x: 568, y: 590 }, { x: 1032, y: 590 }], SIZE = 460; // pilot centres and drawn size
@@ -191,17 +192,21 @@ export class Battle {
       if (!this.app.settings.still) pulse(src.el.parentElement, e.uid, 420 / pace);
     };
     switch (e.k) {
-      case 'swing': pop(); this.swing(e); sfx(e.melee ? 'melee' : 'ranged'); break;
+      case 'swing': pop(); this.swing(e); if (src) sfx(voice(src.unit.def.id, e.melee), heft(this.fight.speedOf(src.unit)), e.side); break;
       case 'hurt':
         if (e.n > 0) this.float(p, String(e.n), e.crit ? HUE.crit : HUE[e.tag] || HUE.hurt, e.crit ? 58 : 30 + Math.min(18, e.n), null, .9, !e.crit && HUE[e.tag] ? `${e.tag} ${e.side}` : null, e.n); // a hit stands alone
         if (e.soak > 0) this.float(this.stopSpot(e, { x: p.x + (e.side ? 74 : -74), y: p.y + 10 }), String(e.soak), e.block ? '#e4f3f7' : HUE.soak, e.block ? 36 : 26, 'armor', .9, e.block ? null : `soak ${e.side}`, e.soak);
-        if (e.crit) sfx('crit'); else if (e.soak > e.n) sfx('block');
+        if (!e.tag) {
+          const k = Math.min(1, 5 * (e.n + e.soak + (e.stop || 0)) / this.fight.sides[e.side].maxHp);
+          sfx(e.block || e.soak > e.n ? 'block' : e.type === 'melee' ? 'clash' : 'hit', k, e.side);
+          if (e.crit) sfx('crit', 1, e.side);
+        }
         this.struck(e);
         break;
-      case 'miss': this.float(this.spot(1 - e.side), 'miss', '#93a5a3', 28); sfx('miss'); break;
+      case 'miss': this.float(this.spot(1 - e.side), 'miss', '#93a5a3', 28); sfx('miss', 1, 1 - e.side); break;
       case 'immune': this.float(p, 'untouched', '#d6baea', 28); break;
-      case 'prevent': pop(); this.float(this.stopSpot(e, { x: p.x, y: p.y - 60 }), `${e.block ? 'blocked' : 'stopped'} ${e.n}`, e.block ? '#e4f3f7' : HUE.soak, e.block ? 34 : 26); sfx('block'); break;
-      case 'heal': this.float({ x: p.x + (e.side ? 60 : -60), y: p.y - 60 }, `+${e.n}`, HUE.heal, 30, null, .9, `heal ${e.side}`, e.n); if (src) sfx('heal'); break;
+      case 'prevent': pop(); this.float(this.stopSpot(e, { x: p.x, y: p.y - 60 }), `${e.block ? 'blocked' : 'stopped'} ${e.n}`, e.block ? '#e4f3f7' : HUE.soak, e.block ? 34 : 26); sfx('block', .4, e.side); break;
+      case 'heal': this.float({ x: p.x + (e.side ? 60 : -60), y: p.y - 60 }, `+${e.n}`, HUE.heal, 30, null, .9, `heal ${e.side}`, e.n); if (src) sfx('heal', 1, e.side); break;
       case 'armor': pop(); if (src) this.float(src, `+${e.n}`, '#eef0e4', 24, 'armor', .9, `armor ${e.side}`, e.n); break;
       case 'stack': if (src && e.n) this.float(src, `${e.n > 0 ? '+' : ''}${e.n}`, e.n > 0 ? '#fff0a8' : '#93a5a3', 24, e.s, .9, `${e.s} ${e.side} ${e.n > 0}`, Math.abs(e.n)); break;
       case 'reflect': if (src) pop(); this.float({ x: p.x, y: p.y - 60 }, `sent back ${e.n}`, '#d6baea', 26, e.s); break;
@@ -214,15 +219,15 @@ export class Battle {
       case 'bolt': this.strike(e); break;
       case 'use': if (src) { pop(); src.el.classList.add('spent'); } break;
       case 'fresh': if (src) { pop(); src.el.classList.remove('spent'); } break;
-      case 'rage': this.float({ x: p.x, y: p.y - 110 }, 'cornered', '#ff9a52', 42, 'sizzle', 1.3); sfx('stun'); break;
-      case 'stun': this.float({ x: p.x, y: p.y - 100 }, 'stunned', '#ffe14d', 34, 'stun'); sfx('stun'); break;
+      case 'rage': this.float({ x: p.x, y: p.y - 110 }, 'cornered', '#ff9a52', 42, 'sizzle', 1.3); sfx('stun', 1, e.side); break;
+      case 'stun': this.float({ x: p.x, y: p.y - 100 }, 'stunned', '#ffe14d', 34, 'stun'); sfx('stun', 1, e.side); break;
       case 'meltdown':
         this.el.classList.add('melting');
         this.clockNote.textContent = 'Meltdown';
         this.float({ x: this.size.w / 2, y: this.size.h * .44 }, 'Meltdown', '#f0774a', 84, null, 1.8);
         sfx('melt'); playMusic('meltdown', { afresh: true, onBar: true, slowly: .5 });
         break;
-      case 'over': stopMusic(1.2); for (const i of e.winner === 'draw' ? [0, 1] : [1 - e.winner]) this.fallen(i); break;
+      case 'over': stopMusic(1.2); for (const i of e.winner === 'draw' ? [0, 1] : [1 - e.winner]) { this.fallen(i); sfx('wreck', 1, i); } break;
       default:
     }
   }

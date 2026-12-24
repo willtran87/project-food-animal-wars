@@ -104,6 +104,22 @@ test('the first curtain is there before any code, with everything its script mov
   assert.ok(page.indexOf('<div id="boot"') < page.indexOf('src/main.js'));
 });
 
+test('the sign of the first curtain turns into the one that opens the book without a jump', () => {
+  const curtain = read('curtain.css'), book = read('storybook.css'), place = rule => ['left', 'top', 'width', 'height', 'rotate'].map(k => rule.match(new RegExp(`(?:^|[ ;{])${k}: ([^;]+);`))?.[1]);
+  const rule = (css, name) => css.match(new RegExp(`^${name.replaceAll('.', '\\.')} \\{.*$`, 'm'))[0];
+  const [a, b] = [place(rule(curtain, '.c-sign')), place(rule(book, '.book .hanger'))];
+  assert.ok(a.every(Boolean)); assert.deepEqual(a, b);
+  const size = name => { const f = readFileSync(new URL(`../assets/title/${name}.webp`, import.meta.url)), at = f.indexOf('VP8X') + 12; return [f.readUIntLE(at, 3), f.readUIntLE(at + 3, 3)]; };
+  assert.deepEqual(size('restock'), size('opener'), 'front and back have one shape');
+});
+
+test('the left half of the curtain lies on top everywhere, so the seam stays where it is', () => {
+  const boot = read('index.html'), book = read('src/ui/storybook.js');
+  assert.ok(boot.indexOf('c-half right') < boot.indexOf('class="c-half"'));
+  for (const file of ['title', 'finale']) assert.match(read(`src/ui/${file}.js`), /layer\('panel', 'right'\), layer\('panel', 'left'\)/, file);
+  assert.match(book, /const curtain = \[1, -1\]/); assert.match(book, /flipped\(cut\('panel', 750, -30\)\), cut\('panel', -10, -30\)/);
+});
+
 test('every pilot and every look of an opponent has its picture', () => {
   const looks = [...read('src/ui/art.js').match(/export const SKINS = \{([\s\S]+?)\};/)[1].matchAll(/'(\w+)'/g)].map(m => m[1]);
   assert.ok(looks.length > 10);
