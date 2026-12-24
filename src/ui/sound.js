@@ -76,7 +76,20 @@ const ARMS = {
   },
 };
 
+// What each pilot has to say when it is picked on the title screen
+const PILOTS = {
+  toast: () => { noise(.04, 1800, .7, 2); tone('triangle', 170, 430, .1, .5); tone('sine', 2093, 2090, .8, .34, .1); tone('sine', 5640, 5630, .3, .08, .1); }, // it pops up, and dings
+  berry: () => { blast(.1, 900, 180, 1.4); blast(.1, 1000, 180, 1.4, .12); tone('sine', 2000, 3100, .1, .5, .22); tone('sine', 2500, 1700, .14, .45, .33); }, // two beats of its wings and a squeak
+  sushi: () => [0, .19].forEach((t, i) => { tone('sawtooth', 350 + i * 40, 200, .15, .5, t); tone('triangle', 520, 300, .13, .45, t); noise(.12, 900, .7, 2, t); }), // arf, arf
+  gecko: () => { sweep('lowpass', .42, [300, 3200, 500], .9, { swell: true }); tone('square', 900, 1350, .06, .16, .1); tone('square', 1150, 760, .1, .16, .2); }, // a flame, and "geck-o"
+  hare: () => { tone('sine', 230, 640, .15, .55); tone('sine', 640, 360, .13, .4, .15); tone('square', 1400, 1400, .05, .1, .3); tone('square', 1760, 1760, .07, .1, .37); }, // a spring, and its radio
+  boar: () => [0, .2].forEach(t => { tone('sawtooth', 118, 66, .16, .5, t); noise(.15, 380, 1, 1, t); }), // two snorts
+  eel: () => { for (let i = 0; i < 4; i++) noise(.05, 4400 - i * 500, .8, 2, i * .06); tone('sawtooth', 1900, 260, .2, .2); tone('sine', 380, 900, .22, .34, .08); },
+};
 const FX = {
+  pilot: id => PILOTS[id]?.(),
+  flip: () => { noise(.06, 2300, .95, 1); noise(.06, 3300, .6, 1.2, .04); }, // a sheet of paper turned over
+  rack: () => { noise(.05, 900, .8); tone('triangle', 190, 85, .13, .55); metal(620, .18, .1, .015); }, // it is put down in front of you
   pick: () => tone('triangle', 420, 640, .06, .2),
   drop: () => { noise(.08, 700, .4); tone('triangle', 240, 150, .08, .25); },
   bad: () => tone('square', 150, 110, .12, .12),
@@ -91,13 +104,13 @@ const FX = {
   grind: () => { tone('sawtooth', 74, 52, .6, .16); for (let i = 0; i < 9; i++) noise(.07, 420 + (i % 3) * 330, .42, 1.6, i * .062); },
   coin: () => tone('triangle', 1650 + Math.random() * 500, 1500, .07, .07),
   chain: () => { for (let i = 0; i < 3; i++) noise(.03, 3600 - i * 500, .16, 5, i * .05); },
-  click: () => tone('square', 700, 560, .04, .08),
+  click: () => { tone('square', 700, 560, .04, .16); noise(.02, 2600, .4, 2); },
   chirp: size => { const f = 1500 / Math.sqrt(size); tone('sine', f, f * 1.5, .07, .13); tone('sine', f * 1.25, f * 1.8, .08, .1, .09); },
   squeak: () => { tone('sine', 2100, 3300, .07, .13); tone('sine', 2500, 1700, .11, .11, .08); },
   nibble: () => noise(.03, 2600 + Math.random() * 900, .09, 4),
   rip: () => { for (let i = 0; i < 13; i++) noise(.075, 1500 + i * 190 + Math.random() * 500, .2 + .02 * i, .9, i * .034 + Math.random() * .012); },
   tape: () => { noise(.05, 2900, .22, 2.2); noise(.03, 900, .2, 1, .03); },
-  stamp: () => { noise(.07, 300, .55); tone('triangle', 130, 70, .09, .3); },
+  stamp: () => { noise(.09, 300, 1.2); tone('triangle', 130, 70, .12, .65); },
   burn: () => { for (let i = 0; i < 9; i++) noise(.05, 700 + Math.random() * 2400, .22 - i * .015, 1.6, i * .055 + Math.random() * .03); },
   lamp: () => { noise(.03, 1700, .3, 3); tone('triangle', 170, 60, .14, .2); },
   drape: () => { noise(.3, 800, .2, .7); noise(.26, 1500, .1, .8, .07); },

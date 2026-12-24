@@ -15,7 +15,7 @@ import { Crowd, Show, Puppet, layer, outline, unpackEach, wings } from './theatr
 
 const NAME = 'Harvest Friends', LETTERS = [229, 327, 424, 516, 605, 686, 775, 896, 981, 1053, 1113, 1197, 1288, 1376]; // the middle of each letter
 const LAYERS = ['rays', 'sun', 'clouds', 'cloud1', 'cloud2', 'far', 'mid', 'near', 'floor', 'ribbon', 'drape-l', 'drape-r', 'panel', 'valance'];
-const PAPER = ['puff', 'tag', 'tag-on', 'foot', 'go', 'stub', 'bill', 'page', 'slip', 'slip-on', 'flame', 'curl', 'gas', 'flake', 'wave', 'note', 'drop', 'bolt', 'burst', 'zeppelin', 'gull'];
+const PAPER = ['puff', 'tag', 'tag-on', 'foot', 'go', 'stub', 'stub-go', 'bill', 'page', 'slip', 'slip-on', 'flame', 'curl', 'gas', 'flake', 'wave', 'note', 'drop', 'bolt', 'burst', 'zeppelin', 'gull'];
 const FLOOR = 648, ROOM = [92, 1508]; // where the pilots stand, and how much of the stage is theirs
 
 /** Everything is loaded before the curtain opens. A missing picture leaves a gap, not a dead game. */
@@ -112,9 +112,9 @@ export class Title extends Show {
     return this.pups.map((p, i) => {
       const { x, k } = at[i], mid = Math.max(ROOM[0] + 90, Math.min(ROOM[1] - 90, x)), [food, animal] = CLASSES[p.id].name.split(' ');
       const stick = p.dress(FRAME * k, x - (p.box.x0 + p.box.x1) / 2 * k - mid + 120, FLOOR - 390 - p.box.y1 * k);
-      const meet = () => { if (this.star !== p) { this.choose(p); p.act(); this.troupe.strike(i); } };
+      const meet = () => { if (this.star !== p) { this.choose(p); p.act(); this.troupe.strike(i); sfx('flip'); } };
       return p.btn = h('button.puppet', { style: `left:${mid - 120}px;--far:${Math.abs(i - (n - 1) / 2)}`, 'aria-label': `${CLASSES[p.id].name}. ${CLASSES[p.id].blurb}`,
-        onpointerenter: meet, onfocus: meet, onclick: () => { sfx('click'); this.start(p.id); } },
+        onpointerenter: meet, onfocus: meet, onclick: () => { sfx('pilot', p.id); this.start(p.id); } },
       h('i.base'), stick, h('span.nametag', h('small', food), animal));
     });
   }
@@ -160,12 +160,17 @@ export class Title extends Show {
     const going = saved && ['shop', 'fight', 'next'].includes(saved.phase);
     clearTimeout(this.early); this.early = setTimeout(() => app.rehearse(cls), 700);
     setTimeout(hold(), 500); // first the dialog, then more of the arena
+    const cards = CLASSES[cls].packs.map((pack, k) => h('button.core', { 'aria-pressed': 'false', onclick: () => { sfx('rack'); pick(k); } }, h('i.tick'), spread(pack), h('h3', ITEMS[pack[0][0]].name),
+      h('div.text', ...pack.length < 2 ? [h('p', 'One of the other two starting racks, more racks around it and gear, all by chance. Everything lands ready to fight.')] : [
+        ...describe(pack[0][0]).slice(2).map(([name, t]) => h('p', name && h('b', `${name}: `), ...rich(t))),
+        h('p', h('b', 'Comes with '), list([...pack.slice(1).filter(([id]) => ITEMS[id].type !== 'bag').map(([id]) => ITEMS[id].name), pack.filter(([id]) => id === 'crate').length === 2 ? 'two crates' : 'a crate']))])));
+    let picked;
+    const pick = k => { picked = k; cards.forEach((el, i) => el.setAttribute('aria-pressed', i === k)); };
+    pick(0);
     const shut = modal(h('div.choose.paper', h('h2', `${CLASSES[cls].name}: choose a starting pack`),
       h('p', going ? `This replaces your saved ${CLASSES[saved.cls].name} run at drill ${saved.round}.` : 'The rack with the gold outline is what your mech wears its weapons from. It stays with you for the whole run.'),
-      h('div.duo.trio', ...CLASSES[cls].packs.map((pack, k) => h('button.core', { onclick: () => { sfx('click'); app.begin(cls, seed, k, shut); } }, spread(pack), h('h3', ITEMS[pack[0][0]].name),
-        h('div.text', ...pack.length < 2 ? [h('p', 'One of the other two starting racks, more racks around it and gear, all by chance. Everything lands ready to fight.')] : [
-          ...describe(pack[0][0]).slice(2).map(([name, t]) => h('p', name && h('b', `${name}: `), ...rich(t))),
-          h('p', h('b', 'Comes with '), list([...pack.slice(1).filter(([id]) => ITEMS[id].type !== 'bag').map(([id]) => ITEMS[id].name), pack.filter(([id]) => id === 'crate').length === 2 ? 'two crates' : 'a crate']))])))),
-      going && h('div.acts', h('button.cut-stub', { onclick: () => shut() }, 'Keep my run'))), { wide: true });
+      h('div.duo.trio', ...cards),
+      h('div.acts', h('button.cut-stub.starter', { onclick: () => { sfx('stamp'); app.begin(cls, seed, picked, shut); } }, going ? 'Start new run' : 'Start run'),
+        going && h('button.cut-stub', { onclick: () => { sfx('click'); shut(); } }, 'Keep my run'))), { wide: true });
   }
 }

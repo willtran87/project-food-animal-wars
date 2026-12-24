@@ -25,18 +25,14 @@ export class Storybook {
   /** still: no movement, one picture for each page. done: called when it is over; without it the book offers to be read again. */
   constructor({ still = false, volume = .5, music = .5, done = null } = {}) {
     Object.assign(this, { still, volume, music, done, jobs: [] });
-    this.el = h('section.book', { 'aria-label': 'The Loaf That Never Ran Out', onclick: e => { if (!e.target.closest('button') && this.running) this.next(); } });
+    this.el = h('section.book', { 'aria-label': 'The Loaf That Never Ran Out' });
     this.build();
     const fetch = names => names.map(src => { const i = new Image(); i.src = src; return i.decode().catch(() => i.complete && i.naturalWidth || console.error('No picture', src)); });
     const all = [...Object.keys(SIZE).map(n => `assets/book/${n}.webp`), ...Object.keys(OLD).map(n => `assets/title/${n}.webp`)], closed = CLOSED.map(n => `assets/${SIZE[n] ? 'book' : 'title'}/${n}.webp`);
     this.loads = [document.fonts.load('20px Scissor'), ...fetch([...closed, 'assets/title/opener.webp'])]; // what the closed book shows; the pages follow while it waits to be opened
     this.ready = Promise.all(this.loads);
     this.pictures = this.ready.then(() => Promise.all(fetch(all.filter(src => !closed.includes(src))))).then(() => { this.fetched = true; });
-    this.keys = e => {
-      if (!this.running) return;
-      if (e.key === 'Escape') this.finish();
-      else if (['ArrowRight', ' ', 'Enter'].includes(e.key) && !e.target.closest?.('button')) { e.preventDefault(); this.next(); }
-    };
+    this.keys = e => { if (this.running && e.key === 'Escape') this.finish(); }; // it is told at its own pace: nothing turns a page early, it can only be skipped as a whole
     addEventListener('keydown', this.keys);
     this.draw(0);
   }
@@ -177,8 +173,9 @@ export class Storybook {
     this.button('skip', 'Skip', () => this.finish());
     this.running = true;
     this.sound = new Sounds(this.volume, this.music, from);
-    const start = performance.now() - from * BEAT;
-    let last = from - 1;
+    let start = performance.now() - from * BEAT, last = from - 1, left;
+    this.away = () => { if (document.hidden) left = performance.now(); else if (left) { start += performance.now() - left; left = 0; } }; // the story waits while nobody sees it, as its music does
+    document.addEventListener('visibilitychange', this.away);
     const tick = now => {
       const b = Math.max(from, Math.floor((now - start) / BEAT));
       if (b !== last) {
@@ -198,12 +195,10 @@ export class Storybook {
     if (this.done) this.button('skip', 'Skip', () => this.finish());
     this.button('again', 'Turn the page', () => this.leaf(n + 1)).focus();
   }
-  /** To the next page: the one that is open folds down first. */
-  next() { const n = pageAt(this.beat); if (n < PAGES) this.play(E[n]); else this.finish(); }
   finish() { this.stop(.3); if (!this.done) this.draw(END); this.end(); }
   end() { this.running = false; if (this.done) return this.done(); this.clear(); this.button('again', 'Watch it again', () => this.play()).focus(); }
   /** soft: how gently the sound goes, see Sounds.stop. */
-  stop(soft) { this.asked = null; this.uncover(); cancelAnimationFrame(this.raf); this.running = false; this.sound?.stop(soft); this.sound = null; }
+  stop(soft) { this.asked = null; this.uncover(); cancelAnimationFrame(this.raf); document.removeEventListener('visibilitychange', this.away); this.running = false; this.sound?.stop(soft); this.sound = null; }
   /** melt: for so many milliseconds the last picture melts away over the screen that comes next. */
   unmount(melt = 0) {
     this.stop(.3);

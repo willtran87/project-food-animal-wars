@@ -2,7 +2,7 @@
    It is only loaded when the book is shown, after all other sheets, so everything here stays inside .book. */
 @font-face { font-family: "Scissor"; src: url(assets/fonts/scissor.woff2) format("woff2"); }
 
-.book { position: absolute; inset: 0; background: #1b3133; color: #2b1d16; cursor: pointer; }
+.book { position: absolute; inset: 0; background: #1b3133; color: #2b1d16; }
 .book.leaving { z-index: 9; }
 .book .cut { position: absolute; display: block; max-width: none; pointer-events: none; background-repeat: no-repeat; }
 .book .all { position: absolute; inset: 0; pointer-events: none; }
