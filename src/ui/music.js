@@ -5,7 +5,7 @@ const AHEAD = { title: 'shop', shop: 'battle', battle: 'meltdown' }; // what is 
 const SWELL = Float32Array.from({ length: 65 }, (_, i) => (i / 64) ** 2); // from far away to here; a straight line would be loud too soon
 const reels = {}; // the recording of each tune, and where it goes on the next time
 const live = new Set(); // what can be heard now: one tune, and for a moment the one before it
-let ctx, out, wanted = null, playing = null, ears = false;
+let ctx, out, wanted = null, playing = null, ears = false, held = false;
 
 const record = name => new Promise((done, fail) => {
   const band = new Worker(new URL('./band.js', import.meta.url), { type: 'module', name });
@@ -49,7 +49,7 @@ function stop(take, t = ctx.currentTime, secs = .6) {
 }
 
 async function update(secs) {
-  const want = wanted, on = () => want && wanted === want && music.volume > 0 && !document.hidden;
+  const want = wanted, on = () => want && wanted === want && music.volume > 0 && !document.hidden && !held;
   if (ctx && !want) for (const take of live) stop(take, ctx.currentTime, secs);
   if (playing && want && playing.name !== want.name && !want.onBar) stop(playing); // the next one may still be recording
   if (on()) {
@@ -72,10 +72,16 @@ const heard = () => { if (wanted && ctx?.state !== 'running') update().catch(sil
 /** slowly: the seconds in which it swells up from nothing; without it the music is simply there. afresh: from the first bar, not from where
     it was left. onBar: the tune before it plays on until the next half bar. */
 export function playMusic(name, { slowly = 0, afresh = false, onBar = false } = {}) {
-  wanted = { name, slowly, afresh, onBar };
+  wanted = { name, slowly, afresh, onBar }; held = false;
   if (!ears) { ears = true; for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, heard); document.addEventListener('visibilitychange', () => update().catch(silent)); }
   update().catch(silent);
 }
 /** secs: how long it takes to fade away. */
-export function stopMusic(secs = .6) { wanted = null; update(secs).catch(silent); }
+export function stopMusic(secs = .6) {
+  wanted = null;
+  update(held ? .01 : secs).catch(silent); // what is on hold has faded already, and must not be heard again when the next tune starts
+  held = false;
+}
+/** While a fight is paused the music waits too, and goes on from the same bar. */
+export function holdMusic(on) { held = on; update().catch(silent); }
 export function setMusic(v) { music.volume = v; if (wanted) update().catch(silent); }

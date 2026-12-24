@@ -5,6 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#16201f">
   <title>Harvest Friends: Food Wars</title>
+  <meta name="description" content="Pick a food-animal pilot, buy salvaged gear, pack it into your racks, and watch your war mech fight on its own.">
+  <!-- what a shared link shows. Most sites want the picture's whole address: put the one of the published game in front of it -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Harvest Friends">
+  <meta property="og:title" content="Harvest Friends: Food Wars">
+  <meta property="og:description" content="Pick a food-animal pilot, buy salvaged gear, pack it into your racks, and watch your war mech fight on its own.">
+  <meta property="og:image" content="assets/preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Seven paper pilots, half food and half animal, on a theatre stage under the sign Harvest Friends: Food Wars">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/items/skillet.png">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/scissor.woff2">
   <link rel="preload" as="image" href="assets/title/panel.webp">
@@ -19,6 +30,7 @@
 <body>
   <main id="stage"><div id="boot" class="curtain"><i class="c-floor"></i><i class="c-half right"></i><i class="c-pilot"></i><i class="c-half"></i><i class="c-gloom"></i><i class="c-fringe"></i><div class="c-sign"><p role="status">Setting the stage</p></div></div></main>
   <script>/* fit() of src/ui/dom.js, before any of the game's code is here */ { const k = Math.min(innerWidth / 1600, innerHeight / 900), x = (innerWidth / k - 1600) / 2, y = (innerHeight / k - 900) / 2; document.getElementById('stage').style.cssText = `transform:scale(${k});left:${x * k}px;top:${y * k}px;--ox:${x}px;--oy:${y}px`; }</script>
+  <p id="turn"><i></i>Turn your phone sideways</p>
   <noscript>This game needs JavaScript.</noscript>
   <script type="module" src="src/main.js"></script>
 </body>

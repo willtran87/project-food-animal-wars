@@ -1,4 +1,4 @@
-# Harvest Friends: The Food Wars
+# Harvest Friends: Food Wars
 
 An inventory autobattler. You buy salvaged gear, pack it into racks on a 9×7 bench, and your food-animal war frame fights on its own, as a live 3D mech carrying the weapons you packed. The rules follow Backpack Battles closely. The names, art, items and world are this game's own.
 

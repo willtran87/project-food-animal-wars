@@ -8,7 +8,7 @@ import { itemImg, itemUrl, tiled, socketSpot, PilotView } from './art.js';
 import { outline, pulse, wires } from './links.js';
 import { spark, strike } from './arcs.js';
 import { sfx } from './sound.js';
-import { playMusic, stopMusic } from './music.js';
+import { holdMusic, playMusic, stopMusic } from './music.js';
 import { RISE, partner, place, rise } from './floats.js';
 
 const SPOT = [{ x: 568, y: 590 }, { x: 1032, y: 590 }], SIZE = 460; // pilot centres and drawn size
@@ -319,7 +319,7 @@ export class Battle {
 
   // ---------------------------------------------------------------- controls
   setSpeed(n) { this.speed = n; this.app.settings.speed = n; this.app.saveSettings(); this.speeds.forEach((b, i) => b.setAttribute('aria-pressed', [1, 2, 4][i] === n)); }
-  pause() { this.paused = !this.paused; this.pauseBtn.textContent = this.paused ? 'Resume' : 'Pause'; }
+  pause() { this.paused = !this.paused; this.pauseBtn.textContent = this.paused ? 'Resume' : 'Pause'; holdMusic(this.paused); }
   skip() {
     if (this.ended) return;
     while (this.fight.over === null && this.fight.t < 180) { this.fight.step(); this.take(true); }

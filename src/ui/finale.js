@@ -74,7 +74,7 @@ export class Finale extends Show {
     this.boards = boards;
 
     const words = run.phase === 'done' ? `All ${R.ROUNDS} drills complete, ${run.wins} won. No instructor is on file to sign for it.`
-      : more ? 'Your orders: report to the front. The front has not replied. You can stay on for drills up to 18.' : `You lasted ${run.round} drills and won ${run.wins}. You have been enrolled again.`;
+      : more ? 'Your orders: report to the front. The front has not replied. You can stay on for drills up to 18.' : `You lasted ${run.round} ${run.round === 1 ? 'drill' : 'drills'} and won ${run.wins || 'none'}. You have been enrolled again.`;
     const go = (name, note, act) => h(`button.cut-ticket${more ? '' : '.alone'}`, { onclick: () => { sfx('click'); act(); } }, h('b', name), h('span', note));
     const el = h(`div.screen.theatre.finale${lost ? '.lost' : ''}${still ? '.still' : '.opening'}`,
       ...lost ? halves : set, layer('floor'), sheets['drape-l'], sheets['drape-r'],
