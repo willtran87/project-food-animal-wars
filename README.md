@@ -105,6 +105,7 @@ Opponents are not live players. They are 432 builds drafted by bots under the sa
 | `mech.html`, `mech-battle.html` | Test pages for the mechs |
 | `opening.html` | The opening on its own |
 | `assets/` | Everything the game loads: pictures, models, fonts |
+| `assets/icon/` | The icon in the browser tab, `icon.svg`, and the PNGs drawn from it |
 | `vendor/three/` | three.js and the Draco decoder |
 | `tests/` | Run with `npm test`; GitHub runs them after every push |
 | `tools/blender/` | Scripts that build the models and export the art |
