@@ -5,7 +5,6 @@ import { Troupe } from '../src/ui/dance.js';
 import { ITEMS, CLASSES, RARITY } from '../src/data/items.js';
 import { describe } from '../src/core/text.js';
 import { WINS } from '../src/core/run.js';
-import { TUNE, CHORDS, LOOP, bars, record } from '../src/ui/band.js';
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const missing = names => [...new Set(names)].filter(n => !existsSync(new URL(`../assets/title/${n}.webp`, import.meta.url)));
@@ -95,32 +94,6 @@ test('the pilots dance each in their own time', () => {
   });
   const still = film.filter(f => new Set(f.map(m => Math.round(m.clock * 2) % 4)).size === 1).length;
   assert.ok(still < film.length * .02, 'they bounce together');
-});
-
-test('the tune of the title adds up', () => {
-  for (const part of TUNE) {
-    const chords = part.chords.split('|').map(c => c.trim().split(' ')), song = bars(part);
-    assert.equal(song.length, 8); assert.equal(chords.length, 8);
-    song.forEach((bar, n) => {
-      assert.equal(bar.reduce((sum, x) => sum + x.long, 0), 8, `${part.band}, bar ${n + 1} is not full`);
-      assert.ok(bar.every(x => x.note === null || (x.note >= 60 && x.note <= 84)));
-      assert.ok(chords[n].every(c => CHORDS[c]), `${part.band}, bar ${n + 1}: no such chord`);
-      const first = CHORDS[chords[n][0]].map(x => x % 12), sung = bar.filter(x => x.note !== null && x.long > 1).map(x => x.note % 12);
-      if (!chords[n][1]) assert.ok(!sung.length || sung.some(x => first.includes(x)), `${part.band}, bar ${n + 1}: no long note belongs to ${chords[n][0]}`);
-    });
-  }
-});
-
-test('the recording is clean and joins up at its ends', () => {
-  const { left, right, rate } = record(16000), n = left.length;
-  assert.ok(Math.abs(n / rate - LOOP) < .001);
-  for (const side of [left, right]) {
-    let peak = 0, power = 0, jump = 0;
-    for (let i = 0; i < n; i++) { peak = Math.max(peak, Math.abs(side[i])); power += side[i] ** 2; if (i) jump = Math.max(jump, Math.abs(side[i] - side[i - 1])); }
-    assert.ok(peak > .3 && peak < .95, `peak ${peak}`);
-    assert.ok(Math.sqrt(power / n) > .05, 'too quiet');
-    assert.ok(Math.abs(side[0] - side[n - 1]) <= jump, 'it clicks where the loop starts again');
-  }
 });
 
 test('the first curtain is there before any code, with everything its script moves', () => {

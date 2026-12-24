@@ -1,5 +1,5 @@
 // What is heard while the storybook plays: a music box that has the tunes of the title, and the noises of paper.
-import { TUNE, CHORDS, bars, pitch } from '../band.js';
+import { TUNE, CHORDS, bars, pitch } from '../scores.js';
 import { S, E, END, BEAT, OPEN, FOLD, CABLE, PLUG, TOAST, DING, GLOW, BULBS, FULL, BANG, BULB, SHUT, dies } from './kit.js';
 import { CUTS, SAWN, DAYS, reaches, ROWS, PLUGGED, TOP, NAMED, wakes, LESSON, GEAR, SEA, FOUND, FOLDS, CALLED, DOORS, SHOTS } from './pages.js';
 

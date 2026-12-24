@@ -1,48 +1,81 @@
-// Plays the tune of the title screen. The band (band.js) records it in a worker while the curtain is still down; here it is only
-// switched on and off. Browsers allow no sound before the first click or key.
+// Plays the music: one tune at a time, and from one to the next. The band (band.js) records each tune once, in a worker, while something
+// else is on; here the recordings are only switched on and off. Browsers allow no sound before the first click or key.
 export const music = { volume: .5 };
-let ctx, out, near, rise = 0, tape, reel, wanted = false, ears = false;
-const record = () => new Promise((done, fail) => {
-  const band = new Worker(new URL('./band.js', import.meta.url), { type: 'module' });
+const AHEAD = { title: 'shop', shop: 'battle', battle: 'meltdown' }; // what is recorded next, while this one plays
+const SWELL = Float32Array.from({ length: 65 }, (_, i) => (i / 64) ** 2); // from far away to here; a straight line would be loud too soon
+const reels = {}; // the recording of each tune, and where it goes on the next time
+const live = new Set(); // what can be heard now: one tune, and for a moment the one before it
+let ctx, out, wanted = null, playing = null, ears = false;
+
+const record = name => new Promise((done, fail) => {
+  const band = new Worker(new URL('./band.js', import.meta.url), { type: 'module', name });
   band.onmessage = e => done(e.data);
   band.onerror = e => fail(new Error(e.message || 'The band did not come.'));
 });
-const SWELL = Float32Array.from({ length: 65 }, (_, i) => (i / 64) ** 2); // from far away to here; a straight line would be loud too soon
 const loud = () => music.volume ** 1.5 * .9;
+const silent = e => console.warn('There is no music.', e);
 
-async function update() {
-  const on = () => wanted && music.volume > 0 && !document.hidden;
+/** Lets the band record a tune before it is needed. */
+export function tuneUp(name = 'title') { if (name && !reels[name] && music.volume > 0) (reels[name] = { at: 0, tape: record(name) }).tape.catch(silent); }
+
+async function load(name) {
+  tuneUp(name);
+  const reel = reels[name], tape = await reel.tape;
+  if (!reel.buffer) {
+    reel.buffer = ctx.createBuffer(2, tape.left.length, tape.rate); reel.half = tape.half;
+    reel.buffer.copyToChannel(tape.left, 0); reel.buffer.copyToChannel(tape.right, 1);
+    reel.tape = null; // the browser has its own copy now
+  }
+  return reel;
+}
+
+function start(name, reel, { afresh, slowly, onBar }) {
+  const now = ctx.currentTime, half = playing && reels[playing.name].half, at = afresh ? 0 : reel.at;
+  const t = onBar && playing ? now + half - (now - playing.began) % half : now; // a tune that takes over in the middle of a fight comes in on the beat
+  if (playing) stop(playing, t);
+  const source = Object.assign(ctx.createBufferSource(), { buffer: reel.buffer, loop: true }), near = ctx.createGain(), away = ctx.createGain(), rise = slowly || (at ? .3 : 0);
+  source.connect(near).connect(away).connect(out);
+  if (rise) near.gain.setValueCurveAtTime(SWELL, t, rise);
+  source.start(t, at);
+  const take = playing = { name, source, away, began: t - at };
+  live.add(take); source.onended = () => live.delete(take);
+}
+/** It fades away and remembers the bar. */
+function stop(take, t = ctx.currentTime, secs = .6) {
+  const reel = reels[take.name];
+  reel.at = Math.max(0, t - take.began) % reel.buffer.duration;
+  take.away.gain.cancelScheduledValues(0); take.away.gain.setTargetAtTime(0, t, secs / 3); take.source.stop(t + secs * 2);
+  if (take === playing) playing = null;
+}
+
+async function update(secs) {
+  const want = wanted, on = () => want && wanted === want && music.volume > 0 && !document.hidden;
+  if (ctx && !want) for (const take of live) stop(take, ctx.currentTime, secs);
+  if (playing && want && playing.name !== want.name && !want.onBar) stop(playing); // the next one may still be recording
   if (on()) {
-    tuneUp();
+    tuneUp(want.name);
     if (!ctx && !navigator.userActivation?.hasBeenActive) return; // the first click will come back here
-    if (!ctx) { ctx = new AudioContext(); out = ctx.createGain(); out.gain.value = 0; near = ctx.createGain(); out.connect(near).connect(ctx.destination); }
+    if (!ctx) { ctx = new AudioContext(); out = ctx.createGain(); out.gain.value = 0; out.connect(ctx.destination); }
     ctx.resume();
-    const { left, right, rate } = await tape;
+    const reel = await load(want.name);
     if (!on()) return;
-    if (!reel) {
-      const buffer = ctx.createBuffer(2, left.length, rate);
-      buffer.copyToChannel(left, 0); buffer.copyToChannel(right, 1);
-      reel = Object.assign(ctx.createBufferSource(), { buffer, loop: true });
-      reel.connect(out); reel.start();
-      tape = Promise.resolve({}); // the browser has its own copy now
-    }
-    if (rise) { near.gain.cancelScheduledValues(0); near.gain.setValueCurveAtTime(SWELL, ctx.currentTime, rise); rise = 0; }
+    if (playing?.name !== want.name) start(want.name, reel, want);
     out.gain.setTargetAtTime(loud(), ctx.currentTime, .12);
+    tuneUp(AHEAD[want.name]);
   } else if (ctx) {
-    out.gain.setTargetAtTime(0, ctx.currentTime, .18);
-    setTimeout(() => { if (!on()) ctx.suspend(); }, 900); // it goes on from the same bar next time
+    if (want) out.gain.setTargetAtTime(0, ctx.currentTime, .18);
+    setTimeout(() => { if (!wanted || !on() && wanted === want) ctx.suspend(); }, want ? 900 : 3000); // it goes on from the same bar next time
   }
 }
 const heard = () => { if (wanted && ctx?.state !== 'running') update().catch(silent); };
-const silent = e => console.warn('There is no music.', e);
 
-/** Lets the band record before the music is needed. */
-export function tuneUp() { if (!tape && music.volume > 0) (tape = record()).catch(silent); }
-/** slowly: the seconds in which it swells up from nothing; without it the music is simply there. */
-export function playMusic(slowly = 0) {
-  wanted = true; rise = slowly;
+/** slowly: the seconds in which it swells up from nothing; without it the music is simply there. afresh: from the first bar, not from where
+    it was left. onBar: the tune before it plays on until the next half bar. */
+export function playMusic(name, { slowly = 0, afresh = false, onBar = false } = {}) {
+  wanted = { name, slowly, afresh, onBar };
   if (!ears) { ears = true; for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, heard); document.addEventListener('visibilitychange', () => update().catch(silent)); }
   update().catch(silent);
 }
-export function stopMusic() { wanted = false; update().catch(silent); }
+/** secs: how long it takes to fade away. */
+export function stopMusic(secs = .6) { wanted = null; update(secs).catch(silent); }
 export function setMusic(v) { music.volume = v; if (wanted) update().catch(silent); }

@@ -12,6 +12,7 @@ import { winFlags, stamp } from './shop.js';
 import { mend, MEND } from './tear.js';
 import { burst, pin, tell, twine } from './merge.js';
 import { sfx } from './sound.js';
+import { playMusic, stopMusic } from './music.js';
 import { openManual, openSettings } from './panels.js';
 import { GULP, facing, gulp, nameOf, outline, ties, touches, wires } from './links.js';
 import { Dangle, act, anyAct, enliven, friends, isAlive } from './critters.js';
@@ -63,6 +64,7 @@ export class Bench {
 
   mount() {
     stage().append(this.el);
+    playMusic('shop', { slowly: 2 });
     addEventListener('pointermove', this.move); addEventListener('pointerup', this.up); addEventListener('pointercancel', this.up);
     addEventListener('keydown', this.key); addEventListener('wheel', this.wheel, { passive: false }); addEventListener('contextmenu', this.menu);
     this.draw();
@@ -117,7 +119,7 @@ export class Bench {
     this.run.news = [];
   }
   unmount() {
-    hideTip(); this.el.remove();
+    hideTip(); this.el.remove(); stopMusic();
     removeEventListener('pointermove', this.move); removeEventListener('pointerup', this.up); removeEventListener('pointercancel', this.up);
     removeEventListener('keydown', this.key); removeEventListener('wheel', this.wheel); removeEventListener('contextmenu', this.menu);
   }

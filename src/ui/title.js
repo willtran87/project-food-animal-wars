@@ -87,7 +87,7 @@ export class Title extends Show {
     setTimeout(() => this.pups.forEach(p => p.warmUp().catch(() => {})), shut ? long + 1000 : 300); // without those pictures they dance facing right
     this.early = setTimeout(() => app.rehearse(this.star.id), shut ? long + 500 : 500);
     opened = true;
-    playMusic(melt ? 6 : 0);
+    playMusic('title', { slowly: melt ? 6 : 2 });
   }
   raised() { if (this.melt) for (const a of this.el.getAnimations({ subtree: true })) a.playbackRate = .5; }
   unmount() { clearTimeout(this.early); stopMusic(); super.unmount(); }

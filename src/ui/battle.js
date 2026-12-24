@@ -8,6 +8,7 @@ import { itemImg, itemUrl, tiled, socketSpot, PilotView } from './art.js';
 import { outline, pulse, wires } from './links.js';
 import { spark, strike } from './arcs.js';
 import { sfx } from './sound.js';
+import { playMusic, stopMusic } from './music.js';
 
 const SPOT = [{ x: 568, y: 590 }, { x: 1032, y: 590 }], SIZE = 460; // pilot centres and drawn size
 const BOARD = { cell: 48, x: [24, 1144], y: 142 };
@@ -57,6 +58,7 @@ export class Battle {
   fallen(i) { this.pilots[i].dead = true; }
 
   mount() {
+    playMusic('battle', { afresh: true, slowly: 1.2 });
     const names = [{ name: 'You', sub: this.app.className }, { name: this.foe.call, sub: `${this.foe.name} replay` }];
     this.ui = [0, 1].map(i => this.sideUi(i, names[i]));
     this.fx = h('canvas.fx', { width: 1600, height: 900 });
@@ -82,7 +84,7 @@ export class Battle {
     };
     requestAnimationFrame(loop);
   }
-  unmount() { removeEventListener('keydown', this.key); hideTip(); this.el.remove(); }
+  unmount() { removeEventListener('keydown', this.key); hideTip(); this.el.remove(); stopMusic(); }
 
   sideUi(i, who) {
     const s = this.fight.sides[i], tray = this.tray(i), C = tray.cell;
@@ -217,9 +219,9 @@ export class Battle {
         this.el.classList.add('melting');
         this.clockNote.textContent = 'Meltdown';
         this.float({ x: this.size.w / 2, y: this.size.h * .44 }, 'Meltdown', '#f0774a', 84, null, 1.8);
-        sfx('melt');
+        sfx('melt'); playMusic('meltdown', { afresh: true, onBar: true, slowly: .5 });
         break;
-      case 'over': for (const i of e.winner === 'draw' ? [0, 1] : [1 - e.winner]) this.fallen(i); break;
+      case 'over': stopMusic(1.2); for (const i of e.winner === 'draw' ? [0, 1] : [1 - e.winner]) this.fallen(i); break;
       default:
     }
   }

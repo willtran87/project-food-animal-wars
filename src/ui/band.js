@@ -1,40 +1,22 @@
-// The band of the title screen: a toy piano, an accordion, a tuba and a drummer play a jaunty tune for a toy theatre. The middle
-// part is a grim little march, for the mechs behind the paper. All of it is synthesised from the score below, once, in a worker of
-// its own (see music.js), so the dance on the stage never waits for it.
-const BPM = 116, BEAT = 60 / BPM, SWING = .62; // the first half of a beat is the longer one
+// The band: a toy piano, an accordion, a tuba and a drummer. They play the jaunty tune of the title, sit together after hours in the shop,
+// and bring the heavy machines for the battle. All of it is synthesised from the scores in scores.js, once, in a worker of its own (see
+// music.js), so whatever moves on the screen never waits for it.
+import { SCORES, CHORDS, bars, lengthOf } from './scores.js';
 
-/** Four parts of eight bars. Notes are name:length in eighths, eight to a bar; r is a rest. Two chords share a bar. */
-export const TUNE = [
-  { band: 'toy', chords: 'C | C | A7 | A7 | D7 | G7 | C Am | Dm G7',
-    song: 'G4:1 A4:1 C5:1 E5:2 C5:1 E5:2 | G5:3 E5:1 C5:2 r:2 | A4:1 C#5:1 E5:1 A5:2 G5:1 E5:2 | C#5:3 E5:1 A4:2 r:2 | F#5:1 r:1 A5:1 F#5:1 D5:2 C5:2 | B4:1 D5:1 F5:1 E5:2 D5:1 B4:2 | C5:2 E5:1 C5:1 A4:2 C5:2 | D5:1 E5:1 F5:1 F#5:1 G5:2 r:2' },
-  { band: 'duo', chords: 'C | C | A7 | A7 | D7 | G7 | C F | C G7',
-    song: 'G4:1 A4:1 C5:1 E5:2 C5:1 E5:2 | G5:1 A5:1 G5:1 E5:1 C5:2 r:2 | A4:1 C#5:1 E5:1 A5:2 G5:1 E5:2 | C#5:1 E5:1 G5:1 E5:1 A4:2 r:2 | F#5:1 r:1 A5:1 F#5:1 D5:2 C5:2 | B4:1 D5:1 G5:1 F5:2 D5:1 B4:2 | C5:1 E5:1 G5:1 E5:1 A5:2 F5:2 | E5:1 r:1 G4:1 r:1 C5:2 r:2' },
-  { band: 'march', chords: 'Am | E7 | Am | E7 | F | C | D7 | G7',
-    song: 'A4:3 B4:1 C5:2 E5:2 | D5:3 C5:1 B4:2 G#4:2 | A4:1 C5:1 E5:1 A5:3 G#5:1 A5:1 | B5:3 A5:1 G#5:2 E5:2 | A5:2 F5:1 A5:1 C6:2 A5:2 | G5:2 E5:1 G5:1 C6:2 G5:2 | F#5:1 G5:1 A5:1 F#5:2 D5:1 E5:1 F#5:1 | G5:1 F5:1 D5:1 B4:1 G4:2 r:2' },
-  { band: 'all', chords: 'C | C | A7 | A7 | D7 | G7 | C F | C G7',
-    song: 'G4:1 A4:1 C5:1 E5:2 C5:1 E5:2 | G5:3 E5:1 C5:1 E5:1 G5:2 | A4:1 C#5:1 E5:1 A5:2 G5:1 E5:2 | C#5:3 E5:1 A4:1 C#5:1 E5:2 | F#5:1 r:1 A5:1 F#5:1 D5:2 C5:2 | B4:1 D5:1 F5:1 G5:2 F5:1 D5:2 | E5:1 G5:1 C6:1 A5:2 F5:1 A5:2 | G5:1 r:1 E5:1 r:1 C5:2 r:2' },
-];
-export const CHORDS = { C: [36, 60, 64, 67], F: [41, 60, 65, 69], Am: [45, 60, 64, 69], Dm: [38, 62, 65, 69], A7: [45, 61, 64, 67], D7: [38, 60, 62, 66], E7: [40, 59, 62, 68], G7: [43, 59, 62, 65] }; // bass first
-const LETTER = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-/** 'C#5' as a number: 60 is the C in the middle of a piano. */
-export const pitch = name => LETTER[name[0]] + (name.includes('#') ? 1 : 0) + 12 * (Number(name.at(-1)) + 1);
-export const bars = part => part.song.split('|').map(b => b.trim().split(' ').map(n => { const [name, long] = n.split(':'); return { note: name === 'r' ? null : pitch(name), long: Number(long) }; }));
-
-export const LOOP = TUNE.length * 8 * 4 * BEAT; // seconds
 const hertz = note => 440 * 2 ** ((note - 69) / 12);
-const when = (bar, eighth) => (bar * 4 + (eighth >> 1) + (eighth % 2 ? SWING : 0)) * BEAT;
 
 // ------------------------------------------------------------------ the instruments
 const SIZE = 2048;
 /** One wave of a sound with these overtones. */
 const wave = over => { const w = new Float32Array(SIZE + 1); over.forEach((v, k) => { for (let i = 0; i <= SIZE; i++) w[i] += v * Math.sin(2 * Math.PI * (k + 1) * i / SIZE); }); return w; };
-const SINE = wave([1]), REED = wave([1, .7, .5, .42, .28, .2, .12, .08]), WIND = wave([1, .04, .42, .03, .2, .02, .08]), BRASS = wave([1, .85, .7, .45, .3, .18, .1]), TUBA = wave([1, .5, .32, .16, .08]);
+const SINE = wave([1]), REED = wave([1, .7, .5, .42, .28, .2, .12, .08]), WIND = wave([1, .04, .42, .03, .2, .02, .08]), BRASS = wave([1, .85, .7, .45, .3, .18, .1]), TUBA = wave([1, .5, .32, .16, .08]),
+  GRIT = wave(Array.from({ length: 16 }, (_, k) => (k % 2 ? .62 : 1) / (k + 1) ** .85));
 
 /** Everybody plays onto one round tape: what rings on past its end is heard at its beginning, so the loop has no joint. */
 function band(rate, tape) {
   const n = tape.left.length;
   const seat = pan => [Math.cos((pan + 1) * Math.PI / 4), Math.sin((pan + 1) * Math.PI / 4)];
-  const SEATS = { toy: seat(-.25), reed: seat(.35), low: seat(0), wind: seat(.12), brass: seat(-.1), bell: seat(-.45), drum: seat(.15) };
+  const SEATS = { toy: seat(-.25), reed: seat(.35), low: seat(0), wind: seat(.12), brass: seat(-.1), bell: seat(-.45), drum: seat(.15), near: seat(-.35), far: seat(.4) };
   /** One voice: up in `rise` seconds, then either ringing out or held until the end. */
   const voice = (w, f, t, long, vol, [l, r], { rise = .004, held = false, bend = f } = {}) => {
     const from = Math.round(t * rate), count = Math.round(long * rate), up = rise * rate, off = .05 * rate, fade = Math.exp(Math.log(.0015) / count), slide = (bend / f) ** (1 / count);
@@ -62,6 +44,15 @@ function band(rate, tape) {
     wind(t, note, long, vol) { voice(WIND, hertz(note), t, long, vol, SEATS.wind, { rise: .03, held: true }); },
     brass(t, note, long, vol) { for (const k of [.998, 1.002]) voice(BRASS, hertz(note) * k, t, long, vol, SEATS.brass, { rise: .035, held: true }); },
     tuba(t, note, long, vol) { voice(TUBA, hertz(note), t, long, vol, SEATS.low, { rise: .014 }); },
+    // after hours
+    tine(t, note, long, vol) { const f = hertz(note); [[1, 1, 2.1], [2.003, .14, 1.1], [4.02, .1, .3], [9.1, .025, .05]].forEach(([k, v, ring]) => voice(SINE, f * k, t, ring, vol * v, SEATS.toy, { rise: .004 })); },
+    pad(t, note, long, vol) { voice(WIND, hertz(note) * .998, t, long, vol, SEATS.near, { rise: .35, held: true }); voice(WIND, hertz(note) * 1.002, t, long, vol, SEATS.far, { rise: .35, held: true }); },
+    bass(t, note, long, vol) { voice(TUBA, hertz(note), t, long, vol, SEATS.low, { rise: .02 }); voice(SINE, hertz(note), t, long * 1.3, vol * .6, SEATS.low, { rise: .02 }); },
+    sweep(t, long, vol) { brush(1800, 5200, t, long, vol); },
+    // the machines
+    grit(t, note, long, vol) { voice(GRIT, hertz(note) * .996, t, long, vol, SEATS.near, { rise: .003, held: true }); voice(GRIT, hertz(note) * 1.004, t, long, vol, SEATS.far, { rise: .003, held: true }); voice(SINE, hertz(note), t, long, vol, SEATS.low, { rise: .004, held: true }); },
+    stomp(t, vol) { voice(SINE, 118, t, .3, vol, SEATS.low, { bend: 36 }); brush(60, 900, t, .06, vol * .9, SEATS.low); },
+    anvil(t, vol, f) { [[1, 1, .34], [2.76, .55, .22], [5.4, .3, .12], [8.93, .16, .06]].forEach(([k, v, ring]) => voice(SINE, f * k, t, ring, vol * v, SEATS.far, { rise: .001 })); brush(2500, 8000, t, .04, vol * 1.4, SEATS.far); },
     kick(t, vol) { voice(SINE, 125, t, .16, vol, SEATS.drum, { bend: 48 }); },
     snare(t, vol) { brush(900, 4500, t, .12, vol * 1.6); voice(SINE, 210, t, .07, vol * .3, SEATS.drum, { bend: 150 }); },
     hat(t, vol) { brush(6000, 14000, t, .05, vol * 1.6); },
@@ -71,10 +62,13 @@ function band(rate, tape) {
   };
 }
 
-/** Bar n of the tune. */
-function play(b, n) {
-  const part = TUNE[n >> 3], k = n % 8, march = part.band === 'march', full = part.band === 'all', t = e => when(n, e);
-  const chords = part.chords.split('|')[k].trim().split(' '), chord = half => CHORDS[chords[half] || chords[0]];
+// ------------------------------------------------------------------ how they play
+// b: the instruments. part, k: which bar of which part. t: when an eighth of this bar begins. chord: of the first or second half. beat: in seconds.
+/** The notes of the tune in a bar: note, when, how many seconds, and 1 on a beat that counts. */
+const sung = (part, k, t, up = 0) => { let e = 0; return bars(part)[k].flatMap(({ note, long }) => { const from = e; e += long; return note === null ? [] : [{ note: note + up, at: t(from), secs: t(e) - t(from), loud: from % 4 ? .8 : 1 }]; }); };
+
+function theatre(b, { part, k, t, chord, two, beat }) {
+  const march = part.band === 'march', full = part.band === 'all';
   let e = 0;
   for (const { note, long } of bars(part)[k]) {
     const secs = t(e + long) - t(e), loud = e % 4 ? .8 : 1;
@@ -88,13 +82,13 @@ function play(b, n) {
   }
   for (const half of [0, 1]) { // oom-pah, or left-right-left-right
     const [low, ...rest] = chord(half), s = half * 4, fifth = low + (low > 40 ? -5 : 7);
-    b.tuba(t(s), half && !chords[1] ? fifth : low, .42, .3);
+    b.tuba(t(s), half && !two ? fifth : low, .42, .3);
     if (march) b.tuba(t(s + 2), low, .3, .13);
     for (const note of rest) b.reed(t(s + 2), note, march ? .1 : .17, .034);
     if (full) for (const note of rest) b.reed(t(s + 3), note, .09, .018);
     b.kick(t(s), march ? .3 : .2);
     b.snare(t(s + 2), march ? .15 : .085);
-    if (march) { b.snare(t(s + 3), .07); if (k % 2 && half) for (let i = 0; i < 4; i++) b.snare(t(6) + i * BEAT / 4, .05 + i * .02); } else for (const i of [1, 3]) b.hat(t(s + i), .05);
+    if (march) { b.snare(t(s + 3), .07); if (k % 2 && half) for (let i = 0; i < 4; i++) b.snare(t(6) + i * beat / 4, .05 + i * .02); } else for (const i of [1, 3]) b.hat(t(s + i), .05);
   }
   if (!k) b.crash(t(0), .07);
   if (part.band === 'toy' && k % 4 === 1) { b.block(t(6), .12); b.block(t(7), .1, 1240); }
@@ -102,6 +96,49 @@ function play(b, n) {
   if (part.band === 'duo' && k === 1) b.whistle(t(6), 700, 1500, .42, .05);
   if (part.band === 'duo' && k === 3) b.whistle(t(6), 1500, 620, .42, .05);
 }
+
+function afterHours(b, { part, k, t, chord, two, next }) {
+  for (const { note, at, secs, loud } of sung(part, k, t)) {
+    b.tine(at, note, secs, .19 * loud);
+    if (part.band === 'duo') b.pad(at, note - 12, secs, .035 * loud);
+  }
+  for (const half of [0, 1]) {
+    const [low, ...rest] = chord(half), s = half * 4;
+    if (!half || two) for (const note of rest) b.pad(t(s), note - 12, t(two ? s + 4 : 8) - t(s), .017);
+    b.bass(t(s), half && !two ? low + (low > 40 ? -5 : 7) : low, half ? .7 : 1.1, half ? .12 : .17);
+    rest.slice(half).forEach((note, i) => b.tine(t(s + (half ? 3 : 2)) + i * .012, note, 1, .032)); // a chord laid down after the beat
+    b.sweep(t(s), .42, .05); b.sweep(t(s + 2), .16, .17);
+    for (const i of [1, 3]) b.hat(t(s + i), .06);
+  }
+  if (k % 2) b.bass(t(7), next[0] - 1, .3, .09); // on tiptoe into the next bar
+  if (part.band === 'rest' && k % 4 === 0) { b.block(t(3), .05); b.block(t(6), .04, 1240); } // somebody taps on a crate
+}
+
+function machines(b, { part, k, t, chord, up, beat, fast }) {
+  const toy = part.band === 'toy', all = part.band === 'all', call = part.band === 'call';
+  for (const { note, at, secs, loud } of sung(part, k, t, up)) {
+    if (toy) { b.toy(at, note, secs, .26 * loud); b.bell(at, note + 12, secs, .05 * loud); b.wind(at, note - 12, secs * .9, .065 * loud); } // the toy theatre, seen from below
+    else { b.brass(at, note - 12, secs * .92, .07 * loud); b.brass(at, note - 24, secs * .92, .05 * loud); b.reed(at, note, secs * .85, (all ? .032 : .018) * loud); }
+    if (all) b.bell(at, note, secs, .035 * loud);
+  }
+  const RUN = [0, 0, 12, 0, 0, 7, 0, 12]; // the engine: up an octave, up a fifth, and back
+  for (let e = 0; e < 8; e++) {
+    const [low, ...rest] = chord(e >> 2), root = (low > 38 ? low - 12 : low) + up, long = t(1) - t(0);
+    if (fast) for (const half of [0, 1]) b.grit(t(e) + half * beat / 4, root + (half ? 0 : RUN[e]), long * .4, e % 4 || half ? .052 : .07);
+    else b.grit(t(e), root + RUN[e], long * (toy ? .4 : .72), e % 4 ? .058 : .078);
+    if (e === 3 || e === 6) for (const note of rest) b.reed(t(e), note + up, .12, call || all ? .03 : .022); // steam
+    b.hat(t(e), e % 2 ? .09 : .14); if (fast) b.hat(t(e) + beat / 4, .08);
+  }
+  for (const e of fast ? [0, 2, 4, 6] : toy ? [0, 5] : [0, 3, 4]) b.stomp(t(e), e % 4 ? .42 : .62);
+  const steel = (e, i) => hertz(chord(e >> 2)[i] + 12 + up); // the anvils belong to the chord
+  for (const e of [2, 6]) { b.snare(t(e), toy ? .28 : .46); if (!toy) b.anvil(t(e), .13, steel(e, e === 2 ? 2 : 1)); }
+  if (k % 2 && !toy) b.anvil(t(7), .09, steel(7, 3));
+  if (k % 4 === 3) for (let i = 0; i < 4; i++) b.snare(t(6) + (i + .5) * beat / 4, .14 + i * .06);
+  if (k === 7) for (let i = 0; i < 4; i++) b.stomp(t(4) + i * beat / 2, .3 + i * .08); // into the next part
+  if (!k) b.crash(t(0), .24);
+  if (fast && k % 2 === 0) { b.whistle(t(0), 520, 1040, beat * 2, .022); b.whistle(t(4), 1040, 520, beat * 2, .022); } // the siren
+}
+const PLAY = { title: theatre, shop: afterHours, battle: machines, meltdown: machines };
 
 /** A small wooden hall around the band: a few echoes that feed themselves. */
 function hall(tape, rate) {
@@ -118,13 +155,22 @@ function hall(tape, rate) {
   });
 }
 
-/** Lets the band play once. What is heard on the title is this recording. */
-export function record(rate = 32000) {
-  const n = Math.round(LOOP * rate), tape = { left: new Float32Array(n), right: new Float32Array(n) }, b = band(rate, tape);
-  for (let bar = 0; bar < TUNE.length * 8; bar++) play(b, bar);
+/** Lets the band play a score once. What is heard in the game is this recording. half: seconds of half a bar, a good moment to change to another tune. */
+export function record(name = 'title', rate = SCORES[name].rate) {
+  const score = SCORES[name], { parts, bpm, swing, up, press, level } = score, beat = 60 / bpm, all = parts.length * 8;
+  const n = Math.round(lengthOf(score) * rate), tape = { left: new Float32Array(n), right: new Float32Array(n) }, b = band(rate, tape);
+  const chordsOf = bar => parts[(bar >> 3) % parts.length].chords.split('|')[bar % 8].trim().split(' ');
+  for (let bar = 0; bar < all; bar++) {
+    const names = chordsOf(bar);
+    PLAY[name](b, { part: parts[bar >> 3], k: bar % 8, up, beat, fast: name === 'meltdown', two: names.length > 1, chord: half => CHORDS[names[half] || names[0]], next: CHORDS[chordsOf(bar + 1)[0]],
+      t: e => (bar * 4 + (e >> 1) + (e % 2 ? swing : 0)) * beat });
+  }
   hall(tape, rate);
-  for (const side of [tape.left, tape.right]) for (let i = 0; i < n; i++) side[i] = Math.tanh(side[i] * 1.15); // loud moments are pressed, not cut off
-  return { ...tape, rate };
+  const sides = [tape.left, tape.right], power = () => Math.sqrt(sides.reduce((sum, side) => sum + side.reduce((a, x) => a + x * x, 0), 0) / n / 2);
+  const squeeze = level ? press / 3 / power() : 1.15; // loud moments are pressed, not cut off
+  for (const side of sides) for (let i = 0; i < n; i++) side[i] = Math.tanh(side[i] * squeeze);
+  if (level) { const k = level / power(); for (const side of sides) for (let i = 0; i < n; i++) side[i] *= k; }
+  return { ...tape, rate, half: beat * 2 };
 }
 
-if (typeof WorkerGlobalScope !== 'undefined') { const tape = record(); postMessage(tape, [tape.left.buffer, tape.right.buffer]); close(); }
+if (typeof WorkerGlobalScope !== 'undefined') { const tape = record(self.name); postMessage(tape, [tape.left.buffer, tape.right.buffer]); close(); }
