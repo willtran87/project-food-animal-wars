@@ -23,4 +23,6 @@ test('every sound that the game asks for exists', () => {
   assert.ok(asked.length > 40);
   assert.deepEqual(asked.filter(([name]) => ![...ARMS, ...FX].includes(name) ), []);
   assert.deepEqual(ARMS.filter(n => FX.includes(n)), [], 'one name, two sounds');
+  const levels = [...source.match(/const LEVEL = \{([\s\S]*?)\};/)[1].matchAll(/(\w+): [\d.]+/g)].map(m => m[1]);
+  assert.ok(levels.length > 20); assert.deepEqual(levels.filter(n => !FX.includes(n)), [], 'a level for nothing');
 });

@@ -117,6 +117,17 @@ const FX = {
   rustle: () => { noise(.06, 2300, .1, 1.1); noise(.07, 3100, .08, 1.3, .05); },
   gulp: () => { tone('sine', 300, 130, .1, .2); tone('sine', 170, 330, .07, .12, .1); },
 };
+/** How much louder or softer than written above. Measured against the music, about as an ear hears it: what you do yourself is above its loud moments, what only goes on in the room stays around or below them. */
+const LEVEL = {
+  pick: 1.6, drop: 2.1, bad: 2.6, turn: 1.7, buy: 2.3, sell: 2.1, roll: 4, fuse: 1.3, land: 3, grind: 2, gulp: 1.5, flip: .5,
+  coin: 1.5, chain: 3, rustle: 2.2, nibble: 2.5, rip: 1.3, tape: 2.5, burn: 2.8, lamp: 2.8, drape: 2, win: 1.3, lose: 1.3,
+};
+const levels = {};
+function level(name) {
+  if (!LEVEL[name]) return master;
+  if (!levels[name]) { levels[name] = ctx.createGain(); levels[name].gain.value = LEVEL[name]; levels[name].connect(master); }
+  return levels[name];
+}
 /** The battle has a channel of its own, loud enough for the music. A compressor keeps many blows at once from becoming too loud. side: your mech stands on the left. */
 function stand(side) {
   if (!field) {
@@ -134,6 +145,6 @@ export function sfx(name, x = 1, side) {
   const who = name + (side ?? '');
   if (now - (lastAt[who] || 0) < 45) return; // busy fights stay readable
   lastAt[who] = now;
-  to = ARMS[name] ? stand(side) : master;
+  to = ARMS[name] ? stand(side) : level(name);
   (ARMS[name] || FX[name])?.(x);
 }
