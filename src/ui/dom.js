@@ -41,13 +41,18 @@ export function rich(text) {
 
 export const stage = () => document.getElementById('stage');
 let scale = 1;
+/** The stage is as large as fits, in the middle of the window. index.html does the same before this is here. */
 export function fit() {
   scale = Math.min(innerWidth / 1600, innerHeight / 900);
-  const s = stage();
+  const s = stage(), { x, y } = margin();
   s.style.transform = `scale(${scale})`;
-  s.style.left = `${(innerWidth - 1600 * scale) / 2}px`;
-  s.style.top = `${(innerHeight - 900 * scale) / 2}px`;
+  s.style.left = `${x * scale}px`;
+  s.style.top = `${y * scale}px`;
+  s.style.setProperty('--ox', `${x}px`); s.style.setProperty('--oy', `${y}px`);
+  s.classList.toggle('snug', x < 1 && y < 1);
 }
+/** What is left of the window on each side of the stage, in stage units. */
+export const margin = () => ({ x: (innerWidth / scale - 1600) / 2, y: (innerHeight / scale - 900) / 2 });
 /** Pointer position in stage units. */
 export function at(e) {
   const b = stage().getBoundingClientRect();

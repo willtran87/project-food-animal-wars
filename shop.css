@@ -138,18 +138,18 @@
 @keyframes unroll-up { 0% { scale: 1 0; animation-timing-function: steps(3); } 60% { scale: 1 1.12; animation-timing-function: steps(2); } 84% { scale: 1 .97; animation-timing-function: steps(1); } }
 
 /* ---- torn in two for the battle, and taped together after it: src/ui/tear.js */
-.rip { position: absolute; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
-.rip .dark { position: absolute; inset: 0; background: #0d1518; }
+.rip { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
+.rip .dark { position: absolute; inset: var(--over); background: #0d1518; }
 .rip > .half { position: absolute; inset: 0; transform-origin: 800px 980px; will-change: transform; filter: drop-shadow(0 0 13px #000b); }
 .half > .side, .half > .fibre { position: absolute; inset: 0; }
-.half > .fibre { background: #f3ead0 url(assets/title/leaf.webp) center / 900px 900px; }
+.half > .fibre { inset: var(--over); background: #f3ead0 url(assets/title/leaf.webp) center / 900px 900px; }
 .rip > .half * { animation-play-state: paused !important; pointer-events: none !important; }
 .bare :is(.offer > *, .stamp, .wins .won:last-child, .bubble) { visibility: hidden; }
 .shred { position: absolute; width: var(--w); height: calc(var(--w) * .7); background: #f3ead0; clip-path: polygon(8% 20%, 45% 0, 100% 14%, 88% 70%, 54% 100%, 0 78%); }
-.rip > .seam { position: absolute; inset: 0; fill: none; stroke: #f3ead0; stroke-width: 3; stroke-linejoin: round; }
+.rip > .seam { position: absolute; inset: 0; overflow: visible; fill: none; stroke: #f3ead0; stroke-width: 3; stroke-linejoin: round; }
 .rip > .seam polyline:first-child { stroke: #0a1416; stroke-width: 7; opacity: .55; }
 .plaster { position: absolute; width: 132px; height: 56px; background: url(assets/title/plaster.webp) 0 0 / 100% 100%; will-change: transform; }
-.rip ~ .waiting { z-index: 41; background: none; }
+.rip ~ .waiting { z-index: 41; background: none; box-shadow: none; }
 .rip ~ .waiting p { padding: 12px 30px 14px; background: #f6ecd0; color: #2b1d16; font: 22px/1.1 "Scissor"; box-shadow: 2px 5px 8px #000a; rotate: -1.5deg; }
 
 /* ---- cards that tell about gear: a sheet with a photo glued in. In battle they stay as they are */

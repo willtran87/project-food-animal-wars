@@ -1,11 +1,14 @@
 // The opening: a pop-up book on the stage of the title tells how the food wars began. This file has the book, the theatre round it and
 // the show; book/kit.js the timetable, book/pages.js what stands on the seven pages, book/sound.js what is heard.
 // It moves like the title, ten steps a second, and every step follows from its number alone: draw(120) is always the same picture.
-import { h, settled } from './dom.js';
+import { h, margin, settled } from './dom.js';
+import { pelmet, wings } from './theatre.js';
 import { S, E, END, OPEN, FOLD, PAGES, BANG, BEAT, PLUG, CABLE, GLOW, BULBS, FULL, DYING, LAST, SHUT, FALL, BULB, TEXT, SIZE, OLD, Page, cable, cut, dies, flipped, frame, key, light, lights, net, pageAt, put, run, says, show } from './book/kit.js';
 import { FILL, FOUND, KNOT, WIRES, PLUGGED, SHOTS, night } from './book/pages.js';
 import { CUES, Sounds, popping } from './book/sound.js';
 
+/** One of something for each bulb. The row goes on to the edges of the window. */
+const row = draw => { const more = Math.ceil(margin().x / 50); return Array.from({ length: BULB + 2 * more }, (_, i) => draw(i - more)); };
 export const STILLS = [E[1] - 3, S[2] + 56, E[3] - 20, E[4] - 18, E[5] - 6, E[6] - 22, S[7] + 50]; // one picture for each page when nothing may move
 const ANGLES = [0, 4, 12, 25, 42, 62, 84, 107, 129, 148, 163, 174, 180];
 /** What is printed and glued on the back of every page. */
@@ -47,7 +50,7 @@ export class Storybook {
     // dusk falls with page 3 and lifts as the bulbs come on; the nights of page 2; and the last evening
     const gloom = every(h('div.gloom'), (el, b) => put(el, { opacity: Math.max(night(b) * .34, b < E[6] ? key(b, [E[2] + FOLD, 0], [S[3] + 6, .5], [GLOW, .5], [BULBS, .34], [FULL, .1], [FULL + 2, 0]) : key(b, [E[6] + FOLD, 0], [S[7] + 4, .22], [DYING, .3], [LAST - 9, .66], [LAST - 1, .68], [LAST, .9])).toFixed(2) }));
     const blaze = every(h('div.blaze'), (el, b) => put(el, { opacity: key(b, [BULBS, 0], [FULL - 1, .6], [FULL, 1.6], [FULL + 5, 1], [DYING, 1], [LAST - 9, .1], [LAST, 0]).toFixed(2) }));
-    const bulbs = () => Array.from({ length: BULB }, (_, i) => { const one = cut('bulb'), on = lights(i), off = dies(i);
+    const bulbs = () => row(i => { const one = cut('bulb'), on = lights(i), off = dies(i);
       return every(h('div.lampion', { style: `left:${i * 50}px;top:16px` }, one), (el, b) => { const lit = b >= on && b < off && b !== off - 2 - i % 3; frame(one, lit ? 1 : 0); el.classList.toggle('on', lit); }); });
     // the curtain opens on the book and falls after page 7, when the front of the stage is dark too. It stays dark: the title begins behind the same curtain and brings the light back
     const house = b => `brightness(${key(b, [LAST - 9, 1], [LAST, .45]).toFixed(2)})`, width = b => b < 14 ? key(b, [1, 1], [3, .9], [9, .06], [10, .03], [11, 0]) : (1 - Math.cos(Math.PI * key(b, [SHUT - 1, 0], [SHUT + FALL, 1]))) / 2;
@@ -62,7 +65,7 @@ export class Storybook {
 
     this.el.append(cut('wall', -40, -30), cut('drape-l', -40, -30), cut('drape-r', 1340, -30), cut('floor', -40, 770), this.volumeOf(job),
       ...this.pages.map(p => p.el), ...this.wires(job, every), ...this.pages.map(p => p.sign), ...lines, gloom, ...this.pages.map(p => p.glow),
-      ...curtain, every(cut('valance', -40, -16), (el, b) => put(el, { filter: house(b) })), ...bulbs(), blaze);
+      ...curtain, every(wings(), (el, b) => put(el, { filter: house(b) })), every(pelmet(), (el, b) => put(el, { filter: house(b) })), every(cut('valance', -40, -16), (el, b) => put(el, { filter: house(b) })), ...bulbs(), blaze);
   }
 
   /** The book itself. Every spread is there as a whole, and once more as the two halves of the leaves that turn. */
@@ -137,7 +140,7 @@ export class Storybook {
     const asked = this.asked = {};
     await this.pictures;
     if (this.asked !== asked) return; // opened or left in the meantime
-    const cover = this.cover = h('div.all.cover', cut('floor', -40, 770), cut('panel', -10, -30), flipped(cut('panel', 750, -30)), cut('valance', -40, -16), ...Array.from({ length: BULB }, (_, i) => cut('bulb', i * 50 - 20, -4))), rest = () => new Promise(done => requestAnimationFrame(() => setTimeout(done, 30)));
+    const cover = this.cover = h('div.all.cover', cut('floor', -40, 770), cut('panel', -10, -30), flipped(cut('panel', 750, -30)), wings(), pelmet(), cut('valance', -40, -16), ...row(i => cut('bulb', i * 50 - 20, -4))), rest = () => new Promise(done => requestAnimationFrame(() => setTimeout(done, 30)));
     this.el.append(cover);
     for (const b of [0, OPEN + 4, ...[1, 2, 3, 4, 5, 6, 7].flatMap(n => [S[n], S[n] + 1, S[n] + 3, S[n] + 12, E[n] - 12, E[n] + 2, E[n] + 10]), FULL + 6, FOUND + 1, BANG + 1, S[7] + 6, SHOTS[0] + 1, SHUT + 4, 0]) {
       await rest();

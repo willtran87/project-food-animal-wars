@@ -21,6 +21,10 @@ export function layer(name, cls = '') {
   el.style.cssText = '';
   return el;
 }
+/** What a window sees beside the stage that is wider or taller than it, in curtain.css: a curtain on each side, with the floor under it, */
+export const wings = () => h('div.wings', { 'aria-hidden': 'true' }, h('i.w-floor', h('i.w-box')), h('i.w-leg'), h('i.w-leg.right'));
+/** and the valance and the wall above. It belongs right behind the valance of the stage. */
+export const pelmet = () => h('div.pelmet', { 'aria-hidden': 'true' }, h('i.w-top', h('i.w-sky')));
 /** Unpacks pictures before they are needed. Those in `paper` are used by the style sheet, so only the browser keeps them. */
 export const unpack = (names, paper) => Promise.all(unpackEach(names, paper));
 export const unpackEach = (names, paper = []) => [...names, ...paper].map(name => {
@@ -243,6 +247,8 @@ export class Show {
     this.deep = names.map(n => ({ el: sheets[n], x: LEAN[n][0], y: LEAN[n][1] }));
     return sheets;
   }
+  /** The pelmet of this stage, which leans with the valance. */
+  pelmet() { const el = pelmet(); this.deep.push({ el, x: LEAN.valance[0], y: LEAN.valance[1] }); return el; }
   /** The Ark in the evening sun, with everything on it that moves by itself. */
   harbour() {
     const s = this.sheets = this.set(...Object.keys(LEAN));

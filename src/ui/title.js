@@ -11,7 +11,7 @@ import { settled } from './curtain.js';
 import { hold } from '../mech/gate.js';
 import { Troupe } from './dance.js';
 import { playMusic, stopMusic } from './music.js';
-import { Crowd, Show, Puppet, layer, outline, unpackEach } from './theatre.js';
+import { Crowd, Show, Puppet, layer, outline, unpackEach, wings } from './theatre.js';
 
 const NAME = 'Harvest Friends', LETTERS = [229, 327, 424, 516, 605, 686, 775, 896, 981, 1053, 1113, 1197, 1288, 1376]; // the middle of each letter
 const LAYERS = ['rays', 'sun', 'clouds', 'cloud1', 'cloud2', 'far', 'mid', 'near', 'floor', 'ribbon', 'drape-l', 'drape-r', 'panel', 'valance'];
@@ -73,7 +73,7 @@ export class Title extends Show {
       h('h1', { 'aria-label': 'Harvest Friends: Food Wars' }, ...this.letters, this.ribbon), // the sign is wider than the opening, so it hangs in front of the curtain
       this.pool,
       h('div.cast', ...cast),
-      layer('panel', 'left'), layer('panel', 'right'), sheets.valance, this.lamps,
+      layer('panel', 'left'), layer('panel', 'right'), wings(), this.pelmet(), sheets.valance, this.lamps,
       this.bill,
       h('div.tickets',
         saved ? h('button.cut-ticket', { onclick: () => { sfx('click'); app.resume(saved); } }, h('b', 'Continue'), h('span', `${CLASSES[saved.cls].name}, drill ${saved.round}`))

@@ -2,15 +2,33 @@
    book can take over without a seam; for the title it moves to that place first. The colours are there before the pictures. */
 @font-face { font-family: "Scissor"; src: url(assets/fonts/scissor.woff2) format("woff2"); }
 
-.curtain { position: absolute; inset: 0; z-index: 45; overflow: hidden; background: #0d1a22; color: #2b1d16; }
+.curtain { position: absolute; inset: 0; z-index: 45; color: #2b1d16; }
+.curtain::before { content: ""; position: absolute; inset: var(--over); background: #0d1a22; }
 .curtain > * { position: absolute; }
-.c-floor { left: -40px; top: 770px; width: 1680px; height: 330px; background: url(assets/title/floor.webp) 0 0 / 100% 100%; }
-.c-half { left: -10px; top: -30px; width: 860px; height: 850px; transform-origin: 0 50%; background: url(assets/title/panel.webp) 0 0 / 100% 100%, linear-gradient(#0000 802px, #e6b04a 802px) 0 0 / 850px 826px no-repeat, repeating-linear-gradient(90deg, #a92c24 0 25px, #7c2420 25px 49px) 0 0 / 850px 826px no-repeat; }
+.c-floor { left: -1720px; top: 770px; width: 5040px; height: 330px; background: url(assets/title/floor.webp) 0 0 / 1680px 100%; }
+.c-half { left: calc(-10px - var(--ox)); top: -30px; width: calc(860px + var(--ox)); height: 850px; transform-origin: 0 50%;
+  background: url(assets/title/panel.webp) right 820px top 0 / 860px 100% no-repeat, url(assets/title/panel.webp) right 0 top 0 / 860px 100% no-repeat,
+    linear-gradient(#0000 802px, #e6b04a 802px) 0 0 / calc(100% - 10px) 826px no-repeat, repeating-linear-gradient(90deg, #a92c24 0 25px, #7c2420 25px 49px) 0 0 / calc(100% - 10px) 826px no-repeat; }
 .c-half.right { left: 750px; transform: translateX(0) scaleX(-1); transform-origin: 50% 50%; }
 .c-pilot { left: 0; top: 0; translate: -170px 0; }
 .c-pilot canvas { position: absolute; filter: drop-shadow(4px 6px 3px #0008); }
-.c-gloom { inset: 0; background: radial-gradient(620px 640px at 800px 470px, #0d1a2200 45%, #0d1a22a6 100%); }
-.c-fringe { left: -40px; top: -16px; width: 1680px; height: 130px; background: url(assets/title/valance.webp) 0 0 / 100% 100%; }
+.c-gloom { inset: var(--over); background: radial-gradient(620px 640px at 50% calc(50% + 20px), #0d1a2200 45%, #0d1a22a6 100%); }
+.c-fringe { left: -1720px; top: -16px; width: 5040px; height: 130px; background: url(assets/title/valance.webp) 1680px 0 / 1680px 130px no-repeat, url(assets/title/valance.webp) 18px 0 / 1680px 130px no-repeat, url(assets/title/valance.webp) 3342px 0 / 1680px 130px no-repeat; }
+/* the scallops join after 1662 pixels, the bulbs above them after 1650, so they stay in step with the lamps */
+:is(.c-fringe, .w-top)::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 42px; background: url(assets/title/valance.webp) 30px 0 / 1680px 130px no-repeat, url(assets/title/valance.webp) 3330px 0 / 1680px 130px no-repeat; }
+/* where two floors meet, their slanting ends leave a gap: boards from the middle of the picture fill it */
+:is(.c-floor, .w-floor)::before { content: ""; position: absolute; inset: 0; background: url(assets/title/floor.webp) 840px 0 / 1680px 330px; clip-path: polygon(1628px 28px, 1732px 28px, 1680px 70px, 1628px 28px, 3308px 28px, 3412px 28px, 3360px 70px, 3308px 28px); } /* only below the hem of the curtain */
+/* above the lamps the house goes on, and below the pennants the front of the box */
+.c-fringe::before, .w-sky { content: ""; position: absolute; left: 0; bottom: calc(100% - 2px); width: 100%; height: var(--oy); background: #3a4a49; }
+.c-floor::after, .w-box { content: ""; position: absolute; left: 0; top: 100%; width: 100%; height: var(--oy); background: linear-gradient(#5a7370 1.6px, #0000 0) 0 0 / 40px 40px, linear-gradient(90deg, #5a7370 1.6px, #0000 0) 0 0 / 40px 40px, #3c5452; }
+/* The same for a stage that is open: wings() and pelmet() of src/ui/theatre.js. A curtain hangs on both sides of it, in front of what goes off there */
+.wings, .pelmet { position: absolute; inset: 0; pointer-events: none; }
+.snug :is(.wings, .pelmet) { display: none; }
+.wings > *, .pelmet > * { position: absolute; }
+.w-floor { left: -1720px; top: var(--floor, 770px); width: 5040px; height: 330px; background: url(assets/title/floor.webp) 0 0 / 1680px 330px no-repeat, url(assets/title/floor.webp) 3360px 0 / 1680px 330px no-repeat; }
+.w-leg { left: -830px; top: -30px; width: 860px; height: var(--leg, 850px); background: url(assets/title/panel.webp) 0 0 / 100% 100%; filter: var(--dim, none); }
+.w-leg.right { left: 1570px; transform: scaleX(-1); }
+.w-top { left: -1720px; top: var(--top, -16px); width: 5040px; height: 130px; background: url(assets/title/valance.webp) 18px 0 / 1680px 130px no-repeat, url(assets/title/valance.webp) 3342px 0 / 1680px 130px no-repeat; }
 .c-lamp { top: 16px; width: 40px; height: 40px; margin: -20px 0 0 -20px; background: url(assets/book/bulb.webp) 0 0 / 200% 100%; }
 .c-lamp.on { background-position: 100% 0; }
 .c-lamp.on::before { content: ""; position: absolute; inset: -16px; border-radius: 50%; background: radial-gradient(closest-side, #ffd867d9 20%, #ffb93a5c 50%, #ffb93a00); mix-blend-mode: screen; }
@@ -20,19 +38,19 @@
 .c-sign::after { left: 347px; }
 .c-sign p { text-align: center; font: 44px/1.05 "Scissor"; text-wrap: balance; }
 .small .c-sign p { font: 600 20px/1.2 "Barlow Semi Condensed"; overflow-wrap: anywhere; }
-@keyframes c-down { 0% { translate: 0 -470px; animation-timing-function: steps(4); } 62% { translate: 0 16px; animation-timing-function: steps(1); } 78% { translate: 0 -6px; animation-timing-function: steps(1); } 90% { translate: 0 2px; animation-timing-function: steps(1); } }
-.leaving .c-sign { animation: none; translate: 0 -470px; transition: translate .3s steps(4); }
+@keyframes c-down { 0% { translate: 0 calc(-470px - var(--oy)); animation-timing-function: steps(4); } 62% { translate: 0 16px; animation-timing-function: steps(1); } 78% { translate: 0 -6px; animation-timing-function: steps(1); } 90% { translate: 0 2px; animation-timing-function: steps(1); } }
+.leaving .c-sign { animation: none; translate: 0 calc(-470px - var(--oy)); transition: translate .3s steps(4); }
 .leaving .c-gloom { opacity: 0; transition: opacity .3s; }
 /* the filters of the shop, drawn once in advance: primer() in src/ui/room.js */
 .primer { left: 600px; top: 480px; width: 400px; opacity: .01; pointer-events: none; }
 .primer i { float: left; width: 90px; height: 90px; padding: 20px; box-sizing: border-box; }
 .primer b { display: block; width: 50px; height: 50px; border-radius: 9px; background: #9a7; }
 /* the lamps go out: lightsOut() */
-.lights-out { position: absolute; inset: 0; z-index: 45; background: #0b1416; animation: go-dark .45s steps(1) both; }
+.lights-out { position: absolute; inset: var(--over); z-index: 45; background: #0b1416; animation: go-dark .45s steps(1) both; }
 .lights-out.up { animation: none; opacity: 0; transition: opacity .25s; }
 @keyframes go-dark { 0% { opacity: .45; } 33% { opacity: .75; } 66% { opacity: 1; } }
 /* it falls shut in front of a screen: src/main.js, behind() */
-.curtain.falling { background: none; }
+.curtain:is(.falling, .parting)::before { content: none; }
 .falling .c-half { animation: c-shut .36s cubic-bezier(.35, 0, .3, 1) backwards; }
 .falling .c-half.right { animation-name: c-shut-right; }
 .falling :is(.c-fringe, .c-lamp) { animation: c-fringe .3s backwards; }
@@ -40,9 +58,9 @@
 .falling .c-gloom { animation: c-gloom .36s backwards; }
 .fell .c-sign { animation-delay: 1.1s; } /* most of the time it is open again by then */
 @keyframes c-shut { 0% { transform: scaleX(0); } }
-@keyframes c-shut-right { 0% { transform: translateX(430px) scaleX(0); } }
-@keyframes c-fringe { 0% { translate: 0 -150px; animation-timing-function: steps(4); } }
-@keyframes c-floor { 0% { translate: 0 340px; animation-timing-function: steps(4); } }
+@keyframes c-shut-right { 0% { transform: translateX(calc(430px + var(--ox) / 2)) scaleX(0); } }
+@keyframes c-fringe { 0% { translate: 0 calc(-150px - var(--oy)); animation-timing-function: steps(4); } }
+@keyframes c-floor { 0% { translate: 0 calc(340px + var(--oy)); animation-timing-function: steps(4); } }
 @keyframes c-gloom { 0% { opacity: 0; } }
 .c-walker { position: absolute; left: 0; top: 0; z-index: 46; pointer-events: none; transform-origin: 0 0; will-change: transform; }
 .c-walker canvas { position: absolute; left: 0; top: 0; filter: drop-shadow(4px 6px 3px #0008); }
@@ -57,12 +75,12 @@
 .chase .c-lamp:nth-child(3n + 1) { animation-delay: -.3s; }
 .chase .c-lamp:nth-child(3n + 2) { animation-delay: -.6s; }
 @keyframes c-chase { 0% { background-position: 0 0; } 67% { background-position: 100% 0; } }
-.parting { background: none; pointer-events: none; }
+.parting { pointer-events: none; }
 .parting .c-pilot { visibility: hidden; }
-.parting :is(.c-fringe, .c-lamp) { translate: 0 -150px; transition: translate .3s steps(4); }
-.parting .c-floor { translate: 0 340px; transition: translate .3s steps(4); }
+.parting :is(.c-fringe, .c-lamp) { translate: 0 calc(-150px - var(--oy)); transition: translate .3s steps(4); }
+.parting .c-floor { translate: 0 calc(340px + var(--oy)); transition: translate .3s steps(4); }
 .parting .c-half { transform: scaleX(0); transition: transform .8s cubic-bezier(.6, 0, .25, 1); }
-.parting .c-half.right { transform: translateX(430px) scaleX(0); } /* towards its outer edge */
+.parting .c-half.right { transform: translateX(calc(430px + var(--ox) / 2)) scaleX(0); } /* towards its outer edge */
 .curtain.still, .curtain.still * { animation: none; transition: none; }
 .curtain.still .c-pilot { translate: none; }
 @media (prefers-reduced-motion: reduce) { .c-sign { animation: none; } }

@@ -7,6 +7,7 @@
 items: the small gear, from the models in art/items.blend, with grime and hangar light and no pixel reduction.
 weapons: what a mech can carry, from the mech's own models, so the picture in the rack is the thing on its arm.
 room: the shop room, its signs and its moving parts, straight to assets/backdrops/. Needs only the first line's -P part, on --factory-startup.
+    --only walls renders just what a window sees beside the stage, --only room everything else.
 finish: writes assets/mechs/pack/<item>-<quarter turns>.webp and icon-<name>.webp. LOOSE lists pictures that leave a slot nearly empty,
 stay short of the edges, or stick out into a slot that is not theirs.
 Every picture is lit again for each quarter turn, so the light always comes from the top left.
@@ -352,7 +353,7 @@ def room():
     OUT = OUT or tempfile.mkdtemp()  # the raw renders
     parts = {}
     mill = [f'mill{i}' for i in range(rm.TURNS)]
-    for name, fn in [('room', rm.room)] + [(k, lambda i=i: rm.mill(i / rm.TURNS)) for i, k in enumerate(mill)]:
+    for name, fn in [('room', rm.room)] + [(k, lambda i=i: rm.mill(i / rm.TURNS)) for i, k in enumerate(mill)] + [('walls', rm.sides)]:
         parts[name] = kit.begin(name)
         fn()
     cam = pixel.stage()
@@ -386,10 +387,20 @@ def room():
     cam.location, cam.rotation_euler = (0, 40 * math.sin(a), 40 * math.cos(a)), (-a, 0, 0)
     rm.lights()
     n = int(opt('--samples', 96))
-    save('room', take('room', 1600, 900, n, 'mill0'))
-    x0, y0, x1, y1 = rm.MILL
-    aim(*rm.MILL)
-    save('mill', np.hstack([take('room', x1 - x0, y1 - y0, n, m) for m in mill]))
+    if ONLY != 'walls':
+        save('room', take('room', 1600, 900, n, 'mill0'))
+        x0, y0, x1, y1 = rm.MILL
+        aim(*rm.MILL)
+        save('mill', np.hstack([take('room', x1 - x0, y1 - y0, n, m) for m in mill]))
+    if ONLY != 'room':  # dim and out of the way, so a smaller size will do. One picture for each side of the stage: a single one would be mostly empty, and slow to unpack
+        x0, y0, x1, y1 = rm.WIDE
+        aim(*rm.WIDE)
+        k *= .625
+        im = take('walls', x1 - x0, y1 - y0, n, 'room', 'mill0')
+        im[..., :3] = im[..., :3] * im[..., 3:] + np.array([22, 32, 31]) / 255 * (1 - im[..., 3:])  # the dark of the page between the plates
+        im[..., 3] = 1
+        for name, (a, b, c, d) in {'left': (x0, y0, 0, y1), 'right': (1600, y0, x1, y1), 'above': (0, y0, 1600, 0), 'below': (0, 900, 1600, y1)}.items():
+            save(name, im[round((b - y0) * k):round((d - y0) * k), round((a - x0) * k):round((c - x0) * k)].copy())
 
 
 def rat():

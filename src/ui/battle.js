@@ -9,6 +9,7 @@ import { outline, pulse, wires } from './links.js';
 import { spark, strike } from './arcs.js';
 import { sfx } from './sound.js';
 import { playMusic, stopMusic } from './music.js';
+import { RISE, partner, place, rise } from './floats.js';
 
 const SPOT = [{ x: 568, y: 590 }, { x: 1032, y: 590 }], SIZE = 460; // pilot centres and drawn size
 const BOARD = { cell: 48, x: [24, 1144], y: 142 };
@@ -192,20 +193,20 @@ export class Battle {
     switch (e.k) {
       case 'swing': pop(); this.swing(e); sfx(e.melee ? 'melee' : 'ranged'); break;
       case 'hurt':
-        if (e.n > 0) this.float(p, String(e.n), e.crit ? HUE.crit : HUE[e.tag] || HUE.hurt, e.crit ? 58 : 30 + Math.min(18, e.n));
-        if (e.soak > 0) this.float(this.stopSpot(e, { x: p.x + (e.side ? 74 : -74), y: p.y + 10 }), String(e.soak), e.block ? '#e4f3f7' : HUE.soak, e.block ? 36 : 26, 'armor');
+        if (e.n > 0) this.float(p, String(e.n), e.crit ? HUE.crit : HUE[e.tag] || HUE.hurt, e.crit ? 58 : 30 + Math.min(18, e.n), null, .9, !e.crit && HUE[e.tag] ? `${e.tag} ${e.side}` : null, e.n); // a hit stands alone
+        if (e.soak > 0) this.float(this.stopSpot(e, { x: p.x + (e.side ? 74 : -74), y: p.y + 10 }), String(e.soak), e.block ? '#e4f3f7' : HUE.soak, e.block ? 36 : 26, 'armor', .9, e.block ? null : `soak ${e.side}`, e.soak);
         if (e.crit) sfx('crit'); else if (e.soak > e.n) sfx('block');
         this.struck(e);
         break;
       case 'miss': this.float(this.spot(1 - e.side), 'miss', '#93a5a3', 28); sfx('miss'); break;
       case 'immune': this.float(p, 'untouched', '#d6baea', 28); break;
       case 'prevent': pop(); this.float(this.stopSpot(e, { x: p.x, y: p.y - 60 }), `${e.block ? 'blocked' : 'stopped'} ${e.n}`, e.block ? '#e4f3f7' : HUE.soak, e.block ? 34 : 26); sfx('block'); break;
-      case 'heal': this.float({ x: p.x + (e.side ? 60 : -60), y: p.y - 60 }, `+${e.n}`, HUE.heal, 30); if (src) sfx('heal'); break;
-      case 'armor': pop(); if (src) this.float(src, `+${e.n}`, '#eef0e4', 24, 'armor'); break;
-      case 'stack': if (src && e.n) this.float(src, `${e.n > 0 ? '+' : ''}${e.n}`, e.n > 0 ? '#fff0a8' : '#93a5a3', 24, e.s); break;
+      case 'heal': this.float({ x: p.x + (e.side ? 60 : -60), y: p.y - 60 }, `+${e.n}`, HUE.heal, 30, null, .9, `heal ${e.side}`, e.n); if (src) sfx('heal'); break;
+      case 'armor': pop(); if (src) this.float(src, `+${e.n}`, '#eef0e4', 24, 'armor', .9, `armor ${e.side}`, e.n); break;
+      case 'stack': if (src && e.n) this.float(src, `${e.n > 0 ? '+' : ''}${e.n}`, e.n > 0 ? '#fff0a8' : '#93a5a3', 24, e.s, .9, `${e.s} ${e.side} ${e.n > 0}`, Math.abs(e.n)); break;
       case 'reflect': if (src) pop(); this.float({ x: p.x, y: p.y - 60 }, `sent back ${e.n}`, '#d6baea', 26, e.s); break;
       case 'kept': case 'denied': case 'stuck': this.float({ x: p.x, y: p.y - 60 }, { kept: 'protected', denied: 'denied', stuck: 'stuck' }[e.k], '#93a5a3', 24, e.s); break;
-      case 'charge': if (src) this.float(src, `+${e.n}`, '#ffcb5c', 24, 'charge'); break;
+      case 'charge': if (src) this.float(src, `+${e.n}`, '#ffcb5c', 24, 'charge', .9, `charge ${e.side}`, e.n); break;
       case 'empty': if (src) { this.float(src, 'no charge', '#f0774a', 22, 'charge'); src.el.animate?.([{ filter: 'grayscale(1)' }, { filter: 'none' }], 400); } break;
       case 'act': pop(); break;
       case 'arc': this.spark(e); break;
@@ -256,15 +257,18 @@ export class Battle {
     const d = i ? -90 : 90;
     this.pilots[i].el.animate([{ transform: 'none' }, { transform: `translateX(${-d * .2}px)`, offset: .25 }, { transform: `translateX(${d}px)`, offset: .5 }, { transform: 'none' }], { duration: 380 / Math.min(2, this.speed) });
   }
-  float(p, text, color, size, ic = null, life = .9) {
+  /** Lets a number or a word rise from p. kind: small gains of one kind that come up together are added up instead of piling up; `n` is what they add. */
+  float(p, text, color, size, ic = null, life = .9, kind = null, n = 0) {
+    const same = kind && partner(this.floats, kind, p);
+    if (same) { same.n += n; same.text = same.text.replace(/\d+(\.\d+)?/, +same.n.toFixed(1)); same.wide = this.widthOf(same); same.fresh = same.t; return; }
     if (this.floats.length > 46) this.floats.shift();
-    const wide = (text.length * .5 + (ic ? 1 : 0)) * size, out = p.x < this.size.w / 2 ? -1 : 1;
-    let x = p.x + (Math.random() - .5) * 44, y = p.y - 40 + (Math.random() - .5) * 24;
-    // numbers that come up together step aside and down, so that a 5 and a 7 don't read as 57
-    for (const f of this.floats) if (f.t < .2 && Math.abs(f.y - y) < (f.size + size) * .4 && Math.abs(f.x - x) < (f.wide + wide) / 2 + 12) { x = f.x + out * ((f.wide + wide) / 2 + 14); y = f.y + size * .55; }
-    x = Math.max(wide / 2 + 24, Math.min(this.size.w - wide / 2 - 24, x)); // the racks are at the edge of the window, what rises from them stays inside
-    this.floats.push({ x, y, wide, text, color, size, ic, t: 0, life });
+    const one = { x: p.x + (Math.random() - .5) * 30, y: p.y - 40 + (Math.random() - .5) * 16, from: { x: p.x, y: p.y }, text, color, size, ic, kind, n, t: 0, fresh: 0, life };
+    one.wide = this.widthOf(one);
+    // the racks are at the edge of the window, and the bars at the top: what rises stays between them
+    this.floats.push(Object.assign(one, place(this.floats, one, { left: 24, right: this.size.w - 24, top: 150 + RISE, bottom: this.size.h - 24 })));
   }
+  /** With its icon on the left, and as much room on the right, because the text is centred. */
+  widthOf(f) { this.g.font = this.font(f.size); return this.g.measureText(f.text).width + (f.ic ? 56 : 0); }
   spray(p, color, n) {
     if (this.app.settings.still) return;
     for (let i = 0; i < n; i++) this.bits.push({ x: p.x, y: p.y - 10, vx: (Math.random() - .5) * 460, vy: -Math.random() * 380, t: 0, color, s: 4 + Math.floor(Math.random() * 2) * 4 });
@@ -288,9 +292,9 @@ export class Battle {
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     this.floats = this.floats.filter(f => (f.t += dt) < f.life);
     for (const f of this.floats) {
-      const k = f.t / f.life, y = f.y - 54 * (1 - (1 - k) ** 2);
+      const k = f.t / f.life, y = f.y - rise(k);
       g.globalAlpha = k > .7 ? (1 - k) / .3 : 1;
-      g.font = this.font(f.size * (k < .1 ? 1.25 : 1));
+      g.font = this.font(f.size * (f.t - f.fresh < .09 ? 1.25 : 1));
       g.lineWidth = 7; g.strokeStyle = '#101a1d'; g.strokeText(f.text, f.x, y);
       g.fillStyle = f.color; g.fillText(f.text, f.x, y);
       if (f.ic) {

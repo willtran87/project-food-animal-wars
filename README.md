@@ -126,6 +126,8 @@ The shop is paper too, but only what the shop shows you: signs, price tags, clip
 
 After a battle a paper report lies over the arena: a photo of the two pilots, your ration card with the new medal or the burnt core, both loadouts side by side, and what every item did. `src/ui/report.js` fills it, `src/ui/loadouts.js` lays out the two packs, and `src/ui/soloist.js` draws a single pilot for it and for the end screen. The battle itself stays grim.
 
+The stage is 1600 by 900 and as large as fits. What a wider or taller window sees beside it belongs to the same place: the theatre goes on with a curtain on each side, more valance and more of its box (`wings()` and `pelmet()` in `src/ui/theatre.js`), and the shop with its own walls (`sides()` in `tools/blender/mech/room.py`). `fit()` in `src/ui/dom.js` tells the style sheets how much of the window is left, as `--ox` and `--oy`; whatever has to cover everything, like the shade behind a window, reaches out to `--over`.
+
 While something loads, a closed curtain hangs in front of it. Its lamps light up as the pictures arrive, and a pilot looks out from behind it. The first one is written out in `index.html`, so that it is there before any code; `src/ui/curtain.js` moves it and makes the later ones, and `curtain.css` holds the look. It hangs exactly where the curtain of the storybook hangs, so change both together. The looks that only opponents have load after the title is up (`loadFoes` in `art.js`), and on the very first start the book loads before the title.
 
 Paper screens change behind the same curtain: it falls in front of everything, the next screen is put up behind it, and it opens again (`behind()` in `src/main.js`). From the title into the shop the chosen pilot hops across in front of it to its card foot, and on the way back it hops home (`src/ui/walk.js`). It waits on the ground in the middle, because the browser can stand still for a moment while it paints the shop. Two things keep that moment short: `primer()` in `room.js` has the shop's filters drawn once behind the very first curtain, and the arena is prepared while the title is on (`rehearse()`), not while the shop is put up. `src/mech/gate.js` lets that work pause while a screen changes: call `hold()` before a change and the function it returns afterwards.
@@ -267,6 +269,7 @@ To redo the shop room (about a minute; add `--scale 1 --samples 24` for a quick 
 
 ```
 blender -b --factory-startup -P tools/blender/mech/pack_art.py -- room
+blender -b --factory-startup -P tools/blender/mech/pack_art.py -- room --only walls
 blender -b --factory-startup -P tools/blender/mech/pack_art.py -- rat
 ```
 

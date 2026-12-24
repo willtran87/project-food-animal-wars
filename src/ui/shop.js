@@ -1,11 +1,11 @@
 // Small paper things of the shop that tell how the run goes: a string of flags, one for each win, and the stamp of the last battle.
-import { h } from './dom.js';
+import { h, stage } from './dom.js';
 
 // ---- every picture that only the style sheet uses. A missing one leaves a gap
 const PICTURES = ['backdrops/shop', 'backdrops/shop-mill', ...['awning', 'sign', 'restock', 'tag', 'half', 'salvage', 'sheet', 'memo', 'leaf', 'pennants', 'stub', 'ham', 'garlic', 'chilli', 'bubble', 'moods', 'wins', 'won', 'butterfly', 'sold', 'plaster', 'merge', 'merge-pin'].map(n => `title/${n}`)];
 let pictures;
 /** Downloads them while the title is on. */
-export const fetchShop = () => pictures ??= PICTURES.map(n => Object.assign(new Image(), { src: `assets/${n}.webp` }));
+export const fetchShop = () => pictures ??= [...PICTURES, ...stage().matches('.snug') ? [] : ['left', 'right', 'above', 'below'].map(n => `backdrops/shop-${n}`)].map(n => Object.assign(new Image(), { src: `assets/${n}.webp` }));
 /** Unpacks them just before the shop is shown: the big ones take a sixth of a second, which would be seen. Nobody waits longer than a second for it. */
 export const unpackShop = () => Promise.race([Promise.all(fetchShop().map(el => el.decode().catch(() => {}))), new Promise(done => setTimeout(done, 1000))]);
 

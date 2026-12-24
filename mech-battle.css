@@ -1,7 +1,6 @@
 /* The battle screen over the live 3D arena. Loaded after styles.css. The body has the class `fighting` while the arena is on screen. */
 .fighting { --panel: #11171cd9; --line: #4a545c; --glow: #e08a1e; }
 .fighting > canvas { position: fixed; inset: 0; display: block; }
-.fighting #stage { overflow: visible; }
 .fighting p#boot, .waiting { font: 600 24px "Barlow Semi Condensed"; }
 .waiting { display: grid; place-content: center; background: #0b1014; box-shadow: 0 0 0 100vmax #0b1014; }
 .battle.mech { background: none; image-rendering: auto; }

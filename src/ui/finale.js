@@ -8,7 +8,7 @@ import { itemImg, socketSpot, tiled } from './art.js';
 import { rationCard } from './bench.js';
 import { wires } from './links.js';
 import { sfx } from './sound.js';
-import { Show, canvas, layer } from './theatre.js';
+import { Show, canvas, layer, wings } from './theatre.js';
 import { Soloist } from './soloist.js';
 
 const CELL = 42, MIDDLE = 800; // the pilot stands between the two boards
@@ -78,11 +78,11 @@ export class Finale extends Show {
     const go = (name, note, act) => h(`button.cut-ticket${more ? '' : '.alone'}`, { onclick: () => { sfx('click'); act(); } }, h('b', name), h('span', note));
     const el = h(`div.screen.theatre.finale${lost ? '.lost' : ''}${still ? '.still' : '.opening'}`,
       ...lost ? halves : set, layer('floor'), sheets['drape-l'], sheets['drape-r'],
-      ...lost ? [h('i.p-night'), h('i.p-pool'), h('i.p-cone')] : [],
+      ...lost ? [wings(), h('i.p-night'), h('i.p-pool'), h('i.p-cone')] : [],
       ...this.bits.map(b => b.el), ...boards,
       h('h1', { 'aria-label': text }, ...this.letters),
       pilot.el, ...this.toss.map(f => f.el),
-      ...lost ? [] : halves, sheets.valance, this.lamps,
+      ...lost ? [] : [...halves, wings()], this.pelmet(), sheets.valance, this.lamps,
       h('div.playbill', h('div', h('h2', CLASSES[run.cls].name), h('p', words)), rounds(run)),
       h('div.tickets',
         more ? go('Stay on', 'One spare core is issued again', () => { R.survive(run); app.next(); }) : go('Re-enroll', 'Pick a pilot', () => app.home(true)),

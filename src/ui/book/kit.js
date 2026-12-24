@@ -16,7 +16,7 @@ export const pageAt = b => Math.max(1, S.findLastIndex((_, n) => n && b >= (n ==
 export const CABLE = S[3] + 16, PLUG = S[3] + 32, TOAST = S[3] + 36, DING = S[3] + 46, GLOW = S[3] + 49, BULBS = S[3] + 64, FULL = S[3] + 80;
 // page 7: the bulbs go out again, from both ends, the last one in the middle. A moment of darkness, and the curtain falls, slowly; it opens on the title
 export const FALL = 18, SHUT = END - FALL - 4, DYING = S[7] + 30, LAST = SHUT - 14;
-export const BULB = 33, lights = i => BULBS + Math.round(Math.min(i, 32 - i) * (FULL - BULBS) / 16), dies = i => i === 16 ? LAST : DYING + Math.round(Math.min(i, 32 - i) * (LAST - 9 - DYING) / 15);
+export const BULB = 33, inward = i => Math.max(0, Math.min(i, 32 - i)), lights = i => BULBS + Math.round(inward(i) * (FULL - BULBS) / 16), dies = i => i === 16 ? LAST : DYING + Math.round(inward(i) * (LAST - 9 - DYING) / 15); // a wide window has more of them, before 0 and after 32
 export const BANG = S[6] + 60; // the machine on page 6 salutes
 
 export const TEXT = [ // page, beats after it stands up, what the book says

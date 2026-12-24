@@ -2,7 +2,7 @@
    It is only loaded when the book is shown, after all other sheets, so everything here stays inside .book. */
 @font-face { font-family: "Scissor"; src: url(assets/fonts/scissor.woff2) format("woff2"); }
 
-.book { position: absolute; inset: 0; overflow: hidden; background: #1b3133; color: #2b1d16; cursor: pointer; }
+.book { position: absolute; inset: 0; background: #1b3133; color: #2b1d16; cursor: pointer; }
 .book.leaving { z-index: 9; }
 .book .cut { position: absolute; display: block; max-width: none; pointer-events: none; background-repeat: no-repeat; }
 .book .all { position: absolute; inset: 0; pointer-events: none; }
@@ -39,8 +39,8 @@
 .book .telling.long { font-size: 38px; }
 .book .telling span { display: inline-block; opacity: 0; }
 
-.book .gloom { position: absolute; inset: 0; background: #0d1a22; mix-blend-mode: multiply; opacity: 0; pointer-events: none; }
-.book .blaze { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(1250px 420px at 800px -30px, #ffb53a4d, #ffb53a00 75%); mix-blend-mode: soft-light; }
+.book .gloom { position: absolute; inset: var(--over); background: #0d1a22; mix-blend-mode: multiply; opacity: 0; pointer-events: none; }
+.book .blaze { position: absolute; inset: 0 -600px; pointer-events: none; opacity: 0; background: radial-gradient(1250px 420px at 50% -30px, #ffb53a4d, #ffb53a00 75%); mix-blend-mode: soft-light; }
 .book .lampion { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; }
 .book .lampion.on::before { content: ""; position: absolute; inset: -16px; border-radius: 50%; background: radial-gradient(closest-side, #ffd867d9 20%, #ffb93a5c 50%, #ffb93a00); mix-blend-mode: screen; }
 

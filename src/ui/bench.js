@@ -55,7 +55,7 @@ export class Bench {
     this.room = new Room(() => app.settings.still);
     this.room.bite = it => { this.react('wince', .55); if (isAlive(it.id)) this.crowd('hop', 40); };
     this.body = h('div.desk');
-    this.el = h('div.screen.bench', this.room.el, this.body, this.room.front);
+    this.el = h('div.screen.bench', h('i.walls'), this.room.el, this.body, this.room.front);
     this.hand = new Map(); this.flights = new Map(); this.stocked = new WeakSet(); this.shelf = []; // for travel() and restock()
     this.cash = this.run.scrap; this.cashFrom = 0; this.egg = 3; this.muse = 12;
     this.down = this.down.bind(this); this.move = this.move.bind(this); this.up = this.up.bind(this);

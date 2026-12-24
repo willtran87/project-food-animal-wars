@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#16201f">
-  <title>Harvest Friends: The Food Wars</title>
+  <title>Harvest Friends: Food Wars</title>
   <link rel="icon" href="assets/items/skillet.png">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/scissor.woff2">
   <link rel="preload" as="image" href="assets/title/panel.webp">
@@ -18,7 +18,7 @@
 </head>
 <body>
   <main id="stage"><div id="boot" class="curtain"><i class="c-floor"></i><i class="c-half right"></i><i class="c-pilot"></i><i class="c-half"></i><i class="c-gloom"></i><i class="c-fringe"></i><div class="c-sign"><p role="status">Setting the stage</p></div></div></main>
-  <script>/* fit() of src/ui/dom.js, before any of the game's code is here */ { const k = Math.min(innerWidth / 1600, innerHeight / 900); document.getElementById('stage').style.cssText = `transform:scale(${k});left:${(innerWidth - 1600 * k) / 2}px;top:${(innerHeight - 900 * k) / 2}px`; }</script>
+  <script>/* fit() of src/ui/dom.js, before any of the game's code is here */ { const k = Math.min(innerWidth / 1600, innerHeight / 900), x = (innerWidth / k - 1600) / 2, y = (innerHeight / k - 900) / 2; document.getElementById('stage').style.cssText = `transform:scale(${k});left:${x * k}px;top:${y * k}px;--ox:${x}px;--oy:${y}px`; }</script>
   <noscript>This game needs JavaScript.</noscript>
   <script type="module" src="src/main.js"></script>
 </body>

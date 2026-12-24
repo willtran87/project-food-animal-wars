@@ -276,3 +276,83 @@ def room():
     random.seed(11)
     for f in (wall, bench, hatch, decor, crate, grinder, papers, pad):
         f()
+
+
+WIDE = (-800, -150, 2400, 1050)  # the pixels of the walls picture: a window of 32:9 or 4:3 around the stage
+
+
+def tins(x0, x1, y, z, seed):
+    """A row of stores on a shelf whose top is at y."""
+    rnd = random.Random(seed)
+    x = x0 + 26
+    while x < x1 - 22:
+        r, h = rnd.uniform(15, 23), rnd.uniform(38, 74)
+        a, b = P(x, y - 2 - h / 2, z)
+        cyl(a, b, z, r / 100, h / 100, rnd.choice(('gun', 'steel', 'tealD', 'rust', 'dark')), axis='y', bevel=.02, seg=28)
+        cyl(a, b + h / 200, z, r / 100 * .92, .05, 'brass' if rnd.random() < .4 else 'steel', axis='y', bevel=.01, seg=28)
+        x += r * 2 + rnd.uniform(4, 26)
+
+
+def sides():
+    """What a window sees that is wider or taller than the stage: the same walls and floor go on, with stores along them. Dim and quiet,
+    because the game is in the middle. It joins room(), which has to be there too."""
+    for i in range(-4, 11):
+        for j in range(-1, 4):
+            if 0 <= i < 7 and j >= 0:
+                continue  # wall() has these
+            x0, y0 = -30 + i * 240, -40 + j * 228
+            rect(x0 + 2, y0 + 2, x0 + 238, y0 + 226, 0, .12, 'tealD' if j < 3 else 'dark', .02)
+            rivets(at_px([(x0 + dx, y0 + dy) for dx in (16, 120, 224) for dy in (16, 212)], .01), .01, .035, 'steel')
+    for a, b in ((-990, -20), (1620, 2610)):
+        rect(a, 818, b, 846, .16, .16, 'rust', .02)
+    y = P(0, 846, .16)[1]
+    for i in range(-6, 15):  # floor plates, and in front of the stage as well
+        a, b, near = (-20 + i * 185 - 800) / 100, (-20 + (i + 1) * 185 - 800) / 100, 4.4 if 0 <= i < 9 else 0
+        box((a + b) / 2, y - .06, (near + 13) / 2, b - a - .03, .12, 13 - near, 'dark' if i % 2 else 'gun', bevel=.012)
+        for k in range(13):
+            for q in (-.5, 0, .5):
+                if k + .6 > near:
+                    box((a + b) / 2 + q, y + .006, k + .6, .24, .012, .05, 'steel', bevel=0)
+    for x, r, m in ((684, .09, 'copper'), (712, .06, 'tealD'), (912, .1, 'copper')):  # those of decor() end where the stage does
+        line([(x, -190), (x, -8)], .14, r, m, smooth=False)
+    # on the left: pipes, then shelves with stores and a stack of crates
+    for x, r, m in ((-62, .09, 'copper'), (-92, .055, 'steel')):
+        line([(x, -190), (x, 846)], .14, r, m, smooth=False)
+        for v in (90, 330, 610):
+            cyl(*P(x, v, .14), .14, r * 1.35, .12, 'brass', axis='y', bevel=.02)
+    dial(*P(-62, 214, .3), .3, .17)
+    for k, v in enumerate((150, 320, 490)):
+        rect(-520, v, -170, v + 16, .8, .8, 'woodD', .02)
+        for x in (-486, -204):
+            rect(x - 7, v + 16, x + 7, v + 58, .5, .46, 'steel', .02)
+        tins(-520, -170, v, .5, 5 + k)
+    for x0, y0, x1, y1, z in ((-470, 700, -300, 850, 1.3), (-290, 716, -140, 850, 1.1), (-420, 566, -262, 698, 1.1), (-760, 640, -540, 850, .9)):
+        for i in range(3):
+            h = (y1 - y0) / 3
+            rect(x0, y0 + i * h, x1, y0 + (i + 1) * h - 3, z, .9, 'woodD', .02)
+        for x in (x0 + 9, x1 - 9):
+            rect(x - 9, y0 - 3, x + 9, y1, z + .05, .1, 'wood', .02)
+    # on the right: pipes, the door of the cold store and more shelves
+    for x, r, m in ((1658, .09, 'copper'), (1690, .055, 'tealD')):
+        line([(x, -190), (x, 846)], .14, r, m, smooth=False)
+        for v in (150, 420, 700):
+            cyl(*P(x, v, .14), .14, r * 1.35, .12, 'brass', axis='y', bevel=.02)
+    valve(*P(1658, 300, .3), .3, .2, 'red')
+    rect(1748, 236, 1992, 838, .34, .3, 'gun', .06)
+    rect(1766, 254, 1974, 836, .44, .2, 'steel', .08)
+    rect(1790, 284, 1950, 500, .48, .06, 'tealD', .04)
+    rect(1790, 540, 1950, 806, .48, .06, 'tealD', .04)
+    for v in (330, 740):
+        rect(1744, v, 1786, v + 34, .56, .14, 'brass', .03)
+    rect(1936, 508, 1986, 526, .7, .12, 'brass', .04)
+    for k, v in enumerate((190, 360, 530)):
+        rect(2050, v, 2360, v + 16, .8, .8, 'woodD', .02)
+        for x in (2084, 2326):
+            rect(x - 7, v + 16, x + 7, v + 58, .5, .46, 'steel', .02)
+        tins(2050, 2360, v, .5, 15 + k)
+    for x0, y0, x1, y1, z in ((2070, 690, 2250, 850, 1.2), (2262, 720, 2390, 850, 1.0)):
+        for i in range(3):
+            h = (y1 - y0) / 3
+            rect(x0, y0 + i * h, x1, y0 + (i + 1) * h - 3, z, .9, 'woodD', .02)
+        for x in (x0 + 9, x1 - 9):
+            rect(x - 9, y0 - 3, x + 9, y1, z + .05, .1, 'wood', .02)

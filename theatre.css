@@ -1,7 +1,7 @@
 /* The paper theatre of the title screen and the end screen. The sheets come from tools/blender/paper_title.py, and stand at the places of its LAYERS. */
 @font-face { font-family: "Scissor"; src: url(assets/fonts/scissor.woff2) format("woff2"); }
 
-.theatre { overflow: hidden; background: #1b3133; color: #2b1d16; }
+.theatre { --floor: 600px; --leg: 740px; --top: -30px; background: #1b3133; color: #2b1d16; } /* the wings of curtain.css stand higher here */
 .theatre .sheet { position: absolute; display: block; max-width: none; pointer-events: none; }
 .theatre .scene { position: absolute; inset: 0; }
 .theatre .sheet { will-change: translate; }
@@ -28,7 +28,7 @@
 .p-gull::before { left: 54px; height: 520px; width: 2px; }
 .p-zeppelin::before { left: 83px; }
 .p-zeppelin::after { left: 209px; }
-.p-lamps { position: absolute; left: -100px; top: -18px; width: 1800px; height: 40px; pointer-events: none; background: radial-gradient(circle at 100px 20px, #fffbe0 8.5px, #ffd35f8c 9px 14px, #ffd35f33 14.5px 21px, #0000 21.5px) 0 0 / 150px 40px; }
+.p-lamps { position: absolute; left: -1000px; top: -18px; width: 3600px; height: 40px; pointer-events: none; background: radial-gradient(circle at 100px 20px, #fffbe0 8.5px, #ffd35f8c 9px 14px, #ffd35f33 14.5px 21px, #0000 21.5px) 0 0 / 150px 40px; }
 .p-drape-l, .p-drape-r { width: 300px; top: -30px; }
 .p-drape-l { left: -40px; }
 .p-drape-r { left: 1340px; }
@@ -129,7 +129,7 @@
 @keyframes slide { from { transform: translateY(190px); } }
 
 /* after the storybook, whose curtain fell in the dark: the light comes up slowly, and nothing bounces. title.js plays all of it at half speed */
-.p-dark { position: absolute; inset: 0; background: #000; visibility: hidden; }
+.p-dark { position: absolute; inset: var(--over); background: #000; visibility: hidden; }
 .opening .p-dark { animation: dark 1.8s .1s ease-in-out both; } /* until it is light, no click reaches the pilots behind the curtain */
 @keyframes dark { from { opacity: .55; visibility: visible; } to { opacity: 0; visibility: hidden; } } /* as dark as the last picture of the book */
 .theatre.opening.gently .p-panel { transform-origin: 0 0; animation-name: gather; animation-timing-function: cubic-bezier(.5, 0, .3, 1); }
@@ -177,10 +177,11 @@
 
 /* a lost run: the curtain is down and one lamp is left */
 .finale.lost .p-panel { display: block; top: -30px; width: 860px; height: 660px; filter: brightness(.42) saturate(.8); }
+.finale.lost { --leg: 660px; --dim: brightness(.42) saturate(.8); }
 .finale.lost .p-panel.left { left: -10px; }
 .finale.lost .p-panel.right { left: 750px; scale: -1 1; }
 .finale.lost.opening .p-panel { animation: none; }
-.p-night { position: absolute; inset: 0; background: radial-gradient(370px 320px at 800px 560px, #0f1a1d00 40%, #0f1a1dbf 100%); }
+.p-night { position: absolute; inset: var(--over); background: radial-gradient(370px 320px at 50% calc(50% + 110px), #0f1a1d00 40%, #0f1a1dbf 100%); }
 .p-cone { position: absolute; inset: 0; clip-path: polygon(752px 0, 848px 0, 1072px 652px, 528px 652px); background: linear-gradient(#fff0bd52, #fff0bd1c 70%, #fff0bd14); }
 .p-pool { position: absolute; left: 528px; top: 618px; width: 544px; height: 64px; border-radius: 50%; background: #ffe9a83d; }
 .opening .p-cone, .opening .p-pool { animation: lamp .5s .3s steps(1) backwards; }

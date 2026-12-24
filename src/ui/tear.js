@@ -1,6 +1,6 @@
 // The shop is paper, the battle is not. "Fight" tears the shop in two and the battle is behind it; afterwards the halves are taped
 // together again. Both halves are still copies of the shop, moved by the browser alone, so they run on while the mechs are set up.
-import { h, stage } from './dom.js';
+import { h, margin, stage } from './dom.js';
 import { sfx } from './sound.js';
 
 const HIGH = 900, BEAT = 62, OPEN = 11, SHUT = 8;
@@ -11,22 +11,24 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 function line() {
   const pts = [], lean = rnd(-70, 70), at = 800 + rnd(-25, 25);
   let off = 0;
-  for (let y = -20; y < HIGH + 30; y += rnd(13, 30)) { off = off * .8 + rnd(-12, 12); pts.push([at + lean * (y / HIGH - .5) + off, y]); }
+  const { y: more } = margin(); // the window can be taller than the stage
+  for (let y = -20 - more; y < HIGH + 30 + more; y += rnd(13, 30)) { off = off * .8 + rnd(-12, 12); pts.push([at + lean * (y / HIGH - .5) + off, y]); }
   return pts;
 }
-const cut = (pts, way) => `polygon(${[[800 + way * 1000, -20], ...pts, [800 + way * 1000, HIGH + 30]].map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(',')})`;
+/** Everything on one side of that line, out to the edge of the window. dx, dy: how far the corner of what is cut lies outside the stage. */
+const cut = (pts, way, dx = 0, dy = 0) => { const far = 800 + way * (1000 + margin().x), ends = [pts[0][1], pts.at(-1)[1]]; return `polygon(${[[far, ends[0]], ...pts, [far, ends[1]]].map(([x, y]) => `${(x + dx).toFixed(1)}px ${(y + dy).toFixed(1)}px`).join(',')})`; };
 
 /** One half, way -1 on the left and 1 on the right, with the pale inside of the paper along its edge. */
 function half(el, pts, way) {
-  const copy = el.cloneNode(true), from = el.querySelectorAll('canvas');
+  const copy = el.cloneNode(true), from = el.querySelectorAll('canvas'), { x: dx, y: dy } = margin();
   copy.classList.remove('arrive');
   copy.querySelectorAll('canvas').forEach((c, i) => { if (c.width && c.height) c.getContext('2d').drawImage(from[i], 0, 0); });
-  return h('div.half', h('i.fibre', { style: `clip-path:${cut(pts.map(([x, y]) => [x - way * rnd(3, 13), y]), way)}` }), h('div.side', { style: `clip-path:${cut(pts, way)}` }, copy));
+  return h('div.half', h('i.fibre', { style: `clip-path:${cut(pts.map(([x, y]) => [x - way * rnd(3, 13), y]), way, dx, dy)}` }), h('div.side', { style: `clip-path:${cut(pts, way)}` }, copy));
 }
 /** How a half lies at p: 0 in its place, then torn from the top, then gone. */
 function pose(way, p) {
   const rip = Math.min(1, p / .5), go = Math.max(0, (p - .42) / .58) ** 1.7;
-  return { transform: `translate(${(way * 1150 * go).toFixed(1)}px, ${(150 * go).toFixed(1)}px) rotate(${(way * (.9 + 4.6 * rip ** 1.5 + 12 * go)).toFixed(2)}deg)`, easing: 'steps(1)' };
+  return { transform: `translate(${(way * (1150 + margin().x) * go).toFixed(1)}px, ${(150 * go).toFixed(1)}px) rotate(${(way * (.9 + 4.6 * rip ** 1.5 + 12 * go)).toFixed(2)}deg)`, easing: 'steps(1)' };
 }
 const film = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
 

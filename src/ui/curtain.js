@@ -1,6 +1,6 @@
 // The closed curtain in front of anything that takes a while: a sign, a row of lamps that light up one by one as things arrive, and a pilot
 // who can't wait. index.html holds the first one, so that it is there before any code; every other one is a copy of it.
-import { h, stage, settled } from './dom.js';
+import { h, margin, stage, settled } from './dom.js';
 import { Puppet } from './theatre.js';
 import { sfx } from './sound.js';
 
@@ -34,7 +34,8 @@ export class Curtain {
     this.el.classList.toggle('chase', chase); // nobody knows how long it takes: the lamps run along the row
     this.sign = this.el.querySelector('p');
     if (words) this.sign.textContent = words;
-    this.lamps = Array.from({ length: LAMPS }, (_, i) => h('i.c-lamp', { style: `left:${i * 50}px` }));
+    const more = Math.ceil(margin().x / 50); // the row goes on to the edges of the window
+    this.lamps = Array.from({ length: LAMPS + 2 * more }, (_, i) => h('i.c-lamp', { style: `left:${(i - more) * 50}px` }));
     this.el.append(...this.lamps);
     if (falls) hush();
     if (!el) stage().append(this.el);
@@ -45,7 +46,7 @@ export class Curtain {
   /** Waits for a list of promises. Each one that is kept lights its share of the lamps. */
   watch(list) {
     this.all += list.length;
-    for (const p of list) Promise.resolve(p).then(() => { this.done++; const lit = LAMPS * this.done / this.all; this.lamps.forEach((el, i) => { if (i < lit) el.classList.add('on'); }); }, () => {});
+    for (const p of list) Promise.resolve(p).then(() => { this.done++; const lit = this.lamps.length * this.done / this.all; this.lamps.forEach((el, i) => { if (i < lit) el.classList.add('on'); }); }, () => {});
     return Promise.all(list);
   }
   /** Room for a sentence instead of a word or two. Returns the element to write it in. */
