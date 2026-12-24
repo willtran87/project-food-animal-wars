@@ -4,7 +4,7 @@
 import { h, margin, settled } from './dom.js';
 import { pelmet, wings } from './theatre.js';
 import { S, E, END, OPEN, FOLD, PAGES, BANG, BEAT, PLUG, CABLE, GLOW, BULBS, FULL, DYING, LAST, SHUT, FALL, BULB, TEXT, SIZE, OLD, Page, cable, cut, dies, flipped, frame, key, light, lights, net, pageAt, put, run, says, show } from './book/kit.js';
-import { FILL, FOUND, KNOT, WIRES, PLUGGED, SHOTS, night } from './book/pages.js';
+import { FILL, FOUND, KNOT, WIRES, PLUGGED, night } from './book/pages.js';
 import { CUES, Sounds, popping } from './book/sound.js';
 
 /** One of something for each bulb. The row goes on to the edges of the window. */
@@ -20,6 +20,13 @@ const BACKS = {
 
 /** The pictures that are seen while the book lies closed. */
 export const CLOSED = ['wall', 'drape-l', 'drape-r', 'floor', 'cover', 'rays', 'sun', 'clouds', 'land', 'page', 'ground', 'lip', 'front', 'valance', 'bulb', 'panel'];
+
+/** For each page the beats of the rehearsal: what is special about it, and how it stands up, folds down and turns. */
+const DRILL = [[S[1] - 11, S[1] + 18, S[1] + 22], [S[2] + 20, S[2] + 60, S[2] + 90], [S[3] + 33, S[3] + 37, S[3] + 65], [S[4] + 4, S[4] + 23, S[4] + 60], [S[5] + 19, S[5] + 33, FOUND + 1], [S[6] + 40, BANG + 1, S[6] + 78], [S[7] + 2, S[7] + 36, S[7] + 104]]
+  .map((own, i) => [...own, S[i + 1] + 1, S[i + 1] + 12, E[i + 1] - 12, E[i + 1] + 2, E[i + 1] + 10]);
+
+/** The largest pictures, and the beats at which they are fetched. */
+const LARGE = { [OPEN - 18]: 'gold', [OPEN - 12]: 'wise' };
 
 export class Storybook {
   /** still: no movement, one picture for each page. done: called when it is over; without it the book offers to be read again. */
@@ -42,6 +49,7 @@ export class Storybook {
     const job = f => this.jobs.push(f), every = (el, f) => { job(b => f(el, b)); return el; };
     this.pages = Array.from({ length: PAGES }, (_, i) => { const p = new Page(i + 1, this.still); FILL[i + 1](p); return p; });
     this.cues = [...CUES, ...popping(this.pages)];
+    this.sheets = this.pages.map((p, i) => [...new Map([...BACKS[i + 1](), ...[p.el, p.sign].flatMap(el => [...el.querySelectorAll('.cut')])].filter(el => el.style.backgroundImage).map(el => [el.style.backgroundImage, el])).values()]); // one of each picture on a page
 
     // dusk falls with page 3 and lifts as the bulbs come on; the nights of page 2; and the last evening
     const gloom = every(h('div.gloom'), (el, b) => put(el, { opacity: Math.max(night(b) * .34, b < E[6] ? key(b, [E[2] + FOLD, 0], [S[3] + 6, .5], [GLOW, .5], [BULBS, .34], [FULL, .1], [FULL + 2, 0]) : key(b, [E[6] + FOLD, 0], [S[7] + 4, .22], [DYING, .3], [LAST - 9, .66], [LAST - 1, .68], [LAST, .9])).toFixed(2) }));
@@ -59,7 +67,7 @@ export class Storybook {
       return every(line, (el, b) => show(el, b >= from && b < E[n]));
     });
 
-    this.el.append(cut('wall', -40, -30), cut('drape-l', -40, -30), cut('drape-r', 1340, -30), cut('floor', -40, 770), this.volumeOf(job),
+    this.el.append(cut('wall', -40, -30), this.nook = h('div.nook'), cut('drape-l', -40, -30), cut('drape-r', 1340, -30), cut('floor', -40, 770), this.volumeOf(job),
       ...this.pages.map(p => p.el), ...this.wires(job, every), ...this.pages.map(p => p.sign), ...lines, gloom, ...this.pages.map(p => p.glow),
       ...curtain, every(wings(), (el, b) => put(el, { filter: house(b) })), every(pelmet(), (el, b) => put(el, { filter: house(b) })), every(cut('valance', -40, -16), (el, b) => put(el, { filter: house(b) })), ...bulbs(), blaze);
   }
@@ -138,21 +146,35 @@ export class Storybook {
     sign.inert = true; sign.classList.add('up'); setTimeout(() => sign.remove(), 400); // it goes up as the curtain opens
   }
   /** Browsers allow no sound before a click, so somebody has to open the book. */
-  invite(turned) { this.clear(); this.draw(0); if (this.done) this.button('skip', 'Skip the story', () => this.finish()); this.hang('Open the book', () => this.open(), turned).focus({ preventScroll: true }); if (!this.still) this.rehearse(); }
-  /** The first time a browser draws a page it stops for up to half a second to prepare for it. So every page is drawn once behind a closed curtain, while the book waits to be opened. */
+  invite(turned) { this.clear(); this.draw(0); if (this.done) this.button('skip', 'Skip the story', () => this.finish()); this.hang('Open the book', () => this.open(), turned).focus({ preventScroll: true }); }
+  /** The first time a browser draws a kind of light, shade or fold, it stops to prepare for it, up to a quarter of a second for each. So all pages are drawn
+      a few times at once behind a closed curtain, before anybody can open the book. One small picture stands in for all of theirs: those come in read(). */
   async rehearse() {
-    const asked = this.asked = {};
-    await this.pictures;
-    await new Promise(done => setTimeout(done, 1200)); // the sign hangs still by then
-    if (this.asked !== asked) return; // opened or left in the meantime
-    const cover = this.cover = h('div.all.cover', cut('floor', -40, 770), flipped(cut('panel', 750, -30)), cut('panel', -10, -30), wings(), pelmet(), cut('valance', -40, -16), ...row(i => cut('bulb', i * 50 - 20, -4))), rest = () => new Promise(done => requestAnimationFrame(() => setTimeout(done, 30)));
-    this.el.append(cover);
-    for (const b of [0, OPEN + 4, ...[1, 2, 3, 4, 5, 6, 7].flatMap(n => [S[n], S[n] + 1, S[n] + 3, S[n] + 12, E[n] - 12, E[n] + 2, E[n] + 10]), FULL + 6, FOUND + 1, BANG + 1, S[7] + 6, SHOTS[0] + 1, SHUT + 4, 0]) {
+    if (this.still) return;
+    const cover = this.cover = h('div.all.cover', cut('floor', -40, 770), flipped(cut('panel', 750, -30)), cut('panel', -10, -30), wings(), pelmet(), cut('valance', -40, -16), ...row(i => cut('bulb', i * 50 - 20, -4))), rest = () => new Promise(done => requestAnimationFrame(() => setTimeout(done, 20)));
+    this.el.append(cover); this.el.classList.add('drill');
+    for (let i = 0; i < DRILL[0].length; i++) {
       await rest();
       if (this.cover !== cover) return; // somebody has opened the book
-      this.draw(b);
+      this.draw(DRILL[i % PAGES][i]); this.pages.forEach((p, n) => p.draw(DRILL[n][i]));
     }
-    await rest(); if (this.cover === cover) this.uncover();
+    await rest(); if (this.cover !== cover) return;
+    this.el.classList.remove('drill');
+    for (const b of [OPEN + 4, S[1] + 12]) { this.draw(b); await rest(); if (this.cover !== cover) return; } // the first page with its own pictures
+    this.uncover();
+  }
+  /** A large picture stops everything for up to a sixth of a second when it is shown for the first time, and again when it was not seen for half a minute.
+      So each is shown beforehand in a nook behind the valance, two dots of it. Those of the next page come one by one, a beat for each: the story moves in
+      steps of a beat, and nobody sees the stop between two of them. Those of page 1 and the largest come while the closed book lies there and nothing moves;
+      the largest stay. */
+  read(b) {
+    const n = b < S[1] ? 1 : pageAt(b) + 1, i = b - (n === 1 ? OPEN - 22 : S[n - 1] + 24), next = i >= 0 && this.sheets[n - 1]?.[i];
+    if (i === 0) this.nook.querySelectorAll('.cut:not(.stays)').forEach(el => el.remove());
+    for (const el of [next && next.cloneNode(), LARGE[b] && cut(LARGE[b])]) if (el) {
+      if (!next || el.style.backgroundImage !== next.style.backgroundImage) el.classList.add('stays');
+      el.style.cssText += ';left:0;top:0;transform:none;display:block;opacity:1;filter:none';
+      this.nook.append(el);
+    }
   }
   /** Opens the book, as soon as its pages are here. */
   open() {
@@ -163,7 +185,7 @@ export class Storybook {
     this.pictures.then(() => { if (this.asked === asked) this.play(); });
   }
   /** Takes the painted curtain away, and puts the book back as it lay: behind it may be any page. */
-  uncover() { if (!this.cover) return; this.cover.remove(); this.cover = null; this.draw(0); }
+  uncover() { if (!this.cover) return; this.cover.remove(); this.cover = null; this.el.classList.remove('drill'); this.draw(0); }
   /** One picture, and nothing moves. */
   show(b) { this.stop(); this.draw(b); }
 
@@ -181,7 +203,8 @@ export class Storybook {
       if (b !== last) {
         for (const [at, name, x] of this.cues) if (at > last && at <= b && b - at < 3) this.sound[name](x);
         this.sound.feed(b);
-        this.draw(Math.min(b, END)); last = b;
+        this.draw(Math.min(b, END));
+        while (last < b) this.read(++last);
       }
       if (b >= END) return this.end();
       this.raf = requestAnimationFrame(tick);

@@ -22,7 +22,7 @@ stage().append(book.el);
 await book.ready;
 if (q.has('beat')) book.show(Number(q.get('beat')));
 else if (q.has('from')) { book.show(Number(q.get('from'))); book.hang('Play from here', () => book.play(Number(q.get('from')))); }
-else book.invite();
+else book.rehearse().then(() => book.invite());
 </script>
 </body>
 </html>

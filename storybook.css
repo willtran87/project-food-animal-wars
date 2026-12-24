@@ -7,6 +7,8 @@
 .book .cut { position: absolute; display: block; max-width: none; pointer-events: none; background-repeat: no-repeat; }
 .book .all { position: absolute; inset: 0; pointer-events: none; }
 .book .cover { z-index: 4; }
+.book.drill :is(.pops, .volume) .cut { background-image: url(assets/title/valance.webp) !important; } /* the rehearsal behind it goes without the large pictures */
+.book .nook { position: absolute; left: 800px; top: 0; width: 2px; height: 2px; overflow: hidden; }
 
 /* ---- the book. Each half of it is a window of 800 px onto the same open spread */
 .book .volume { position: absolute; inset: 0; perspective: 2600px; perspective-origin: 800px 320px; }
@@ -30,7 +32,7 @@
 .book .lit { opacity: 0; }
 .book .back { position: absolute; inset: 0; background: url(assets/book/wall.webp) center / 1680px 860px; box-shadow: inset 0 0 0 9px #b98a55, inset 6px 10px 26px 6px #0d1a1a80; }
 .book .burnt { filter: saturate(.42) brightness(.72); }
-.book .halo { position: absolute; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, #ffe58a, transparent); mix-blend-mode: screen; opacity: 0; }
+.book .halo { position: absolute; pointer-events: none; background: radial-gradient(closest-side, #ffe58a, transparent); mix-blend-mode: screen; opacity: 0; }
 .book .cable { position: absolute; inset: 0; width: 1600px; height: 900px; overflow: visible; pointer-events: none; }
 .book .cable path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -42,7 +44,7 @@
 .book .gloom { position: absolute; inset: var(--over); background: #0d1a22; mix-blend-mode: multiply; opacity: 0; pointer-events: none; }
 .book .blaze { position: absolute; inset: 0 -600px; pointer-events: none; opacity: 0; background: radial-gradient(1250px 420px at 50% -30px, #ffb53a4d, #ffb53a00 75%); mix-blend-mode: soft-light; }
 .book .lampion { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; }
-.book .lampion.on::before { content: ""; position: absolute; inset: -16px; border-radius: 50%; background: radial-gradient(closest-side, #ffd867d9 20%, #ffb93a5c 50%, #ffb93a00); mix-blend-mode: screen; }
+.book .lampion.on::before { content: ""; position: absolute; inset: -16px; background: radial-gradient(closest-side, #ffd867d9 20%, #ffb93a5c 50%, #ffb93a00); mix-blend-mode: screen; }
 
 /* ---- slips to press */
 .book button { position: absolute; z-index: 5; border: 0; cursor: pointer; font: 26px/1 Scissor, sans-serif; letter-spacing: .02em; color: #2b1d16; background: #efdfb4; padding: 15px 28px 13px; box-shadow: 3px 5px 0 #0d1a1a66; clip-path: polygon(0 6%, 3% 0, 97% 3%, 100% 10%, 99% 95%, 95% 100%, 4% 97%, 1% 92%); }

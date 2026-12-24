@@ -23,6 +23,8 @@ export class Opening {
       stage().append(book.el); // still behind the other curtain, which hangs in the same place: nobody sees the browser stop to paint it
       await new Promise(done => setTimeout(done, 120)); // the stop comes a few frames later
       await settled(2500);
+      await book.rehearse();
+      if (this.gone) return;
       const turned = await this.wait?.turn();
       if (this.gone) return;
       book.invite(turned);
