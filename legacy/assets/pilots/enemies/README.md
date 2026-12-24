@@ -4,11 +4,11 @@ Five distinct food-animal pilots were generated with the built-in image generati
 
 | Enemy pilot | File | Original generated source |
 | --- | --- | --- |
-| Cinder Rat | `cinder-rat-v1.png` | `C:/Users/Will/.codex/generated_images/01a0f127-bee1-7c31-b948-28d0d4439616/exec-d2b7d09c-cbc6-4136-9f73-096a04694c93.png` |
-| Maki Pup | `maki-pup-v1.png` | `C:/Users/Will/.codex/generated_images/01a0f127-bee1-7c31-b948-28d0d4439616/exec-9cefb18d-942c-454b-b6fb-cbeea702ee7f.png` |
-| Butterback | `butterback-v1.png` | `C:/Users/Will/.codex/generated_images/01a0f127-bee1-7c31-b948-28d0d4439616/exec-7613db3f-9a7f-44cb-af72-f3260ddedf70.png` |
-| Bramble Bat | `bramble-bat-v1.png` | `C:/Users/Will/.codex/generated_images/01a0f127-bee1-7c31-b948-28d0d4439616/exec-4e35894a-d09e-458e-bb5c-5fc231e12778.png` |
-| Ration Hare | `ration-hare-v1.png` | `C:/Users/Will/.codex/generated_images/01a0f127-bee1-7c31-b948-28d0d4439616/exec-e2155948-ae9e-4a82-afdf-3c3dfeab2ca5.png` |
+| Cinder Rat | `cinder-rat-v1.png` | `exec-d2b7d09c-cbc6-4136-9f73-096a04694c93.png` |
+| Maki Pup | `maki-pup-v1.png` | `exec-9cefb18d-942c-454b-b6fb-cbeea702ee7f.png` |
+| Butterback | `butterback-v1.png` | `exec-7613db3f-9a7f-44cb-af72-f3260ddedf70.png` |
+| Bramble Bat | `bramble-bat-v1.png` | `exec-4e35894a-d09e-458e-bb5c-5fc231e12778.png` |
+| Ration Hare | `ration-hare-v1.png` | `exec-e2155948-ae9e-4a82-afdf-3c3dfeab2ca5.png` |
 
 ## Prompt set
 

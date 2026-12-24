@@ -1,7 +1,16 @@
 {
-  "name": "harvest-friends-the-food-wars",
+  "name": "harvest-friends-food-wars",
+  "description": "An inventory autobattler with food-animal war mechs, played in the browser.",
+  "homepage": "https://willtran87.github.io/project-food-animal-wars/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/willtran87/project-food-animal-wars.git"
+  },
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "python tools/serve.py",
     "test": "node --test \"tests/*.test.js\"",

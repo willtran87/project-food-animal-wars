@@ -4,3 +4,10 @@ Thumbs.db
 __pycache__/
 *.blend1
 *.stackdump
+*.log
+.playwright-mcp/
+node_modules/
+.env*
+.claude/settings.local.json
+.vscode/
+.idea/

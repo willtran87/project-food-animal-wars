@@ -28,7 +28,7 @@ These active images were created with the built-in image generation tool on 30 S
 
 - **Status:** Art-bible concept keyframe; mood and composition reference, not a runtime background or final character design.
 - **Created:** 30 September 2026 using the built-in image generation tool.
-- **Reference:** `C:\Users\Will\Projects\project-food-animals\assets\sprites\runtime\toast-tortoise-v3\toast-tortoise_toastlet_idle_SW_00.png` for Toast Tortoise's identity.
+- **Reference:** `project-food-animals/assets/sprites/runtime/toast-tortoise-v3/toast-tortoise_toastlet_idle_SW_00.png` for Toast Tortoise's identity.
 - **Saved project copy:** `docs/art/ash-canteen-key-visual-v1.png`.
 - **Review:** Strong contrast between a small living pilot and a large salvaged frame; useful ash, lamp, and damaged-material direction. The distant rival is generic and should be redesigned as Maki Pup Corsair. Pixel clusters need to be stricter for final gameplay assets.
 
@@ -39,7 +39,7 @@ These active images were created with the built-in image generation tool on 30 S
 ### `flooded-docks-biograft-v1.png`
 
 - **Status:** Earlier biology reference, superseded by v2 because the food animal looked too clean and separate from the graft.
-- **Reference:** `C:\Users\Will\Projects\project-food-animal-wars\assets\pilots\sushi-seal.png`.
+- **Reference:** `assets/pilots/sushi-seal.png`.
 - **Created:** 30 September 2026 using the built-in image generation tool.
 
 > Use case: stylized-concept. Asset type: second key visual reference for the Ark Pilots: Backpack Wars art bible, specifically the technology-biology-horror axis. Use the supplied Sushi Seal portrait as the exact identity reference for the small living food-animal pilot: oval rice-and-seal body, seaweed band, salmon stripe, gentle seal face. Show this pilot visibly inside the cracked glass cockpit of a Tidewalker support mech at the flooded Protein Docks after an apocalyptic war. The frame has a rounded pressure hull, long stabilizing limbs, exposed coolant reservoirs and pumps, and an unsettling but functional living repair organ grafted into one side: translucent membrane, scarred clamp, nutrient line, soft coral pulse, engineered tissue intertwined with machinery. The pilot remains intact and expressive, watching the graft with wary determination. Rusted processing cranes, submerged ration infrastructure, chemical fallout mist, cyan reflections, a few red warning lights, dark brackish water. High-resolution crisp pixel-art concept illustration, deliberate chunky pixel clusters, readable silhouette, dark gunmetal, oxidized teal, sterile cyan, restrained tissue coral and bone cream. Atmospheric post-apocalyptic biotech war horror, quiet unease, purposeful anatomy. Wide 16:10 composition with clear central subject, no readable text, no logo, no watermark, no photorealism, no smooth vector look, no gratuitous gore.

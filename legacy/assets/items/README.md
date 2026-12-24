@@ -16,7 +16,7 @@ Harvested scarred variants reuse the generated art of their base item and overla
 | Tidewalker Condenser | `cryo-tank-v1.png` | `exec-350afc93-8f75-4f61-9962-9de961bb3d83.png` |
 | Tidewalker Splicer | `siphon-probe-v1.png` | `exec-6a141f4d-614e-4d46-8397-9244a6988a12.png` |
 
-All source images were saved under `C:\Users\Will\.codex\generated_images\01a0f127-bee1-7c31-b948-28d0d4439616\` before being copied here.
+All source images were saved in the image tool's own folder before being copied here.
 
 ## Final prompt set
 

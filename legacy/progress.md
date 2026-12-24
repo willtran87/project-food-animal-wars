@@ -1,4 +1,4 @@
-Original prompt: can you start this project in this directory: C:\Users\Will\Projects\project-food-animal-wars
+Original prompt: can you start this project in this directory
 
 ## Native GIF chat retry — November 11, 2026
 

@@ -2,11 +2,17 @@
 
 An inventory autobattler. You buy salvaged gear, pack it into racks on a 9×7 bench, and your food-animal war frame fights on its own, as a live 3D mech carrying the weapons you packed. The rules follow Backpack Battles closely. The names, art, items and world are this game's own.
 
+**[Play it in the browser](https://willtran87.github.io/project-food-animal-wars/)**
+
 The war ended when nobody was left to feed, but the batteries never run out, so the training facility never shut off. It still runs its drills, restocks its hatch, stamps records and posts graduates to a front that no longer replies. Its voice stays cheerful and never admits that anything is wrong. On screen a round is a "drill"; the code still says `round`.
 
 ## Play
 
+The [public page](https://willtran87.github.io/project-food-animal-wars/) always has the latest version of `main`. To run it on your own computer:
+
 ```
+git clone --depth 1 https://github.com/willtran87/project-food-animal-wars.git
+cd project-food-animal-wars
 npm start
 ```
 
@@ -97,8 +103,12 @@ Opponents are not live players. They are 432 builds drafted by bots under the sa
 | `art/*.blend` | Blender models |
 | `src/mech/` | The live 3D battle |
 | `mech.html`, `mech-battle.html` | Test pages for the mechs |
+| `opening.html` | The opening on its own |
+| `assets/` | Everything the game loads: pictures, models, fonts |
+| `vendor/three/` | three.js and the Draco decoder |
+| `tests/` | Run with `npm test`; GitHub runs them after every push |
 | `tools/blender/` | Scripts that build the models and export the art |
-| `legacy/` | The previous version of the game, untouched |
+| `legacy/` | The previous version of the game, no longer developed |
 | `docs/item-parity.md` | The items that brought us to parity with Backpack Battles, and what each one stands in for |
 
 Tooltips are written from the same data the fight runs, so they cannot disagree with it.
@@ -173,7 +183,7 @@ A full item export takes about 5 minutes and the pilots about 3 on an RTX 3090.
 
 Rebuilding a `.blend` from the scripts discards changes made by hand in that file.
 
-Fonts are Jersey 10 and Barlow Semi Condensed, both under the SIL Open Font License. The licences are in `assets/fonts/`.
+Fonts are Jersey 10 and Barlow Semi Condensed, both under the SIL Open Font License. The licences are in `assets/fonts/`. three.js (MIT) and the Draco decoder (Apache 2.0) are in `vendor/three/` with theirs.
 
 ## 3D battles
 

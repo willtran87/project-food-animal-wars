@@ -1,0 +1,16 @@
+# Text is stored and checked out with plain line ends on every system.
+* text=auto eol=lf
+
+*.blend binary
+*.glb binary
+*.wasm binary
+*.woff2 binary
+*.ttf binary
+*.webp binary
+*.png binary
+*.jpg binary
+*.gif binary
+
+# Not counted among the languages of this repository.
+vendor/** linguist-vendored
+legacy/** linguist-vendored
