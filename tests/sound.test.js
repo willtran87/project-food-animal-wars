@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { ITEMS } from '../src/data/items.js';
-import { NAMED, heft, voice } from '../src/mech/voices.js';
+import { NAMED, deed, heft, voice } from '../src/mech/voices.js';
 
 const root = new URL('../src/', import.meta.url), read = f => readFileSync(new URL(f, root), 'utf8');
 const source = read('ui/sound.js'), table = name => [...source.match(new RegExp(`const ${name} = \\{([\\s\\S]*?)\\n\\};`))[1].matchAll(/^ {2}(\w+): /gm)].map(m => m[1]);
@@ -15,6 +15,11 @@ test('every weapon has a sound of its kind', () => {
   assert.deepEqual(NAMED.filter(id => !ITEMS[id]?.weapon), [], 'names in voices.js that are no weapons');
   assert.equal(new Set(NAMED).size, NAMED.length);
   assert.deepEqual([heft(.2), heft(4), heft(9)], [0, 1, 1]);
+});
+
+test('what is no weapon has a small sound of its kind', () => {
+  for (const d of Object.values(ITEMS)) assert.equal(d.weapon ? deed(d) : ARMS.includes(deed(d)), d.weapon ? null : true, d.id);
+  assert.deepEqual(['hardtack', 'thermos', 'whetstone', 'mother', 'plating'].map(id => deed(ITEMS[id])), ['munch', 'sip', 'whirr', 'peep', 'clank']);
 });
 
 test('every sound that the game asks for exists', () => {

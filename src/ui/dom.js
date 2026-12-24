@@ -155,7 +155,7 @@ export function modal(content, { close = true, wide = false } = {}) {
     if (!content.matches('.paper') || stage().classList.contains('calm')) return shut();
     removeEventListener('keydown', key);
     back.inert = true; back.classList.add('going');
-    setTimeout(shut, 170);
+    setTimeout(shut, 280);
   };
   const key = e => { if (e.key === 'Escape' && close) { e.stopPropagation(); leave(); } };
   const back = h('div.veil', { onpointerdown: e => { if (e.target === back && close) leave(); } },
@@ -164,7 +164,7 @@ export function modal(content, { close = true, wide = false } = {}) {
   hideTip();
   stage().append(back);
   back.querySelector('button:not(.x), .x')?.focus({ preventScroll: true });
-  return shut;
+  return Object.assign(shut, { leave });
 }
 
 export function toast(text, tone = '') {

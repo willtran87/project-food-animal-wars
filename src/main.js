@@ -19,7 +19,7 @@ import { Finale } from './ui/finale.js';
 import { tear } from './ui/tear.js';
 import { openManual } from './ui/panels.js';
 import { setVolume, sfx } from './ui/sound.js';
-import { setMusic } from './ui/music.js';
+import { setMusic, tuneUp } from './ui/music.js';
 
 const SAVE = 'ark-pilots.run', PREFS = 'ark-pilots.settings', AWARD = 'ark-pilots.award'; // from the game's first name: a new one would lose everybody's saved run
 const asked = new URLSearchParams(location.search);
@@ -51,20 +51,21 @@ const app = {
       this.title(MELT);
     }, { wait: curtain, shown: fetch }));
   },
-  /** The pilot who filled a ration card gets a service star on the next run. */
-  begin(cls, seed, pack, clear) {
+  /** The pilot who filled a ration card gets a service star on the next run. late: milliseconds until the stage is free. */
+  begin(cls, seed, pack, late) {
     const star = !!read(AWARD), first = !this.settings.seenManual;
     write(AWARD, null);
     this.run = R.newRun(cls, seed, pack, star); this.save();
     if (first) { this.settings.seenManual = true; this.saveSettings(); }
-    return this.enter(clear).then(() => { if (first) openManual(cls); });
+    return this.enter(late).then(() => { if (first) openManual(cls); });
   },
-  /** The curtain falls in front of everything, make() builds the next screen behind it, and it opens again. pilot: who hops across in front of it, as [who, from, to].
-      ready: what the next screen needs. clear: takes away what else lies on the old one. Resolves to whether the next screen is still there when all of this is over. */
-  async behind(make, { pilot, ready, clear } = {}) {
-    const old = this.screen, curtain = new Curtain('', { falls: true }), free = hold(), guest = pilot ? walk(...pilot) : null;
+  /** The curtain falls in front of everything, make() builds the next screen behind it, and it opens again. pilot(): who hops across in front of it, as [who, from, to].
+      ready: what the next screen needs. late: milliseconds until something else is out of the way. Resolves to whether the next screen is still there when all of this is over. */
+  async behind(make, { pilot, ready, late = 0 } = {}) {
+    const old = this.screen, curtain = new Curtain('', { falls: true, late }), free = hold();
+    if (late) await new Promise(done => setTimeout(done, late));
+    const guest = pilot ? walk(...pilot()) : null;
     await Promise.all([curtain.closed, ready, guest?.hop(2)]);
-    clear?.();
     if (this.screen !== old) { curtain.remove(); guest?.done(); free(); return false; }
     const next = make();
     this.go(next);
@@ -76,10 +77,11 @@ const app = {
     return this.screen === next;
   },
   /** Into the shop, from the title or from the end screen of a run that goes on. */
-  async enter(clear) {
-    const { screen, settings: { still }, run: { cls } } = this, from = !still && screen instanceof Title && screen.release(cls);
-    if (!from && (still || !(screen instanceof Finale))) { clear?.(); this.go(new Bench(this)); this.scout(); return; }
-    if (await this.behind(() => new Bench(this, 'arrive', !!from), { pilot: from && [cls, from, spot(from.box)], ready: unpackShop(), clear })) this.scout();
+  async enter(late) {
+    const { screen, settings: { still }, run: { cls } } = this, from = !still && screen instanceof Title;
+    this.undress();
+    if (!from && (still || !(screen instanceof Finale))) { this.go(new Bench(this)); this.scout(); return; }
+    if (await this.behind(() => new Bench(this, 'arrive', from), { pilot: from && (() => { const at = screen.release(cls); return [cls, at, spot(at.box)]; }), ready: unpackShop(), late })) this.scout();
   },
   /** Back to the title. From the shop the pilot hops home. drop: the run is over, and nothing of it is kept. */
   async home(drop) {
@@ -87,8 +89,23 @@ const app = {
     const title = () => { if (drop) write(SAVE, null); this.run = null; return new Title(this, read(SAVE), 0, shop && !still ? cls : null); };
     if (still) return this.go(title());
     if (shop) screen.release();
-    await this.behind(title, { pilot: shop && [cls, spot(outline(cls)), seat(cls)] });
+    await this.behind(title, { pilot: shop && (() => [cls, spot(outline(cls)), seat(cls)]) });
   },
+  /** Draws the shop once while the title is on, too faint to see and one piece after the other. The first time the graphics card has to get ready
+      for all of it, and behind the curtain everything would stand still for half a second. */
+  dress(cls) { return this.settings.still ? Promise.resolve() : this.dressed ??= this.tryOn(cls); },
+  async tryOn(cls) {
+    await unpackShop();
+    const { el, body } = new Bench({ settings: this.settings, run: R.newRun(cls, 1, 0) }).draft(), parts = [...el.children].flatMap(e => e === body ? [...e.children] : e);
+    if (!(this.screen instanceof Title)) return;
+    this.draft = el;
+    el.classList.add('draft'); el.inert = true; parts.forEach(e => { e.style.visibility = 'hidden'; });
+    stage().append(el);
+    for (const e of parts) { await settled(400); if (this.draft !== el) return; e.style.visibility = ''; }
+    await settled(400);
+    this.undress();
+  },
+  undress() { this.draft?.remove(); this.draft = null; },
   async resume(run) {
     this.run = run;
     const off = ['shop', 'fight', 'next'].includes(run.phase) ? R.unload(run) : [];
@@ -125,6 +142,7 @@ const app = {
     const run = this.run, result = battle.fight.over, phase = R.resolve(run, result);
     if (phase === 'won') write(AWARD, true);
     this.save();
+    if (phase !== 'next') tuneUp(phase === 'lost' ? 'musicbox' : 'encore');
     const title = result === 'draw' ? 'Both frames went down' : result === 0 ? 'Drill passed' : 'Drill failed';
     const sub = result === 'draw' ? 'A draw counts as a win.' : result === 0 ? `${battle.foe.call} is out after ${battle.fight.t.toFixed(1)}s.` : `${battle.foe.call} broke through after ${battle.fight.t.toFixed(1)}s. One core burned.`;
     const button = phase === 'next' ? ['Back to the bench', `Drill ${run.round + 1} is next`] : ['See how it ended'];

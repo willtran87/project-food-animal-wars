@@ -9,7 +9,7 @@ const LAMPS = 33, BEAT = 100;
 const PEEK = [-150, -96, -40, -4, 6, 0], HIDE = [-20, -90, -170]; // how far the pilot has come out from behind the left half, a tenth of a second apart
 const LEAVE = 380; // milliseconds in which the sign goes up
 const DIM = 150; // from one lamp to the next: go-dark in curtain.css
-const FALL = 360; // and in which the curtain falls shut
+const FALL = 580; // and in which the curtain falls shut
 
 export { settled };
 
@@ -26,8 +26,8 @@ export function lightsOut() {
 }
 
 export class Curtain {
-  /** words: what the sign says. el: a curtain that hangs already. falls: it falls shut in front of what is there now, which can't be used any more; `closed` waits for that. */
-  constructor(words, { el, still = false, chase = false, falls = false } = {}) {
+  /** words: what the sign says. el: a curtain that hangs already. falls: it falls shut in front of what is there now, which can't be used any more; `closed` waits for that. late: milliseconds until it starts to. */
+  constructor(words, { el, still = false, chase = false, falls = false, late = 0 } = {}) {
     this.el = el || pattern.cloneNode(true); this.still = still; this.all = 0; this.done = 0;
     this.el.removeAttribute('id');
     this.el.classList.toggle('still', still);
@@ -39,8 +39,8 @@ export class Curtain {
     this.el.append(...this.lamps);
     if (falls) hush();
     if (!el) stage().append(this.el);
-    if (falls) { this.el.classList.add('fell', 'falling'); sfx('drape'); }
-    this.closed = falls ? new Promise(done => setTimeout(() => { this.el.classList.remove('falling'); done(); }, FALL)) : Promise.resolve();
+    if (falls) { this.el.style.setProperty('--late', `${late}ms`); this.el.classList.add('fell', 'falling'); setTimeout(() => sfx('drape'), late); }
+    this.closed = falls ? new Promise(done => setTimeout(() => { this.el.classList.remove('falling'); done(); }, late + FALL)) : Promise.resolve();
     this.watch = this.watch.bind(this);
   }
   /** Waits for a list of promises. Each one that is kept lights its share of the lamps. */

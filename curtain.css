@@ -61,16 +61,16 @@
 @keyframes go-dark { 0% { opacity: .45; } 33% { opacity: .75; } 66% { opacity: 1; } }
 /* it falls shut in front of a screen: src/main.js, behind() */
 .curtain:is(.falling, .parting)::before { content: none; }
-.falling .c-half { animation: c-shut .36s cubic-bezier(.35, 0, .3, 1) backwards; }
+.falling .c-half { animation: c-shut .58s var(--late, 0s) cubic-bezier(.45, 0, .2, 1) backwards; }
 .falling .c-half.right { animation-name: c-shut-right; }
-.falling :is(.c-fringe, .c-lamp) { animation: c-fringe .3s backwards; }
-.falling .c-floor { animation: c-floor .3s backwards; }
-.falling .c-gloom { animation: c-gloom .36s backwards; }
+.falling :is(.c-fringe, .c-lamp) { animation: c-fringe .5s var(--late, 0s) cubic-bezier(.3, 0, .2, 1) backwards; }
+.falling .c-floor { animation: c-floor .5s var(--late, 0s) cubic-bezier(.3, 0, .2, 1) backwards; }
+.falling .c-gloom { animation: c-gloom .58s var(--late, 0s) backwards; }
 .fell.chase .c-sign { animation-delay: 1.1s; } /* most of the time it is open again by then */
 @keyframes c-shut { 0% { transform: scaleX(0); } }
 @keyframes c-shut-right { 0% { transform: translateX(calc(430px + var(--ox) / 2)) scaleX(0); } }
-@keyframes c-fringe { 0% { translate: 0 calc(-150px - var(--oy)); animation-timing-function: steps(4); } }
-@keyframes c-floor { 0% { translate: 0 calc(340px + var(--oy)); animation-timing-function: steps(4); } }
+@keyframes c-fringe { 0% { translate: 0 calc(-150px - var(--oy)); } }
+@keyframes c-floor { 0% { translate: 0 calc(340px + var(--oy)); } }
 @keyframes c-gloom { 0% { opacity: 0; } }
 .c-walker { position: absolute; left: 0; top: 0; z-index: 46; pointer-events: none; transform-origin: 0 0; will-change: transform; }
 .c-walker canvas { position: absolute; left: 0; top: 0; filter: drop-shadow(4px 6px 3px #0008); }
@@ -87,8 +87,8 @@
 @keyframes c-chase { 0% { background-position: 0 0; } 67% { background-position: 100% 0; } }
 .parting { pointer-events: none; }
 .parting .c-pilot { visibility: hidden; }
-.parting :is(.c-fringe, .c-lamp) { translate: 0 calc(-150px - var(--oy)); transition: translate .3s steps(4); }
-.parting .c-floor { translate: 0 calc(340px + var(--oy)); transition: translate .3s steps(4); }
+.parting :is(.c-fringe, .c-lamp) { translate: 0 calc(-150px - var(--oy)); transition: translate .55s cubic-bezier(.5, 0, .5, 1); }
+.parting .c-floor { translate: 0 calc(340px + var(--oy)); transition: translate .55s cubic-bezier(.5, 0, .5, 1); }
 .parting .c-half { transform: scaleX(0); transition: transform .8s cubic-bezier(.6, 0, .25, 1); }
 .parting .c-half.right { transform: translateX(calc(430px + var(--ox) / 2)) scaleX(0); } /* towards its outer edge */
 .curtain.still, .curtain.still * { animation: none; transition: none; }

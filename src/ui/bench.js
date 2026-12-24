@@ -81,6 +81,8 @@ export class Bench {
     };
     requestAnimationFrame(loop);
   }
+  /** Only to be looked at: nothing in it moves or listens. */
+  draft() { this.draw(); return this; }
   /** The curtain opens. */
   open() { this.el.classList.remove('behind'); sfx('rustle'); }
   /** The pilot sets off for the title. */

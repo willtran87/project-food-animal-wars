@@ -4,7 +4,7 @@ import { FRAME } from '../data/poses.js';
 import { h, stage } from './dom.js';
 import { Puppet } from './theatre.js';
 
-const HOP = 260, AIR = .8, HIGH = 64, TILT = 4, STEPS = 16; // ms to a hop, the share of it in the air, how high, degrees of lean, keyframes
+const HOP = 285, AIR = .8, HIGH = 64, TILT = 4, STEPS = 16; // ms to a hop, the share of it in the air, how high, degrees of lean, keyframes
 const BEAT = 110; // from one picture of its breathing to the next
 export const HOPS = 5;
 

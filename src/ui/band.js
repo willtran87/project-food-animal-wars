@@ -1,5 +1,5 @@
 // The band: a toy piano, an accordion, a tuba and a drummer. They play the jaunty tune of the title, sit together after hours in the shop,
-// and bring the heavy machines for the battle. All of it is synthesised from the scores in scores.js, once, in a worker of its own (see
+// and bring the heavy machines for the battle. They have a word on how it went, and see off whoever's run is over. All of it is synthesised from the scores in scores.js, once, in a worker of its own (see
 // music.js), so whatever moves on the screen never waits for it.
 import { SCORES, CHORDS, bars, lengthOf } from './scores.js';
 
@@ -19,6 +19,7 @@ function band(rate, tape) {
   const SEATS = { toy: seat(-.25), reed: seat(.35), low: seat(0), wind: seat(.12), brass: seat(-.1), bell: seat(-.45), drum: seat(.15), near: seat(-.35), far: seat(.4) };
   /** One voice: up in `rise` seconds, then either ringing out or held until the end. */
   const voice = (w, f, t, long, vol, [l, r], { rise = .004, held = false, bend = f } = {}) => {
+    if (f > rate * .47) return; // too high for this tape
     const from = Math.round(t * rate), count = Math.round(long * rate), up = rise * rate, off = .05 * rate, fade = Math.exp(Math.log(.0015) / count), slide = (bend / f) ** (1 / count);
     let at = 0, step = f * SIZE / rate, ring = 1;
     for (let i = 0; i < count; i++) {
@@ -138,7 +139,48 @@ function machines(b, { part, k, t, chord, up, beat, fast }) {
   if (!k) b.crash(t(0), .24);
   if (fast && k % 2 === 0) { b.whistle(t(0), 520, 1040, beat * 2, .022); b.whistle(t(4), 1040, 520, beat * 2, .022); } // the siren
 }
-const PLAY = { title: theatre, shop: afterHours, battle: machines, meltdown: machines };
+
+/** Passed: once round with everybody, and a full stop. */
+function hurrah(b, bar) {
+  const { part, k, t, chord } = bar;
+  if (k < 3) return encore(b, bar);
+  if (k > 3) return; // it rings out
+  for (const { note, at, secs, loud } of sung(part, k, t)) { b.toy(at, note, secs, .22 * loud); b.bell(at, note, secs, .06); b.brass(at, note - 12, secs * .8, .07 * loud); }
+  const [low, ...rest] = chord(0);
+  for (const e of [0, 4]) { b.tuba(t(e), low, .5, .34); b.kick(t(e), .34); b.snare(t(e), .16); for (const note of rest) b.reed(t(e), note, e ? .5 : .22, .04); }
+  b.crash(t(4), .11);
+}
+/** Failed: the accordion lets its shoulders hang, and the tuba sits down. */
+function alas(b, { part, k, t, chord, two }) {
+  for (const { note, at, secs, loud } of sung(part, k, t)) { b.reed(at, note, secs * .92, .06 * loud); b.wind(at, note - 12, secs * .92, .07 * loud); }
+  if (k > 2) return;
+  for (const half of k < 2 ? [0, 1] : [0]) { const [low, ...rest] = chord(half); b.tuba(t(half * 4), half && !two ? low - 5 : low, .5, .3); for (const note of rest) b.reed(t(half * 4 + 2), note, .16, .026); }
+  if (k < 2) return;
+  b.whistle(t(1), 330, 196, .8, .07); b.tuba(t(4), 33, .7, .34); b.stomp(t(4), .3);
+}
+/** The whole band, with more brass than the title. */
+function encore(b, bar) {
+  const { part, k, t } = bar;
+  theatre(b, bar);
+  if (part.band === 'march') return;
+  for (const { note, at, secs, loud } of sung(part, k, t)) { b.brass(at, note - 12, secs * .8, .045 * loud); if (secs > .4) b.bell(at, note + 12, secs, .035); }
+  if (k === 4) b.crash(t(0), .06);
+}
+/** Its spring is weak: it wavers, drags at the end of a line, and some teeth of the comb are gone. */
+function musicBox(b, { part, k, t, bar, all, chord, beat }) {
+  const flat = .16 * Math.sin(2 * Math.PI * 3 * bar / all);
+  sung(part, k, t).forEach(({ note, at, secs, loud }, i) => {
+    const drag = k % 4 === 3 ? .1 * beat * (i + 1) : 0;
+    if (secs < 1 && (bar * 5 + i * 3) % 13 === 8) return b.block(at + drag, .05, 1900); // only the click is left
+    b.tine(at + drag, note + 12 + flat, secs, .15 * loud);
+    if (loud === 1) b.tine(at + drag + .02, note + flat - .06, secs, .06);
+  });
+  const [low, , ...rest] = chord(0);
+  for (const note of rest) b.pad(t(0), note - 12, t(8) - t(0), k % 2 ? .009 : .014);
+  b.tine(t(0), low + 12 + flat, 1, .07);
+  for (let e = 0; e < 8; e++) b.hat(t(e), e % 2 ? .022 : .035); // the works go round
+}
+const PLAY = { title: theatre, shop: afterHours, battle: machines, meltdown: machines, passed: hurrah, failed: alas, encore, musicbox: musicBox };
 
 /** A small wooden hall around the band: a few echoes that feed themselves. */
 function hall(tape, rate) {
@@ -157,12 +199,12 @@ function hall(tape, rate) {
 
 /** Lets the band play a score once. What is heard in the game is this recording. half: seconds of half a bar, a good moment to change to another tune. */
 export function record(name = 'title', rate = SCORES[name].rate) {
-  const score = SCORES[name], { parts, bpm, swing, up, press, level } = score, beat = 60 / bpm, all = parts.length * 8;
+  const score = SCORES[name], { parts, bpm, swing, up, press, level, once = false, bars: size = 8 } = score, beat = 60 / bpm, all = parts.length * size;
   const n = Math.round(lengthOf(score) * rate), tape = { left: new Float32Array(n), right: new Float32Array(n) }, b = band(rate, tape);
-  const chordsOf = bar => parts[(bar >> 3) % parts.length].chords.split('|')[bar % 8].trim().split(' ');
+  const chordsOf = bar => parts[Math.floor(bar / size) % parts.length].chords.split('|')[bar % size].trim().split(' ');
   for (let bar = 0; bar < all; bar++) {
     const names = chordsOf(bar);
-    PLAY[name](b, { part: parts[bar >> 3], k: bar % 8, up, beat, fast: name === 'meltdown', two: names.length > 1, chord: half => CHORDS[names[half] || names[0]], next: CHORDS[chordsOf(bar + 1)[0]],
+    PLAY[name](b, { part: parts[Math.floor(bar / size)], k: bar % size, bar, all, up, beat, fast: name === 'meltdown', two: names.length > 1, chord: half => CHORDS[names[half] || names[0]], next: CHORDS[chordsOf(bar + 1)[0]],
       t: e => (bar * 4 + (e >> 1) + (e % 2 ? swing : 0)) * beat });
   }
   hall(tape, rate);
@@ -170,7 +212,7 @@ export function record(name = 'title', rate = SCORES[name].rate) {
   const squeeze = level ? press / 3 / power() : 1.15; // loud moments are pressed, not cut off
   for (const side of sides) for (let i = 0; i < n; i++) side[i] = Math.tanh(side[i] * squeeze);
   if (level) { const k = level / power(); for (const side of sides) for (let i = 0; i < n; i++) side[i] *= k; }
-  return { ...tape, rate, half: beat * 2 };
+  return { ...tape, rate, once, half: beat * 2 };
 }
 
 if (typeof WorkerGlobalScope !== 'undefined') { const tape = record(self.name); postMessage(tape, [tape.left.buffer, tape.right.buffer]); close(); }

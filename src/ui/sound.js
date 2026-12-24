@@ -70,6 +70,12 @@ const ARMS = {
   stun: () => { tone('square', 1200, 300, .2, .18); tone('square', 900, 200, .22, .15, .03); noise(.2, 5000, .25, 3); },
   zap: () => { noise(.06, 4400, 1, 2); tone('sawtooth', 1900, 480, .06, .2); },
   melt: () => { tone('sawtooth', 110, 55, .9, .4); tone('sawtooth', 116, 58, .9, .35); blast(.9, 1200, 120, .6); },
+  // what is no weapon: src/mech/voices.js, deed()
+  munch: () => { noise(.05, 1900, 1.4, 1.3); noise(.06, 1250, 1.3, 1.2, .085); tone('triangle', 200, 110, .07, .3, .085); },
+  sip: () => { tone('sine', 310, 620, .09, .38); tone('sine', 430, 900, .08, .3, .1); },
+  whirr: () => { for (const t of [0, .045, .09]) noise(.02, 3300, 1.5, 4, t); tone('triangle', 640, 860, .08, .36, .09); },
+  peep: () => { tone('sine', 1500, 2150, .06, .29); tone('sine', 1950, 2700, .07, .25, .085); },
+  clank: () => { metal(760, .11, .2); noise(.04, 1200, 1.1, 1.2); },
   wreck: () => {
     blast(1.2, 2600, 60, 1); thud(72, 1, 1); metal(190, .9, .26); blast(.8, 900, 70, .7, .4); thud(55, .5, .8, .42);
     for (let i = 0; i < 8; i++) metal(280 + Math.random() * 520, .12, .1, .3 + i * .12 + Math.random() * .05); // pieces come down

@@ -116,26 +116,27 @@
 
 /* ---- a new run: the shop is put up piece by piece. These use translate and scale, because the room sets transform */
 .arrive.behind, .arrive.behind * { animation-play-state: paused; }
+.bench.draft { opacity: .01; pointer-events: none; }
 .bench.empty .standee :is(.stick, .bubble) { visibility: hidden; } /* the pilot is still walking: src/ui/walk.js */
-.arrive .awning { animation: from-above .34s backwards; }
-.arrive .odds { animation: unroll .3s .22s backwards; transform-origin: 50% 0; }
-.arrive .fight { animation: from-above .4s .1s backwards; }
-.arrive .reroll { animation: from-above .4s .2s backwards; }
-.arrive .hung { animation: from-above .4s .16s backwards; }
-.arrive .hung-garlic { animation-delay: .24s; }
-.arrive .hung-chilli { animation-delay: .32s; }
-.arrive :is(.sheet-paper, .clipboard) { animation: from-below .36s .08s backwards; }
+.arrive .awning { animation: from-above .62s backwards; }
+.arrive .odds { animation: unroll .46s .26s backwards; transform-origin: 50% 0; }
+.arrive .fight { animation: from-above .7s .06s backwards; }
+.arrive .reroll { animation: from-above .7s .16s backwards; }
+.arrive .hung { animation: from-above .7s .1s backwards; }
+.arrive .hung-garlic { animation-delay: .17s; }
+.arrive .hung-chilli { animation-delay: .24s; }
+.arrive :is(.sheet-paper, .clipboard) { animation: from-below .62s .06s backwards; }
 .arrive :is(.memo-paper, .advice) { animation: slap .26s .4s backwards; }
-.arrive .slips button { animation: from-right .3s .3s backwards; }
-.arrive .slips button + button { animation-delay: .4s; }
-.arrive .stand { animation: unroll-up .4s .34s backwards; transform-origin: 50% 96%; }
+.arrive .slips button { animation: from-right .54s .28s backwards; }
+.arrive .slips button + button { animation-delay: .36s; }
+.arrive .stand { animation: unroll-up .56s .2s backwards; transform-origin: 50% 96%; }
 .arrive .wins { animation: slap .26s .56s backwards; }
-@keyframes from-above { 0% { translate: 0 -430px; animation-timing-function: steps(4); } 60% { translate: 0 14px; animation-timing-function: steps(2); } 82% { translate: 0 -5px; animation-timing-function: steps(1); } }
-@keyframes from-below { 0% { translate: 0 350px; animation-timing-function: steps(4); } 66% { translate: 0 -10px; animation-timing-function: steps(2); } }
-@keyframes from-right { 0% { translate: 270px 0; animation-timing-function: steps(3); } 66% { translate: -9px 0; animation-timing-function: steps(2); } }
-@keyframes slap { 0% { scale: 0; animation-timing-function: steps(1); } 25% { scale: 1.25; animation-timing-function: steps(1); } 55% { scale: .95; animation-timing-function: steps(1); } 80% { scale: 1.02; animation-timing-function: steps(1); } }
-@keyframes unroll { 0% { scale: 1 0; animation-timing-function: steps(3); } 66% { scale: 1 1.15; animation-timing-function: steps(2); } }
-@keyframes unroll-up { 0% { scale: 1 0; animation-timing-function: steps(3); } 60% { scale: 1 1.12; animation-timing-function: steps(2); } 84% { scale: 1 .97; animation-timing-function: steps(1); } }
+@keyframes from-above { 0% { translate: 0 -430px; animation-timing-function: cubic-bezier(.25, .5, .4, 1); } 64% { translate: 0 9px; animation-timing-function: ease-in-out; } 84% { translate: 0 -2px; animation-timing-function: ease-in-out; } }
+@keyframes from-below { 0% { translate: 0 350px; animation-timing-function: cubic-bezier(.25, .5, .4, 1); } 70% { translate: 0 -6px; animation-timing-function: ease-in-out; } }
+@keyframes from-right { 0% { translate: 270px 0; animation-timing-function: cubic-bezier(.25, .5, .4, 1); } 70% { translate: -5px 0; animation-timing-function: ease-in-out; } }
+@keyframes slap { 0% { scale: 0; animation-timing-function: cubic-bezier(.2, .6, .4, 1); } 55% { scale: 1.12; animation-timing-function: ease-in-out; } }
+@keyframes unroll { 0% { scale: 1 0; animation-timing-function: cubic-bezier(.25, .5, .4, 1); } 70% { scale: 1 1.07; animation-timing-function: ease-in-out; } }
+@keyframes unroll-up { 0% { scale: 1 0; animation-timing-function: cubic-bezier(.25, .5, .4, 1); } 64% { scale: 1 1.06; animation-timing-function: ease-in-out; } 84% { scale: 1 .985; animation-timing-function: ease-in-out; } }
 
 /* ---- torn in two for the battle, and taped together after it: src/ui/tear.js */
 .rip { position: absolute; inset: 0; z-index: 40; pointer-events: none; }

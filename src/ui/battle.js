@@ -8,13 +8,14 @@ import { itemImg, itemUrl, tiled, socketSpot, PilotView } from './art.js';
 import { outline, pulse, wires } from './links.js';
 import { spark, strike } from './arcs.js';
 import { sfx } from './sound.js';
-import { holdMusic, playMusic, stopMusic } from './music.js';
-import { heft, voice } from '../mech/voices.js';
+import { holdMusic, music, playMusic, stopMusic } from './music.js';
+import { deed, heft, voice } from '../mech/voices.js';
 import { RISE, partner, place, rise } from './floats.js';
 
 const SPOT = [{ x: 568, y: 590 }, { x: 1032, y: 590 }], SIZE = 460; // pilot centres and drawn size
 const BOARD = { cell: 48, x: [24, 1144], y: 142 };
 const HUE = { hurt: '#ffb08a', crit: '#ffe14d', soak: '#c0cabf', heal: '#cdea84', rot: '#8fbf4f', melt: '#f0774a', barbs: '#d6baea' };
+const APART = 130, AGAIN = 380; // milliseconds between two small sounds of one side, and between two of the same kind
 const CORNERED = 'This mech fell below half its hull. Everything it owns that works while Cornered is switched on.';
 
 export class Battle {
@@ -213,7 +214,7 @@ export class Battle {
       case 'kept': case 'denied': case 'stuck': this.float({ x: p.x, y: p.y - 60 }, { kept: 'protected', denied: 'denied', stuck: 'stuck' }[e.k], '#93a5a3', 24, e.s); break;
       case 'charge': if (src) this.float(src, `+${e.n}`, '#ffcb5c', 24, 'charge', .9, `charge ${e.side}`, e.n); break;
       case 'empty': if (src) { this.float(src, 'no charge', '#f0774a', 22, 'charge'); src.el.animate?.([{ filter: 'grayscale(1)' }, { filter: 'none' }], 400); } break;
-      case 'act': pop(); break;
+      case 'act': pop(); if (src) this.deed(src.unit.def, e.side); break;
       case 'arc': this.spark(e); break;
       case 'flash': this.flash(e, src); break;
       case 'bolt': this.strike(e); break;
@@ -232,6 +233,13 @@ export class Battle {
     }
   }
 
+  /** Food, gadgets, critters and armor can be heard too, but one at a time: late in a run ten of them go off in a second. */
+  deed(def, side) {
+    const name = deed(def), said = this.ui[side].said ??= {}, now = performance.now();
+    if (!name || now - (said.last || 0) < APART || now - (said[name] || 0) < AGAIN) return;
+    said.last = said[name] = now;
+    sfx(name, 1, side);
+  }
   /** An arc on its way: it jumps from cell to cell, grows, and fades where it ends. */
   spark(e) {
     const u = this.ui[e.side], C = this.tray(e.side).cell, old = u.sparks.get(e.arc), gone = e.x === undefined || e.x < 0 || e.y < 0 || e.x >= COLS || e.y >= ROWS;
@@ -340,7 +348,7 @@ export class Battle {
   end() {
     this.ended = true;
     const win = this.fight.over !== 1;
-    setTimeout(() => { if (this.el.isConnected) { sfx(win ? 'win' : 'lose'); this.done(this); } }, this.outro);
+    setTimeout(() => { if (this.el.isConnected) { playMusic(win ? 'passed' : 'failed', { afresh: true, then: 'shop' }); if (!music.volume) sfx(win ? 'win' : 'lose'); this.done(this); } }, this.outro);
   }
 
   /** Per-item results for one side, strongest first. */

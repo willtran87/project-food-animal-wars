@@ -85,12 +85,14 @@ export class Title extends Show {
     const wait = () => new Promise(done => setTimeout(done, melt));
     this.raise(el, long, melt ? settled(3000).then(wait) : wait()); // after the book has melted, which starts when this screen is drawn
     setTimeout(() => this.pups.forEach(p => p.warmUp().catch(() => {})), shut ? long + 1000 : 300); // without those pictures they dance facing right
-    this.early = setTimeout(() => app.rehearse(this.star.id), shut ? long + 500 : 500);
+    this.warm(this.star.id, shut ? long + 500 : 500);
     opened = true;
     playMusic('title', { slowly: melt ? 6 : 2 });
   }
   raised() { if (this.melt) for (const a of this.el.getAnimations({ subtree: true })) a.playbackRate = .5; }
   unmount() { clearTimeout(this.early); stopMusic(); super.unmount(); }
+  /** Gets the shop and then the mechs ready for this pilot, after so many milliseconds. */
+  warm(cls, ms) { clearTimeout(this.early); this.early = setTimeout(() => this.app.dress(cls).then(() => { if (this.app.screen === this) this.app.rehearse(cls); }), ms); }
   /** The one who was on the way steps into its place. */
   arrived() {
     const i = this.pups.findIndex(p => p.id === this.guest), p = this.pups[i];
@@ -114,7 +116,7 @@ export class Title extends Show {
       const stick = p.dress(FRAME * k, x - (p.box.x0 + p.box.x1) / 2 * k - mid + 120, FLOOR - 390 - p.box.y1 * k);
       const meet = () => { if (this.star !== p) { this.choose(p); p.act(); this.troupe.strike(i); sfx('flip'); } };
       return p.btn = h('button.puppet', { style: `left:${mid - 120}px;--far:${Math.abs(i - (n - 1) / 2)}`, 'aria-label': `${CLASSES[p.id].name}. ${CLASSES[p.id].blurb}`,
-        onpointerenter: meet, onfocus: meet, onclick: () => { sfx('pilot', p.id); this.start(p.id); } },
+        onpointerenter: meet, onfocus: meet, onclick: () => { sfx('pilot', p.id); p.act(); this.start(p.id); } },
       h('i.base'), stick, h('span.nametag', h('small', food), animal));
     });
   }
@@ -132,6 +134,8 @@ export class Title extends Show {
     this.star = p;
     this.pups.forEach(q => q.btn.classList.toggle('on', q === p));
     const c = CLASSES[p.id];
+    this.sheet ??= ['page', 'slip', 'slip-on', 'stub-go'].map(n => Object.assign(new Image(), { src: `assets/title/${n}.webp` }));
+    for (const el of this.sheet) el.decode().catch(() => {}); // or the page would swing in without its paper for a moment
     this.packs = c.packs.flat().map(([id, , , r]) => { const el = itemImg(id, r, 1); el.decode().catch(() => {}); return el; }); // for the dialog that a click opens
     this.bill.replaceChildren(h('div', h('h2', c.name), h('p', c.blurb)), h('div.starts', h('h3', `${c.packs.length} starting packs`), h('div', ...c.packs.map(([[id]]) => h('span', itemImg(id, 0, 64 / Math.max(shape(id).w, shape(id).h)))))));
     if (this.el && !this.app.settings.still && !this.el.classList.contains('opening')) this.bill.animate([{ transform: 'scaleX(.06) rotate(-1deg)' }, { transform: 'scaleX(.7) rotate(-.6deg)' }, { transform: 'scaleX(1.02) rotate(.4deg)' }, { transform: 'none' }], { duration: 300, easing: 'steps(3)' }); // turned over
@@ -158,8 +162,8 @@ export class Title extends Show {
   start(cls) {
     const { app, saved } = this, seed = parseInt(new URLSearchParams(location.search).get('seed'), 16) || undefined;
     const going = saved && ['shop', 'fight', 'next'].includes(saved.phase);
-    clearTimeout(this.early); this.early = setTimeout(() => app.rehearse(cls), 700);
-    setTimeout(hold(), 500); // first the dialog, then more of the arena
+    this.warm(cls, 950);
+    setTimeout(hold(), 950); // first the dialog, then more of the arena
     const cards = CLASSES[cls].packs.map((pack, k) => h('button.core', { 'aria-pressed': 'false', onclick: () => { sfx('rack'); pick(k); } }, h('i.tick'), spread(pack), h('h3', ITEMS[pack[0][0]].name),
       h('div.text', ...pack.length < 2 ? [h('p', 'One of the other two starting racks, more racks around it and gear, all by chance. Everything lands ready to fight.')] : [
         ...describe(pack[0][0]).slice(2).map(([name, t]) => h('p', name && h('b', `${name}: `), ...rich(t))),
@@ -170,7 +174,7 @@ export class Title extends Show {
     const shut = modal(h('div.choose.paper', h('h2', `${CLASSES[cls].name}: choose a starting pack`),
       h('p', going ? `This replaces your saved ${CLASSES[saved.cls].name} run at drill ${saved.round}.` : 'The rack with the gold outline is what your mech wears its weapons from. It stays with you for the whole run.'),
       h('div.duo.trio', ...cards),
-      h('div.acts', h('button.cut-stub.starter', { onclick: () => { sfx('stamp'); app.begin(cls, seed, picked, shut); } }, going ? 'Start new run' : 'Start run'),
+      h('div.acts', h('button.cut-stub.starter', { onclick: () => { sfx('stamp'); shut.leave(); app.begin(cls, seed, picked, 210); } }, going ? 'Start new run' : 'Start run'),
         going && h('button.cut-stub', { onclick: () => { sfx('click'); shut(); } }, 'Keep my run'))), { wide: true });
   }
 }

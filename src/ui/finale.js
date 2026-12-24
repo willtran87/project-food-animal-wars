@@ -7,6 +7,7 @@ import { boxOf, card, h, hideTip, showTip, tastes } from './dom.js';
 import { itemImg, socketSpot, tiled } from './art.js';
 import { rationCard } from './bench.js';
 import { wires } from './links.js';
+import { playMusic, stopMusic } from './music.js';
 import { sfx } from './sound.js';
 import { Show, canvas, layer, wings } from './theatre.js';
 import { Soloist } from './soloist.js';
@@ -90,6 +91,7 @@ export class Finale extends Show {
     const ready = Promise.all([pilot.learn(), ...[...el.querySelectorAll('.sheet')].map(s => s.decode())]);
     if (still) ready.then(() => this.rest(), () => {});
     this.raise(el, 2600, ready);
+    playMusic(lost ? 'musicbox' : 'encore', { afresh: true, slowly: lost ? 4 : 1.5 });
   }
 
   raised() { this.beats = 0; }
@@ -139,5 +141,5 @@ export class Finale extends Show {
     for (const f of this.toss) this.fly(f, DEAF);
     this.bits.forEach(b => { b.el.style.transform = `translate(${b.x}px, ${40 + b.at * 600}px) rotate(${b.spin}deg)`; });
   }
-  unmount() { hideTip(); super.unmount(); }
+  unmount() { hideTip(); stopMusic(); super.unmount(); }
 }
