@@ -4,7 +4,7 @@ import { h } from '../dom.js';
 // ------------------------------------------------------------------ the timetable, in tenths of a second
 export const BEAT = 100; // ms
 export const OPEN = 34; // the cover opens
-const LONG = [106, 94, 114, 94, 106, 92, 122]; // how long each page stands. It is read aloud, so to speak: first the sentence, then what happens, then a moment to look
+const LONG = [106, 118, 114, 94, 106, 92, 122]; // how long each page stands. It is read aloud, so to speak: first the sentence, then what happens, then a moment to look
 export const FOLD = 4, TURN = 14; // a page folds down, its leaf turns
 /** Page n stands up at S[n] and folds down at E[n]. Then its leaf turns. In front of the last page the curtain falls instead. */
 export const S = [0], E = [0];
@@ -44,7 +44,7 @@ export const SIZE = {
   ...each([0, 1, 2, 3, 4, 5].flatMap(i => ['v' + i, 'w' + i]), [200, 270]),
   dial: [520, 520], ring: [640, 580], bank: [1440, 360], town: [290, 274], doze: [340, 320, 2], stitch: [245, 245], zed: [74, 70],
   cell: [112, 116, 2], pets: [120, 104, 6], skyline: [960, 180], ladder: [120, 280], clerk0: [200, 270], clerk1: [200, 270], battery: [320, 110], brains: [310, 110],
-  wise: [340, 320, 6], prof: [200, 270, 2], coast: [1440, 480], cards: [360, 170], globe: [210, 200], easel: [160, 220, 3], target: [440, 440], warship: [456, 296], waves: [480, 130], blast: [200, 200], biscuit: [60, 52],
+  munch: [340, 320], wise: [340, 320, 6], prof: [200, 270, 2], coast: [1440, 480], cards: [360, 170], globe: [210, 200], easel: [160, 220, 3], target: [440, 440], warship: [456, 296], waves: [480, 130], blast: [200, 200], biscuit: [60, 52],
   legs: [740, 270], cabin: [248, 186], hull: [540, 320], dome: [560, 270], plates: [700, 230], cannon: [530, 350], guard: [320, 440], door: [136, 184], flag: [80, 100, 3], plane: [130, 100], bunt: [420, 90], pilot: [300, 110],
   ash: [1440, 620], rubble: [1440, 340], cap: [156, 88], scarf: [152, 92],
 };

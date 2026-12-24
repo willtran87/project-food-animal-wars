@@ -1524,6 +1524,7 @@ LAYERS = {
     'doze': (frames(2, 340, lambda i, dx: toast(dx, False, **DOZE[i])), (604, 310, 604 + 340 * 2, 630), 10, 1, 8), 'stitch': (stitch, (680, 330, 925, 575), 0, 0, 0), 'zed': (zed, (766, 0, 840, 70), 6, 1, 4),
     'cell': (TWO(cell, 112), (744, 0, 968, 116), 0, 0, 0), 'pets': (pets(), (740, 0, 740 + 720, 104), 5, 1, 3.5), 'skyline': (skyline, (320, 0, 1280, 180), 7, 1, 3), 'ladder': (ladder, (740, 0, 860, 280), 7, 1, 0),
     **{'clerk%d' % i: ((lambda i: lambda: person((2, 1)[i], 'board'))(i), (720, 0, 920, 270), 9, 1, 6) for i in (0, 1)},
+    'munch': (frames(1, 340, lambda i, dx: toast(dx, True, mouth='grin', nod=-4, by=(0, -3))), (604, 310, 944, 630), 10, 1, 8),
     'wise': (frames(6, 340, lambda i, dx: toast(dx, True, **WISE[i])), (604, 310, 604 + 340 * 6, 630), 10, 1, 8), 'prof': (frames(2, 200, lambda i, dx: person(6, ('rest', 'give')[i])), (720, 0, 720 + 400, 270), 9, 1, 6),
     'coast': (coast, (80, 200, 1520, 680), 10, 0, 0), 'cards': (cards, (620, 0, 980, 170), 9, 1, 0), 'globe': (globe, (700, 0, 910, 200), 8, 1, 0), 'easel': (easel(), (720, 0, 720 + 480, 220), 8, 1, 0),
     'target': (target, (580, 10, 1020, 450), 9, 1, 0), 'warship': (warship, (580, 20, 1036, 316), 9, 1, 6), 'waves': (waves, (560, 10, 1040, 140), 8, 0, 0), 'blast': (blast, (700, -10, 900, 190), 7, 1, 0), 'biscuit': (biscuit, (770, 0, 830, 52), 5, 1, 3),

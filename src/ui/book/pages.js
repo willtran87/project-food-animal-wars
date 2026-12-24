@@ -35,9 +35,10 @@ function village(p) {
   }), ...CUTS.map(([from, who, lands]) => p.every(cut('slice', 616, 322), (el, b) => sail(el, b, from + SAWN, lands, who))));
 }
 
-// ------------------------------------------------------------------ 2: day and night, faster every time
+// ------------------------------------------------------------------ 2: day and night, one like the other
 /** The knife comes down, it gets dark, the bread is back, it is light again; who is served, and how long a slice flies. */
-export const DAYS = [[16, 26, 37, 42, [3, 4, 5], 6], [45, 52, 58, 62, [2, 1, 0], 4], [64, 68, 73, 76, [3, 1, 4], 3], [77, 80, 83, 85, [2, 5, 0], 2]].map(d => d.map((v, i) => i < 4 ? S[2] + v : v));
+export const DAY = 24; // a bar of the music, so that the knife comes down on a beat every time
+export const DAYS = [[3, 4, 5], [2, 1, 0], [3, 1, 4], [2, 5, 0]].map((who, n) => [...[0, 10, 18, 22].map(t => S[2] + 18 + n * DAY + t), who, 6]);
 const DIAL = DAYS.flatMap(([, dark, back, day], i) => [[dark - 1, i * 360], [Math.min(dark + 3, back - 1), i * 360 + 180], [back, i * 360 + 180], [day, i * 360 + 360]]);
 /** 0 by day, 1 by night. */
 export const night = b => b < S[2] || b >= E[2] ? 0 : (1 - Math.cos(key(b, ...DIAL) * Math.PI / 180)) / 2;
@@ -69,10 +70,10 @@ function days(p) {
     show(whole, !gone); show(eaten, gone); show(gap, asleep && b % 4 < 3);
     frame(eaten, asleep ? 1 : 0); frame(whole, d && b < knife + 1 ? 4 : d && b < back + 1 ? 1 : b >= DAYS.at(-1)[3] ? 3 : d ? 0 : 2);
   });
-  DAYS.forEach(([knife, dark, back, , who, fly], n) => {
+  DAYS.forEach(([knife, dark, back, , who, fly]) => {
     p.add(p.every(cut('knife', 696, 0), (el, b) => { show(el, b >= knife - 3 && b < knife + 5); put(el, { transform: `translateY(${key(b, [knife - 3, -690], [knife, -110], [knife + 1, -110], [knife + 4, -690]).toFixed(0)}px)` }); }));
     who.forEach((i, k) => p.add(p.every(cut('slice', 616, 322), (el, b) => sail(el, b, knife + 1, knife + 2 + fly + k, i))));
-    if (n < 2) [0, 1, 2].forEach(k => p.add(p.every(cut('zed', 912, 318), (el, b) => { const t = b - dark - 2 - k * 3; show(el, t >= 0 && b < back); put(el, { transform: `translate(${(t * 4 + 5 * Math.sin(t)).toFixed(0)}px, ${-t * 11}px) rotate(${t % 2 ? 8 : -6}deg) scale(${Math.min(1, .5 + t * .1).toFixed(2)})` }); })));
+    [0, 1, 2].forEach(k => p.add(p.every(cut('zed', 912, 318), (el, b) => { const t = b - dark - 2 - k * 2; show(el, t >= 0 && b < back); put(el, { transform: `translate(${(t * 4 + 5 * Math.sin(t)).toFixed(0)}px, ${-t * 11}px) rotate(${t % 2 ? 8 : -6}deg) scale(${Math.min(1, .5 + t * .1).toFixed(2)})` }); })));
   });
   p.board(9);
 }
@@ -188,12 +189,12 @@ function lesson(p) {
   p.job(b => { const k = LESSON.findLastIndex(([turn]) => b >= turn), t = k < 0 ? 9 : b - LESSON[k][0]; frame(card, Math.max(0, t < 2 && k > 0 ? k - 1 : k)); put(card, { transform: k > 0 && t < 4 ? `scaleX(${[.5, .1, .4, .9][t]})` : 'none' }); });
   const prof = cut('prof'); p.pop(424, 388, 200, 270, 7, prof).move = b => [0, LESSON.reduce((n, [, tap]) => n + hop(b, tap + 2, 12, 1, 4), 0) + hop(b, FOUND + 1, 18, 3, 5)];
   p.job(b => frame(prof, LESSON.some(([, tap, eats]) => b >= Math.max(tap + 2, eats - 7) && b < eats) || b >= FOUND + 1 ? 1 : 0));
-  const wise = cut('wise'), gold = cut('gold', 0, 0, 4), hero = p.pop(...HERO, 0, wise, gold, cut('socket', 26, 158), cut('butter', 74, 20, 2));
+  const wise = cut('wise'), gold = cut('gold', 0, 0, 4), bite = cut('munch'), hero = p.pop(...HERO, 0, wise, gold, bite, cut('socket', 26, 158), cut('butter', 74, 20, 2));
   hero.move = b => [0, hop(b, GEAR, 14, 1, 4) + LESSON.reduce((n, [, , eats]) => n + hop(b, eats, 9, 1, 3), 0)];
-  p.job(b => { // reaching, chewing, looking; from the second card on with the eyepiece it still wears
-    const geared = b >= GEAR, reach = LESSON.some(([, tap]) => b >= tap - 1 && b < tap + 3), chew = LESSON.some(([, , eats]) => b >= eats && b < eats + 6), sorry = b >= E[5] - 5 || (b >= FOUND && b < LESSON[2][2] - 1);
-    show(gold, !geared && !reach); show(wise, geared || reach);
-    frame(gold, chew ? 3 : b < p.S + 8 ? 4 : 1); frame(wise, !geared ? 0 : reach ? 2 : chew ? 3 : sorry ? 4 : 1);
+  p.job(b => { // reaching, chewing, looking; from the second card on with the eyepiece it still wears. It keeps its eyes open over the first biscuit, or it seems to blink
+    const geared = b >= GEAR, reach = LESSON.some(([, tap]) => b >= tap - 1 && b < tap + 3), chew = LESSON.some(([, , eats]) => b >= eats && b < eats + 6), first = b < LESSON[1][0], sorry = b >= E[5] - 5 || (b >= FOUND && b < LESSON[2][2] - 1);
+    show(gold, !geared && !reach && !chew); show(bite, !geared && chew); show(wise, geared || reach);
+    frame(gold, b < p.S + 8 ? 4 : 1); frame(wise, !geared ? 0 : reach ? 2 : chew && !first ? 3 : sorry ? 4 : 1);
   });
   for (const [, , eats] of LESSON) p.add(p.every(cut('biscuit', 582, 470), (el, b) => { const t = (b - eats + 6) / 6; show(el, t >= 0 && t < 1); put(el, { transform: `translate(${(322 * t).toFixed(0)}px, ${(-20 * t - 250 * Math.sin(Math.PI * t)).toFixed(0)}px) rotate(${Math.round(t * 400)}deg)` }); }));
   p.halo(920, 425, 70, 1, b => b >= GEAR ? b < GEAR + 3 ? 1 : .55 : 0);

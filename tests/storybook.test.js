@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { S, E, END, PAGES, TEXT, SIZE, OLD, GLOW, BULBS, FULL, DYING, LAST, SHUT, FALL, BULB, BANG, lights, dies, pageAt, says } from '../src/ui/book/kit.js';
-import { CUTS, SAWN, FED, DAYS, night, LESSON, FOUND, BRAINY, ROWS, TOP, NAMED, wakes, GEAR, SEA, FOLDS, CALLED, DOORS, SHOTS } from '../src/ui/book/pages.js';
+import { CUTS, SAWN, FED, DAYS, DAY, night, LESSON, FOUND, BRAINY, ROWS, TOP, NAMED, wakes, GEAR, SEA, FOLDS, CALLED, DOORS, SHOTS } from '../src/ui/book/pages.js';
 import { CUES, Sounds, score } from '../src/ui/book/sound.js';
 import { STILLS, CLOSED } from '../src/ui/storybook.js';
 
@@ -36,6 +36,8 @@ test('what happens on a page of the storybook happens while it is open', () => {
   inside(2, ...DAYS.flatMap(d => d.slice(0, 4)));
   DAYS.flatMap(d => d.slice(0, 4)).reduce((a, b) => { assert.ok(b > a, 'the days overlap'); return b; });
   DAYS.forEach(([, dark, back, day]) => { assert.ok(night(back - 1) > .9, 'it is not dark'); assert.ok(night(day) < .01, 'it is not light'); assert.ok(dark < back); });
+  DAYS.forEach(([knife, ...rest], n) => { assert.equal(knife, DAYS[0][0] + n * DAY); assert.deepEqual(rest.slice(0, 3).map(b => b - knife), DAYS[0].slice(1, 4).map(b => b - DAYS[0][0])); assert.equal(rest[4], DAYS[0][5], 'no day is faster than another'); });
+  assert.equal(DAY, 24); assert.equal((FULL - DAYS[0][0]) % 6, 0, 'the knife misses the beat');
   inside(3, GLOW, BULBS, FULL);
   inside(4, ...ROWS.flatMap((_, r) => [0, 1, 2, 3, 4, 5, 6, 7].map(c => wakes(r, c))));
   inside(4, S[4] + TOP, S[4] + NAMED);

@@ -39,8 +39,9 @@ export function score() {
       }
     }
   };
-  [['C4', 'G4', 'E4', 'G4', 'C5', 'G4', 'E4', 'G4'], ['F4', 'G4', 'D4', 'G4', 'B4', 'G4', 'D4', 'G4']].forEach((bar, i) => bar.forEach((n, e) => notes.push([when(i - 14, e), 'tine', pitch(n) + 12, .05, 1.4]))); // somebody has wound it up
-  box(1, 4, 8, -12); box(0, 0, 8, -8); // pages 1 to 3
+  [['C4', 'G4', 'E4', 'G4', 'C5', 'G4', 'E4', 'G4'], ['F4', 'G4', 'D4', 'G4', 'B4', 'G4', 'D4', 'G4']].forEach((bar, i) => bar.forEach((n, e) => notes.push([when(i - 15, e), 'tine', pitch(n) + 12, .05, 1.4]))); // somebody has wound it up
+  box(1, 4, 8, -13); box(0, 0, 8, -9); // pages 1 to 3; the tune starts with page 2
+  ['G4', 'B4', 'D5', 'F5', 'G5', 'B5', 'D6', 'F6'].forEach((n, e) => notes.push([when(-1, e), 'tine', pitch(n), .06 + e * .006, 1.4], ...e % 4 ? [] : [[when(-1, e), 'tine', 55, .12, .9]])); // a run up to the last bulb
   ['C4', 'G4', 'C5', 'E5', 'G5', 'C6', 'E6'].forEach((n, i) => notes.push([FULL / 10 + i * .05, 'tine', pitch(n), .1, 2.8]));
   box(3, 0, 8, 0); box(0, 4, 8, 8); // pages 4 and 5
   const march = bars(TUNE[2]), under = TUNE[2].chords.split('|').map(s => s.trim()); // page 6: the machine has a tune of its own
