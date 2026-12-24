@@ -78,7 +78,7 @@ export class Title extends Show {
       h('div.tickets',
         saved ? h('button.cut-ticket', { onclick: () => { sfx('click'); app.resume(saved); } }, h('b', 'Continue'), h('span', `${CLASSES[saved.cls].name}, drill ${saved.round}`))
           : h('p.lead', h('b', 'Now enrolling'), 'Pick a pilot, pack your racks, and let the frame do the fighting.'),
-        h('button.cut-stub', { onclick: () => openManual() }, 'Field manual'), h('button.cut-stub', { onclick: () => openSettings(app) }, 'Settings')),
+        h('button.cut-stub', { onclick: () => openManual(this.star?.id, false) }, 'Field manual'), h('button.cut-stub', { onclick: () => openSettings(app) }, 'Settings')),
       melt ? h('i.p-dark') : null);
     this.choose(this.pups.find(p => p.id === (this.guest || saved?.cls)) || this.pups[0]);
     if (this.guest) this.star.stick.style.visibility = 'hidden';

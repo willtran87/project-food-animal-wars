@@ -136,6 +136,8 @@ Paper screens change behind the same curtain: it falls in front of everything, t
 
 The end of a run has its own changes (`finale()` in `src/main.js`): after a lost run the lamps go out one by one before a single one comes on again over the pilot, after any other the curtain falls and the end screen opens it. The report after a battle is slapped onto the screen, and the other paper dialogs swing down from their top edge and up again. With "Reduce motion" none of this happens; the stage then has the class `calm`, for style sheets that cannot ask the settings.
 
+The field manual has a search box (`src/core/search.js`) for names, kinds and effects. It opens with the first letter that is typed, and every tab shows how much it has.
+
 The field manual, the settings and the choice of a starting pack are the same paper: a dialog whose content has the class `paper` gets it from `theatre.css`. Its headings use the Scissor font, which only has the letters in `tools/cutfont.py`.
 
 `export_items.py` still writes pixel-art versions of the items to `assets/items/`. The newer weapons have no pixel-art version: `build_items.py` skips a weapon that only exists as a 3D model in `assets/mechs/gear/`.

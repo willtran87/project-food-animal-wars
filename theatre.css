@@ -308,6 +308,32 @@
 .paper .tabs button[aria-selected=true] { padding-top: 15px; background: #ffd35f; color: #2b1d16; }
 .paper .tabs button:focus-visible { outline: 3px solid #16282a; outline-offset: -6px; }
 .paper .only { padding: 0 4px 9px; }
+.paper .only[hidden] { display: none; }
+.paper .tabs button i { display: inline-block; min-width: 20px; margin: -3px -8px -2px 4px; padding: 3px 5px 2px; background: #2b1d16; color: #ffe9a8; border-radius: 11px; font: 600 16px/1 "Barlow Semi Condensed"; }
+.paper .tabs button.none { color: #5a463299; }
+.paper .tabs button.none i { background: #5a463280; }
+/* the search: a strip of card with a magnifying glass drawn on it */
+.manual { position: relative; }
+.manual .seek { position: absolute; right: 62px; top: -4px; width: 390px; height: 48px; }
+.manual .seek input { width: 100%; height: 100%; padding: 2px 46px 0 52px; border: 2.5px solid #2b1d16; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30' fill='none' stroke='%23a3301f' stroke-width='3.6' stroke-linecap='round'%3E%3Ccircle cx='12.5' cy='12' r='8'/%3E%3Cpath d='M18.6 18.4 26 26'/%3E%3C/svg%3E") 13px 50% / 29px 29px no-repeat #fffaea; box-shadow: inset 1px 2px 3px #2b1d1640; color: #2b1d16; font: 500 22px "Barlow Semi Condensed"; }
+.manual .seek input::placeholder { color: #6b573c; opacity: 1; }
+.manual .wipe { position: absolute; right: 4px; top: 3px; width: 42px; height: 42px; padding: 0 0 4px; background: none; color: #a3301f; font: 600 34px/1 "Barlow Semi Condensed"; }
+.manual .wipe[hidden] { display: none; }
+.manual .wipe:focus-visible, .manual .elsewhere:focus-visible { outline: 3px solid #16282a; outline-offset: -4px; }
+.manual mark { background: linear-gradient(#0000 12%, #ffd35f 12% 88%, #0000 88%); color: inherit; }
+.manual .finds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; padding: 4px 2px 20px; }
+.manual .find { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 6px 10px 6px 6px; background: #fff7e08c; box-shadow: 1px 2px 3px #2b1d1640; }
+.manual .find:is(:hover, :focus-visible) { background: #fffaea; outline: 3px solid #ffd35f; }
+.manual .find .thumb { width: 70px; height: 70px; pointer-events: none; }
+.manual .find b { display: block; font: 21px/1.05 "Scissor"; }
+.manual .find span { font-size: 17px; line-height: 1.2; color: #6b573c; }
+.manual .find p { font-size: 17px; line-height: 1.2; color: #2b1d16; }
+.manual .find p span { color: inherit; }
+.manual .find em { font-style: normal; color: #a3301f; }
+.manual .nothing { display: grid; justify-items: center; gap: 18px; padding-top: 150px; font-size: 24px; color: #2b1d16; }
+.manual .nothing div { display: flex; gap: 12px; }
+.manual .elsewhere { padding: 11px 24px 9px; background: #ffd35f; color: #2b1d16; font: 21px/1 "Scissor"; box-shadow: 1px 3px 4px #2b1d1660; }
+.manual .elsewhere:hover { background: #ffe08a; }
 .manual-body { scrollbar-color: #a08f69 transparent; }
 .paper .manual-body { height: 590px; padding-top: 16px; }
 .paper .rules h3, .paper .catalog h3 { font-size: 24px; color: #a3301f; }
