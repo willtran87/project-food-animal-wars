@@ -251,7 +251,7 @@ export class Arena {
   /** Throw the thing itself: it leaves the hand and tumbles over to the opponent. Some come back, in a wide curve, to wherever the hand is by then. */
   toss(g, from, to, time, high) {
     const o = g.model.clone(), p = new THREE.Group(), k = g.holder.getWorldScale(V()).x * g.holder.children[0].scale.y;
-    o.traverse(m => { if (m.isMesh) m.castShadow = true; }); // on the mech, the stand-in casts for it
+    o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.layers.set(0); } }); // on the mech, stand-ins draw and cast for it
     o.visible = true; o.position.set(-g.W.tip[1], -g.W.tip[2], -g.W.tip[3]); p.add(o); p.scale.setScalar(k); p.position.copy(from); g.holder.getWorldQuaternion(p.quaternion);
     this.scene.add(p); g.away = g.W.back ? time + g.W.back : .5;
     this.thrown.push({ p, from: from.clone(), to: to.clone(), t: 0, time, high, axis: V(to.z - from.z, 0, from.x - to.x).normalize().negate(), g, back: g.W.back || 0 });
@@ -407,7 +407,7 @@ export class Arena {
     eye.position.copy(pos); eye.lookAt(look); eye.updateMatrixWorld();
     const see = o => {
       if (!o.visible) return;
-      if (o.isMesh && !o.isShadowProxy && !o.material.transparent) for (const q of outline(o.geometry)) { p.set(...q).applyMatrix4(o.matrixWorld); const low = p.y < 3; p.applyMatrix4(eye.matrixWorldInverse); points.push({ x: -p.x / p.z * unit, y: -p.y / p.z * unit, low }); }
+      if (o.isMesh && !o.isStandIn && !o.material.transparent) for (const q of outline(o.geometry)) { p.set(...q).applyMatrix4(o.matrixWorld); const low = p.y < 3; p.applyMatrix4(eye.matrixWorldInverse); points.push({ x: -p.x / p.z * unit, y: -p.y / p.z * unit, low }); }
       o.children.forEach(see);
     };
     for (const m of this.mechs) see(m.model);

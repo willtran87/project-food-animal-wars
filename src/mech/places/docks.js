@@ -1,6 +1,7 @@
 // Flooded Protein Docks: open water at dusk. Processing cranes and burst tanks stand at the sides, and the middle stays clear for the fight.
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { swell, SIZE } from './swell.js';
 import { Kit, paint, lamp, mist, room, dome } from './kit.js';
 
 const V = (...a) => new THREE.Vector3(...a);
@@ -164,17 +165,8 @@ const SKY = `
   c = mix(c, under, thick * .9);
   c = mix(haze, c, smoothstep(-.01, .09, y) * .85 + .15 * pow(side, 5.));`;
 
-/** Slopes of small waves, as a tile that repeats: red and green hold the slope along x and z. */
-function swell() {
-  const S = 256, data = new Uint8Array(S * S * 4), waves = [];
-  let seed = 77; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  for (let i = 0; i < 34; i++) { const a = rnd() * 6.283, f = 2 + rnd() ** 1.6 * 20, x = Math.round(Math.cos(a) * f), z = Math.round(Math.sin(a) * f); if (x || z) waves.push([x, z, rnd() * 6.283, 1 / Math.hypot(x, z) ** .55]); }
-  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
-    let x = 0, z = 0;
-    for (const [u, v, q, k] of waves) { const l = Math.hypot(u, v), c = Math.cos((u * i + v * j) / S * 6.28318 + q) * k; x += c * u / l; z += c * v / l; }
-    data.set([128 + x * 22, 128 + z * 22, 0, 255].map(n => Math.max(0, Math.min(255, n))), (j * S + i) * 4);
-  }
-  const t = new THREE.DataTexture(data, S, S);
+function waves() {
+  const t = new THREE.DataTexture(swell(), SIZE, SIZE);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
   return t;
 }
@@ -206,7 +198,7 @@ function water() {
           gl_FragColor = vec4(mix(c, fog, air), 1.);
         }` } });
   const u = mesh.material.uniforms; // the reflector copies the values it is given, so the shared ones go in afterwards
-  u.swell.value = swell(); u.fog.value = new THREE.Color(HAZE); u.rings.value = rings;
+  u.swell.value = waves(); u.fog.value = new THREE.Color(HAZE); u.rings.value = rings;
   mesh.rotation.x = -Math.PI / 2; mesh.position.y = LEVEL;
   return { mesh, uniforms: u };
 }

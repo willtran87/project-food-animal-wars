@@ -1,5 +1,6 @@
 // What surrounds the mechs: the lights, one-shot effects, and the place itself, which can change between battles. Each place is built in places/ on its first visit.
 import * as THREE from 'three';
+import { Haze } from './haze.js';
 import { hangar } from './places/hangar.js';
 import { canteen } from './places/canteen.js';
 import { docks } from './places/docks.js';
@@ -26,6 +27,7 @@ export class Hangar {
   constructor(scene, renderer, { place = 'hangar', battle = false, maps = new THREE.PMREMGenerator(renderer) } = {}) {
     this.scene = scene; this.renderer = renderer; this.battle = battle; this.maps = maps;
     this.t = 0; this.live = []; this.sites = {}; this.tex = puff();
+    this.haze = new Haze(this.tex); scene.add(this.haze.mesh);
     scene.background = new THREE.Color(); scene.fog = new THREE.FogExp2(0, .02); // the same kind of fog everywhere, or every shader would be built again
     this.lights();
     this.visit(place);
@@ -52,11 +54,17 @@ export class Hangar {
     site.env = this.maps.fromScene(site.room).texture; // reflections in metal and wet surfaces come from the place itself
     site.room.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); site.room = null;
     this.scene.add(site.group);
-    site.mirrors = []; site.group.traverse(o => { if (o.isReflector) { site.mirrors.push(o); o.reflect = o.onBeforeRender; o.onBeforeRender = () => {}; } });
+    site.haze = []; site.group.traverse(o => { if (this.haze.takes(o)) site.haze.push(o); });
+    site.mirrors = []; site.group.traverse(o => { if (o.isReflector) { site.mirrors.push(o); o.reflect = o.onBeforeRender; o.onBeforeRender = () => {}; o.renderOrder = -1; /* the floor lies under all that is see-through: dust is drawn over its reflections */ } });
     return site;
   }
   /** Draw what the floor reflects. Call it before each frame: from inside the frame, where three.js would do it, the two sets of lights make it check every shader twice. */
-  reflect(camera) { for (const o of this.site.mirrors) { o.updateWorldMatrix(true, false); o.reflect(this.renderer, this.scene, camera); } }
+  reflect(camera) {
+    const haze = [...this.site.haze, ...this.live.flatMap(e => e.s && this.haze.takes(e.s) ? [e.s] : [])];
+    if (this.site.mirrors.length) this.haze.update(haze, camera, true);
+    for (const o of this.site.mirrors) { o.updateWorldMatrix(true, false); o.reflect(this.renderer, this.scene, camera); }
+    this.haze.update(haze, camera); // and in the order of the frame itself, which comes next
+  }
   /** How far the meltdown has turned everything red. */
   melt(k) {
     this.key.color.copy(this.tone.key).lerp(EMBER.key, k * .75); this.sky.color.copy(this.tone.sky).lerp(EMBER.sky, k * .8);

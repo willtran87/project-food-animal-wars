@@ -201,6 +201,8 @@ The three spirits and the 73 critters are drones that fight beside their mech, i
 | `tactics.js` | What a drone does between the moments its item works: the plans, and how often each role picks them |
 | `moves.js` | What drones' blows, help and light fire look like |
 | `weld.js` | Joins the many parts of a drone into one mesh per material when it is loaded. The joints still move, and six drones cost almost nothing to draw |
+| `standins.js` | Draws the pieces of a mech together: one call for each material, one for all its shadows. The pieces stay and are moved as before |
+| `haze.js` | Draws the puffs of haze, smoke and dust in one call |
 | `places.js` | The six places and the round each one is used in. A new place needs a name here, a file in `places/` and a line in `hangar.js` |
 | `places/` | One file for each place: its layout, floor, sky and light. `kit.js` has the shared building blocks |
 | `hangar.js` | The lights and one-shot effects around the mechs, and the change from one place to another |
