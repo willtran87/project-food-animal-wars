@@ -6,6 +6,15 @@ An inventory autobattler. You buy salvaged gear, pack it into racks on a 9×7 be
 
 The war ended when nobody was left to feed, but the batteries never run out, so the training facility never shut off. It still runs its drills, restocks its hatch, stamps records and posts graduates to a front that no longer replies. Its voice stays cheerful and never admits that anything is wrong. On screen a round is a "drill"; the code still says `round`.
 
+## Screenshots
+
+![Harvest Friends: Food Wars paper-theatre title screen with all seven food-animal pilots](docs/screenshots/title.jpg)
+
+| Packing the Racks | Live 3D Mech Battle |
+| :---: | :---: |
+| ![Shop bench showing the 9x7 rack grid, salvaged gear offers on shelves, sell grinder, and Toast Tortoise standee](docs/screenshots/shop.jpg) | ![Toast Tortoise mech with hound drones and shield fighting the winged Berry Bat mech on the Flooded Protein Docks](docs/screenshots/battle.jpg) |
+| *Packing salvaged gear onto the 9×7 bench between drills* | *Live 3D battle on the Flooded Protein Docks with drones and equipped weapons* |
+
 ## Play
 
 The [public page](https://willtran87.github.io/project-food-animal-wars/) always has the latest version of `main`. To run it on your own computer:
